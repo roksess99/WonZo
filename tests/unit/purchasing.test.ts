@@ -4,7 +4,7 @@
 // runs against the test database (tests/integration/purchasing.test.ts).
 
 import { describe, expect, it } from "vitest";
-import { createdId, lookupAnswer, orderBody, orderingMode, parseCheck, placeAnswer } from "@/lib/catalog/bigbuy/ordering";
+import { createdId, lookupAnswer, orderBody, orderingMode, parseCheck, pickCarrier, placeAnswer, shippingBody } from "@/lib/catalog/bigbuy/ordering";
 import { money } from "@/lib/money";
 import { canTransitionSupplierOrder, increasePercent, priceAcceptable } from "@/lib/orders/supplier-states";
 
@@ -68,16 +68,45 @@ describe("BigBuy's answers", () => {
     address: { firstName: "Test", lastName: "Klant", street: "Teststraat", houseNumber: "1a", postcode: "1234 AB", city: "Arnhem", country: "NL", phone: "0612345678", email: "k@example.nl" },
     language: "nl" as const,
   };
-  it("the order: our reference, paid from the balance, street and number together, postcode without a space", () => {
-    expect(orderBody(req)).toEqual({
+  it("the order: our reference, paid from the balance, a carrier, street and number together, postcode without a space", () => {
+    expect(orderBody(req, "seur")).toEqual({
       order: {
         internalReference: "WZ-2026-00012",
         language: "nl",
         paymentMethod: "moneybox",
+        carriers: [{ name: "seur" }],
         shippingAddress: { firstName: "Test", lastName: "Klant", country: "NL", postcode: "1234AB", town: "Arnhem", address: "Teststraat 1a", phone: "0612345678", email: "k@example.nl" },
         products: [{ reference: "S1300106", quantity: 2 }],
       },
     });
+  });
+  // GEMETEN 2026-12-07: without `carriers`, order/check answers HTTP 400 "Please enter one or more carriers".
+  it("never an order without a carrier BigBuy knows", () => {
+    expect(() => orderBody(req, "")).toThrow(/carrier/);
+    expect(() => orderBody(req, "SEUR")).toThrow(/carrier/);
+    expect(() => orderBody(req, "postnl")).toThrow(/carrier/);
+  });
+  it("asks the shipping cost for this order: country in lower case, postcode without a space", () => {
+    expect(shippingBody(req)).toEqual({ order: { delivery: { isoCountry: "nl", postCode: "1234AB" }, products: [{ reference: "S1300106", quantity: 2 }] } });
+  });
+  it("the carrier: the cheapest with proof of delivery, in BigBuy's order words (user, 2026-12-07)", () => {
+    const answer = [{ shippingOptions: [
+      { shippingService: { name: "Postal Service", pod: 0 }, cost: 4.1 },
+      { shippingService: { name: "SEUR", pod: 1 }, cost: 8.58 },
+      { shippingService: { name: "Standard Shipment", pod: 1 }, cost: 7.95 },
+      { shippingService: { name: "TNT", pod: 1 }, cost: 12.4 },
+    ] }];
+    expect(pickCarrier(answer)).toBe("standard shipment");
+  });
+  it("equal cost: the same choice every time; unknown names and costs are skipped", () => {
+    expect(pickCarrier([{ shippingOptions: [{ shippingService: { name: "TNT", pod: 1 }, cost: 8 }, { shippingService: { name: "GLS", pod: 1 }, cost: 8 }] }])).toBe("gls");
+    expect(pickCarrier([{ shippingOptions: [{ shippingService: { name: "PostNL", pod: 1 }, cost: 1 }, { shippingService: { name: "SEUR", pod: 1 }, cost: "2" }] }])).toBeNull();
+  });
+  it("no carrier with proof of delivery, or no answer we can read: none", () => {
+    expect(pickCarrier([{ shippingOptions: [{ shippingService: { name: "Postal Service", pod: 0 }, cost: 3 }] }])).toBeNull();
+    expect(pickCarrier([])).toBeNull();
+    expect(pickCarrier(null)).toBeNull();
+    expect(pickCarrier({ code: 404, message: "No carriers found." })).toBeNull();
   });
   it("a check's totals are JSON numbers, read exactly to cents", () => {
     expect(parseCheck({ totalWithoutTaxesAndWithoutShippingCost: 18.22, totalWithoutTaxes: 26.8, total: 32.43 })).toEqual({ kind: "ok", products: money(1822), total: money(3243) });

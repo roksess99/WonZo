@@ -535,7 +535,15 @@ GEDOCUMENTEERD (BigBuy API, `doc.json`, geraadpleegd 2026-10-12) — **bestellen
   validatie, 404 geen vervoerders/producten, 409 "constrain conflicts".
 - `order/reference/{ref}` → `id`, `totalPaidTaxIncl` (string); 404 als er
   niets is.
-- `AANNAME`, te meten: `carriers` mag weg (BigBuy kiest); de postcode zonder
+- **`carriers` mag niet weg** (`GEMETEN` 2026-12-07, de eerste echte
+  bestelling WZ-2026-00003): `order/check` gaf HTTP 400 "Please enter one or
+  more carriers". Sindsdien vraagt de code vóór de controle
+  `POST /rest/shipping/orders` (bestelt niets, 1 per seconde) en stuurt de
+  goedkoopste vervoerder mét bewijs van aflevering (`pod` 1) mee, in kleine
+  letters zoals de lijst `CustomerCarrier.name` in `doc.json` ze kent
+  (`AANNAME`: dat "SEUR" uit het antwoord "seur" in de bestelling is). Keuze:
+  D-13.
+- `AANNAME`, te meten: de postcode zonder
   spatie; wat te weinig tegoed teruggeeft (de code behandelt elke andere 4xx
   als weigering en probeert 24 uur opnieuw); een 409 op een dubbele referentie
   (de code behandelt 409 als "onbekend" en zoekt op de referentie).

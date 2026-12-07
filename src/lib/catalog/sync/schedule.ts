@@ -131,6 +131,8 @@ export const LIMITS: Record<string, { max: number; windowMs: number }> = {
   order: { max: 1, windowMs: 1_100 },
   // Where the parcels are (tracking/orders, tracking/carriers): 1 a second (GEDOCUMENTEERD).
   tracking: { max: 1, windowMs: 1_100 },
+  // Which carriers can take an order, and at what cost (shipping/orders): 1 a second (GEDOCUMENTEERD, doc.json 2026-12-07).
+  shipping: { max: 1, windowMs: 1_100 },
 };
 
 export function withinLimit(endpoint: keyof typeof LIMITS | string, callsInWindow: number): boolean {
