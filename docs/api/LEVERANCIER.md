@@ -539,10 +539,20 @@ GEDOCUMENTEERD (BigBuy API, `doc.json`, geraadpleegd 2026-10-12) — **bestellen
   bestelling WZ-2026-00003): `order/check` gaf HTTP 400 "Please enter one or
   more carriers". Sindsdien vraagt de code vóór de controle
   `POST /rest/shipping/orders` (bestelt niets, 1 per seconde) en stuurt de
-  goedkoopste vervoerder mét bewijs van aflevering (`pod` 1) mee, in kleine
-  letters zoals de lijst `CustomerCarrier.name` in `doc.json` ze kent
-  (`AANNAME`: dat "SEUR" uit het antwoord "seur" in de bestelling is). Keuze:
-  D-13.
+  goedkoopste vervoerder mét bewijs van aflevering mee, in kleine letters
+  zoals de lijst `CustomerCarrier.name` in `doc.json` ze kent (`AANNAME`: dat
+  "SEUR" uit het antwoord "seur" in de bestelling is). Keuze: D-13.
+- `GEMETEN` 2026-12-07 (productie, `scripts/measure-carriers.mjs`, één
+  artikel naar 6846XX): `shipping/orders` geeft één object
+  `{ shippingOptions: [...] }` (niet de lijst uit `doc.json`), per optie
+  `shippingService` (`id`, `delay`, `name`, `transportMethod`,
+  `serviceName`), `cost` als getal en `weight` — **zonder `pod`**. SEUR (dienst
+  61) € 8,58, TNT (dienst 181) € 16,19. `GET /rest/shipping/carriers` geeft
+  `pod` wél, per dienst, als `true` (geen getal zoals `doc.json` zegt); de
+  dienst-id's komen overeen. Naar NL: SEUR, TNT en Standard Shipment, alle
+  diensten `pod` true. De code haalt die lijst hoogstens eens per dag op en
+  koppelt op dienst-id. De eerste poging na de vorige aanpassing weigerde
+  daardoor met "geen vervoerder met bewijs van aflevering".
 - `AANNAME`, te meten: de postcode zonder
   spatie; wat te weinig tegoed teruggeeft (de code behandelt elke andere 4xx
   als weigering en probeert 24 uur opnieuw); een 409 op een dubbele referentie
