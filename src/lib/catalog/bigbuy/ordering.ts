@@ -10,7 +10,8 @@
 // first live order (WZ-2026-00003) got HTTP 400 "Please enter one or more
 // carriers" from order/check. So every check and order carries the carrier
 // that POST /rest/shipping/orders offers for that order: the cheapest one
-// with proof of delivery (user, 2026-12-07; D-13). Server-side only.
+// with proof of delivery (user, 2026-12-07; D-13), which GET
+// /rest/shipping/carriers tells per service. Server-side only.
 
 import { getPool } from "@/lib/db";
 import { fromDecimal, type Money } from "@/lib/money";
@@ -87,21 +88,42 @@ export function shippingBody(req: SupplierOrderRequest): unknown {
 }
 
 /**
- * The carrier for an order, from shipping/orders' answer (doc.json: an array
- * of `Shipping`, each with `shippingOptions[]` of `{ shippingService: { name,
- * pod }, cost }`). The cheapest with proof of delivery (`pod` 1) — what the
- * shipping costs in the shop were measured with (lowest-shipping-costs leaves
- * out carriers without it, GEDOCUMENTEERD), and what makes "delivered"
- * provable (user, 2026-12-07). Equal cost: the name, so the choice is the
- * same every time. None: null.
+ * The shipping services with proof of delivery, from GET /rest/shipping/carriers:
+ * [{ id, name, shippingServices: [{ id, delay, name, pod }] }]. GEMETEN
+ * 2026-12-07 (production, scripts/measure-carriers.mjs): `pod` is a boolean
+ * (`true`), where doc.json says an integer — both read as yes, nothing else.
+ * To NL: SEUR, TNT and Standard Shipment, every service `pod` true.
  */
-export function pickCarrier(x: unknown): string | null {
+export function parsePodServices(x: unknown): Set<string> {
+  const ids = new Set<string>();
+  for (const c of Array.isArray(x) ? x : []) {
+    for (const s of isObj(c) && Array.isArray(c.shippingServices) ? c.shippingServices : []) {
+      if (isObj(s) && (typeof s.id === "string" || typeof s.id === "number") && (s.pod === true || s.pod === 1)) ids.add(String(s.id));
+    }
+  }
+  return ids;
+}
+
+/**
+ * The carrier for an order, from shipping/orders' answer. GEMETEN 2026-12-07
+ * (production): one object `{ shippingOptions: [{ shippingService: { id,
+ * delay, name, transportMethod, serviceName }, cost, weight }] }` — `cost` a
+ * number, and **no `pod`**; doc.json says an array, both are read. Whether a
+ * service has proof of delivery comes from the carriers list, by the
+ * service's id (measured: 61 SEUR and 181 TNT are in both). The cheapest with
+ * proof of delivery — what the shipping costs in the shop were measured with
+ * (lowest-shipping-costs leaves out carriers without it, GEDOCUMENTEERD), and
+ * what makes "delivered" provable (user, 2026-12-07). Equal cost: the name, so
+ * the choice is the same every time. None: null.
+ */
+export function pickCarrier(x: unknown, podServices: ReadonlySet<string>): string | null {
   const options = (Array.isArray(x) ? x : [x]).flatMap((s) => (isObj(s) && Array.isArray(s.shippingOptions) ? s.shippingOptions : []));
   const usable: { name: string; cost: number }[] = [];
   for (const o of options) {
     if (!isObj(o) || !isObj(o.shippingService) || typeof o.cost !== "number" || !Number.isFinite(o.cost)) continue;
+    const id = o.shippingService.id;
     const name = typeof o.shippingService.name === "string" ? o.shippingService.name.trim().toLowerCase() : "";
-    if (o.shippingService.pod === 1 && ORDER_CARRIERS.has(name)) usable.push({ name, cost: o.cost });
+    if ((typeof id === "string" || typeof id === "number") && podServices.has(String(id)) && ORDER_CARRIERS.has(name)) usable.push({ name, cost: o.cost });
   }
   usable.sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
   return usable[0]?.name ?? null;
@@ -263,6 +285,8 @@ export function parseCarriers(x: unknown): Map<string, string> {
 
 /** Carrier names change rarely: asked at most once a day per process — a cache, nothing that cannot be asked again. */
 let carriers: { names: Map<string, string>; at: number } | null = null;
+/** The same for the services with proof of delivery (shipping/carriers): a cache, asked again after a day. */
+let podServices: { ids: Set<string>; at: number } | null = null;
 
 const safeReference = (ref: string) => {
   if (!/^[A-Za-z0-9-]{1,40}$/.test(ref)) throw new Error(`Not a reference: ${ref}`);
@@ -279,11 +303,23 @@ export function bigbuyOrdering(env: Record<string, string | undefined>): Supplie
    * none in the answer) — a refusal. "unknown": no answer; ask again later.
    */
   async function carrierFor(req: SupplierOrderRequest): Promise<{ kind: "ok"; name: string } | { kind: "none"; status: number } | { kind: "unknown" }> {
+    const pod = await podServicesOf();
+    if (!pod) return { kind: "unknown" };
     const raw = await call(config, "POST", "/rest/shipping/orders.json", shippingBody(req), SHIPPING);
     if (raw === "no-budget" || typeof raw.status !== "number" || raw.status === 429 || raw.status >= 500) return { kind: "unknown" };
     if (raw.status !== 200) return { kind: "none", status: raw.status };
-    const name = pickCarrier(raw.json);
+    const name = pickCarrier(raw.json, pod);
     return name ? { kind: "ok", name } : { kind: "none", status: 200 };
+  }
+  /** Which services have proof of delivery; the list changes rarely, so at most once a day per process. No answer: null. */
+  async function podServicesOf(): Promise<ReadonlySet<string> | null> {
+    if (podServices && Date.now() - podServices.at < 24 * 3_600_000) return podServices.ids;
+    const raw = await call(config, "GET", "/rest/shipping/carriers.json", undefined, SHIPPING);
+    if (raw === "no-budget" || raw.status !== 200) return null;
+    const ids = parsePodServices(raw.json);
+    // An empty list is not cached: it would refuse every order for a day.
+    if (ids.size) podServices = { ids, at: Date.now() };
+    return ids;
   }
   // The carrier the check was done with, so the order goes with the same one (and the same
   // shipping cost). place() follows check() in the same run (src/lib/orders/purchasing.ts);

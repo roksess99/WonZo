@@ -4,7 +4,7 @@
 // runs against the test database (tests/integration/purchasing.test.ts).
 
 import { describe, expect, it } from "vitest";
-import { createdId, lookupAnswer, orderBody, orderingMode, parseCheck, pickCarrier, placeAnswer, shippingBody } from "@/lib/catalog/bigbuy/ordering";
+import { createdId, lookupAnswer, orderBody, orderingMode, parseCheck, parsePodServices, pickCarrier, placeAnswer, shippingBody } from "@/lib/catalog/bigbuy/ordering";
 import { money } from "@/lib/money";
 import { canTransitionSupplierOrder, increasePercent, priceAcceptable } from "@/lib/orders/supplier-states";
 
@@ -89,24 +89,38 @@ describe("BigBuy's answers", () => {
   it("asks the shipping cost for this order: country in lower case, postcode without a space", () => {
     expect(shippingBody(req)).toEqual({ order: { delivery: { isoCountry: "nl", postCode: "1234AB" }, products: [{ reference: "S1300106", quantity: 2 }] } });
   });
+  // GEMETEN 2026-12-07, production (scripts/measure-carriers.mjs, V0100893 to NL): shipping/orders has no `pod`;
+  // shipping/carriers has it per service, as a boolean. The ids match: 61 (SEUR) and 181 (TNT) are in both.
+  const offered = { shippingOptions: [
+    { shippingService: { id: "61", delay: "3-4 days", name: "SEUR", transportMethod: "van", serviceName: "SEUR" }, cost: 8.58, weight: 0.128 },
+    { shippingService: { id: "181", delay: "2 days", name: "TNT", transportMethod: "van", serviceName: "TNT" }, cost: 16.19, weight: 0.2 },
+  ] };
+  const carriersList = [
+    { id: "4", name: "SEUR", shippingServices: [{ id: "54", delay: "1-2 dagen", name: "SEUR", pod: true }, { id: "61", delay: "3-4 dagen", name: "SEUR", pod: true }] },
+    { id: "6", name: "TNT", shippingServices: [{ id: "181", delay: "2 dagen", name: "TNT", pod: true }] },
+  ];
+  it("the services with proof of delivery: pod true (measured) or 1 (doc.json), nothing else", () => {
+    expect([...parsePodServices(carriersList)].sort()).toEqual(["181", "54", "61"]);
+    expect([...parsePodServices([{ shippingServices: [{ id: 7, pod: 1 }, { id: "8", pod: false }, { id: "9", pod: "1" }, { id: "10" }] }])]).toEqual(["7"]);
+    expect(parsePodServices({ code: 404 }).size).toBe(0);
+  });
   it("the carrier: the cheapest with proof of delivery, in BigBuy's order words (user, 2026-12-07)", () => {
-    const answer = [{ shippingOptions: [
-      { shippingService: { name: "Postal Service", pod: 0 }, cost: 4.1 },
-      { shippingService: { name: "SEUR", pod: 1 }, cost: 8.58 },
-      { shippingService: { name: "Standard Shipment", pod: 1 }, cost: 7.95 },
-      { shippingService: { name: "TNT", pod: 1 }, cost: 12.4 },
-    ] }];
-    expect(pickCarrier(answer)).toBe("standard shipment");
+    expect(pickCarrier(offered, parsePodServices(carriersList))).toBe("seur");
+    // Proof of delivery comes from the list, by the service id: SEUR's service not in it, so TNT.
+    expect(pickCarrier(offered, new Set(["181"]))).toBe("tnt");
+    // doc.json's form (an array of groups) is read too.
+    expect(pickCarrier([offered], new Set(["61", "181"]))).toBe("seur");
   });
   it("equal cost: the same choice every time; unknown names and costs are skipped", () => {
-    expect(pickCarrier([{ shippingOptions: [{ shippingService: { name: "TNT", pod: 1 }, cost: 8 }, { shippingService: { name: "GLS", pod: 1 }, cost: 8 }] }])).toBe("gls");
-    expect(pickCarrier([{ shippingOptions: [{ shippingService: { name: "PostNL", pod: 1 }, cost: 1 }, { shippingService: { name: "SEUR", pod: 1 }, cost: "2" }] }])).toBeNull();
+    const pod = new Set(["1", "2", "3", "4"]);
+    expect(pickCarrier({ shippingOptions: [{ shippingService: { id: "1", name: "TNT" }, cost: 8 }, { shippingService: { id: "2", name: "GLS" }, cost: 8 }] }, pod)).toBe("gls");
+    expect(pickCarrier({ shippingOptions: [{ shippingService: { id: "3", name: "PostNL" }, cost: 1 }, { shippingService: { id: "4", name: "SEUR" }, cost: "2" }] }, pod)).toBeNull();
   });
-  it("no carrier with proof of delivery, or no answer we can read: none", () => {
-    expect(pickCarrier([{ shippingOptions: [{ shippingService: { name: "Postal Service", pod: 0 }, cost: 3 }] }])).toBeNull();
-    expect(pickCarrier([])).toBeNull();
-    expect(pickCarrier(null)).toBeNull();
-    expect(pickCarrier({ code: 404, message: "No carriers found." })).toBeNull();
+  it("no service with proof of delivery, or no answer we can read: none", () => {
+    expect(pickCarrier(offered, new Set())).toBeNull();
+    expect(pickCarrier({ shippingOptions: [] }, new Set(["61"]))).toBeNull();
+    expect(pickCarrier(null, new Set(["61"]))).toBeNull();
+    expect(pickCarrier({ code: 404, message: "No carriers found." }, new Set(["61"]))).toBeNull();
   });
   it("a check's totals are JSON numbers, read exactly to cents", () => {
     expect(parseCheck({ totalWithoutTaxesAndWithoutShippingCost: 18.22, totalWithoutTaxes: 26.8, total: 32.43 })).toEqual({ kind: "ok", products: money(1822), total: money(3243) });
