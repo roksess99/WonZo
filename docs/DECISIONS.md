@@ -993,8 +993,17 @@ het is; of het incl. of excl. btw is, is niet gemeten (zelfde vraag als bij
 de adviesprijs; `docs/api/VRAGEN.md` vraag 2). Niet gemeten: of twee grote
 artikelen samen goedkoper gaan dan per stuk — per stuk is de veilige kant.
 
-**Nog open binnen deze beslissing:** vervoerder kiezen (SEUR en TNT gemeten);
-bestelling uit meerdere bronnen; na hoeveel dagen een zending als afgeleverd
+**Vervoerder (gebruiker, 2026-12-07):** per bestelling **de goedkoopste
+vervoerder mét bewijs van aflevering** die BigBuy voor dat pakket en adres
+aanbiedt (`POST /rest/shipping/orders`). Aanleiding: de eerste echte
+bestelling werd geweigerd zonder vervoerder (`GEMETEN` 2026-12-07,
+`docs/api/LEVERANCIER.md` § 10). Zo rekent de inkoop met dezelfde soort
+vervoerder als de verzendkosten in de winkel (die meting laat vervoerders
+zonder bewijs weg), en is "afgeleverd" te volgen voor de bedenktijd (D-09).
+Verworpen: altijd de goedkoopste, ook zonder bewijs van aflevering; een vaste
+vervoerder. Gebouwd in `src/lib/catalog/bigbuy/ordering.ts` (`pickCarrier`).
+
+**Nog open binnen deze beslissing:** bestelling uit meerdere bronnen; na hoeveel dagen een zending als afgeleverd
 geldt zonder melding; btw op verzendkosten (D-15).
 
 **Levertijd** (`WETTELIJK`: ACM, `docs/ONDERZOEK.md`): als bereik met het land
@@ -1715,6 +1724,7 @@ reparatie er is.
 
 | Datum | Beslissing | Wijziging |
 |---|---|---|
+| 2026-12-07 | D-13 | Gebruiker: de goedkoopste vervoerder mét bewijs van aflevering per bestelling; BigBuy weigerde de eerste echte bestelling zonder vervoerder (HTTP 400, gemeten). Gebouwd |
 | 2026-11-27 | D-07 | Gebruiker: eigen productinleidingen (NL en EN) na de SEO-audit; scherm `/beheer/productteksten`, recht "productteksten" alleen voor de rol eigenaar (te bevestigen), migratie 0014. Gebouwd |
 | 2026-11-24 | D-07 | Gebruiker: herstel van de enige eigenaar met `pnpm admin:herstel` (uitnodigingslink in de terminal, logboekregel); geen "wachtwoord vergeten" per mail. Gebouwd |
 | 2026-11-17 | D-02, D-04, D-07, D-22 | Eigenaar via de gebruiker: Fitness › Accessoires erbij, buiten sporten niet (D-02); terugbetalen na 24 uur weigeren alleen na goedkeuring van de eigenaar in het paneel, niet meer automatisch (D-04); één beheerder, een volgende krijgt dezelfde rechten, geen bedraggrens (D-07); prijs en artikelen 30 minuten vast vanaf het afrekenen, gemeld in de winkelwagen (D-22). Gebouwd, behalve het vasthouden van de voorraad (D-22, te bevestigen) |

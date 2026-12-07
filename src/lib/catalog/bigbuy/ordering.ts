@@ -5,9 +5,12 @@
 // `order_id`); GET /rest/order/reference/{ref} finds an order by our own
 // `internalReference`; POST /rest/tracking/orders gives the parcels of orders
 // (read only). 1 call per second for each. Still to measure: what a
-// too-low balance returns, whether a second order with the same reference is
-// refused (409?), and whether `carriers` may be left out (AANNAME: yes, BigBuy
-// then picks one). Server-side only.
+// too-low balance returns, and whether a second order with the same reference
+// is refused (409?). `carriers` may NOT be left out: GEMETEN 2026-12-07, the
+// first live order (WZ-2026-00003) got HTTP 400 "Please enter one or more
+// carriers" from order/check. So every check and order carries the carrier
+// that POST /rest/shipping/orders offers for that order: the cheapest one
+// with proof of delivery (user, 2026-12-07; D-13). Server-side only.
 
 import { getPool } from "@/lib/db";
 import { fromDecimal, type Money } from "@/lib/money";
@@ -22,6 +25,8 @@ const LIVE_HOST = "api.bigbuy.eu";
 const ENDPOINT = "order";
 /** tracking/* has a limit of its own: also 1 a second (GEDOCUMENTEERD). */
 const TRACKING = "tracking";
+/** shipping/orders: 1 a second of its own (GEDOCUMENTEERD). */
+const SHIPPING = "shipping";
 const TIMEOUT_MS = 30_000;
 
 /**
@@ -56,20 +61,67 @@ export function parseAmount(x: unknown): Money | null {
   }
 }
 
+/** "1234 AB" is stored with a space (src/lib/orders/customer.ts); BigBuy's own examples have none (AANNAME). */
+const postcodeOf = (req: SupplierOrderRequest) => req.address.postcode.replace(/\s+/g, "");
+
+/**
+ * The names an order may carry (doc.json `CustomerCarrier.name`, an enum,
+ * consulted 2026-12-07). shipping/orders answers with names like "SEUR" or
+ * "Standard Shipment" (GEMETEN 2026-10-05 in lowest-shipping-costs); the
+ * enum is the same words in lower case (AANNAME: that this is the mapping).
+ * A name outside this list is never sent.
+ */
+export const ORDER_CARRIERS: ReadonlySet<string> = new Set([
+  "gls", "chrono", "correos", "seur", "tnt", "dhl", "ups", "correos internacional", "dachser",
+  "pallet delivery", "postal service", "dhl freight", "standard shipment", "db schenker",
+]);
+
+/** POST /rest/shipping/orders (doc.json `CartShippingOption`): what it costs to send this order there. Orders nothing. */
+export function shippingBody(req: SupplierOrderRequest): unknown {
+  return {
+    order: {
+      delivery: { isoCountry: req.address.country.toLowerCase(), postCode: postcodeOf(req) },
+      products: req.lines.map((l) => ({ reference: l.sku, quantity: l.quantity })),
+    },
+  };
+}
+
+/**
+ * The carrier for an order, from shipping/orders' answer (doc.json: an array
+ * of `Shipping`, each with `shippingOptions[]` of `{ shippingService: { name,
+ * pod }, cost }`). The cheapest with proof of delivery (`pod` 1) — what the
+ * shipping costs in the shop were measured with (lowest-shipping-costs leaves
+ * out carriers without it, GEDOCUMENTEERD), and what makes "delivered"
+ * provable (user, 2026-12-07). Equal cost: the name, so the choice is the
+ * same every time. None: null.
+ */
+export function pickCarrier(x: unknown): string | null {
+  const options = (Array.isArray(x) ? x : [x]).flatMap((s) => (isObj(s) && Array.isArray(s.shippingOptions) ? s.shippingOptions : []));
+  const usable: { name: string; cost: number }[] = [];
+  for (const o of options) {
+    if (!isObj(o) || !isObj(o.shippingService) || typeof o.cost !== "number" || !Number.isFinite(o.cost)) continue;
+    const name = typeof o.shippingService.name === "string" ? o.shippingService.name.trim().toLowerCase() : "";
+    if (o.shippingService.pod === 1 && ORDER_CARRIERS.has(name)) usable.push({ name, cost: o.cost });
+  }
+  usable.sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
+  return usable[0]?.name ?? null;
+}
+
 /** The order body, as doc.json describes `CustomerOrderProcess`. Payment only from the balance (D-04). */
-export function orderBody(req: SupplierOrderRequest): unknown {
+export function orderBody(req: SupplierOrderRequest, carrier: string): unknown {
+  if (!ORDER_CARRIERS.has(carrier)) throw new Error(`Not a carrier BigBuy takes: ${carrier}`);
   const a = req.address;
   return {
     order: {
       internalReference: req.reference,
       language: req.language,
       paymentMethod: "moneybox",
+      carriers: [{ name: carrier }],
       shippingAddress: {
         firstName: a.firstName,
         lastName: a.lastName,
         country: a.country,
-        // "1234 AB" is stored with a space (src/lib/orders/customer.ts); BigBuy's own examples have none (AANNAME).
-        postcode: a.postcode.replace(/\s+/g, ""),
+        postcode: postcodeOf(req),
         town: a.city,
         address: `${a.street} ${a.houseNumber}`,
         phone: a.phone,
@@ -221,18 +273,52 @@ export function bigbuyOrdering(env: Record<string, string | undefined>): Supplie
   const mode = orderingMode(env);
   if (mode === "off") return null;
   const config = supplierConfig(env)!;
+  /**
+   * The carrier for this order, asked at BigBuy. "none": BigBuy has no
+   * carrier with proof of delivery for it (a 404 "No carriers found", or
+   * none in the answer) — a refusal. "unknown": no answer; ask again later.
+   */
+  async function carrierFor(req: SupplierOrderRequest): Promise<{ kind: "ok"; name: string } | { kind: "none"; status: number } | { kind: "unknown" }> {
+    const raw = await call(config, "POST", "/rest/shipping/orders.json", shippingBody(req), SHIPPING);
+    if (raw === "no-budget" || typeof raw.status !== "number" || raw.status === 429 || raw.status >= 500) return { kind: "unknown" };
+    if (raw.status !== 200) return { kind: "none", status: raw.status };
+    const name = pickCarrier(raw.json);
+    return name ? { kind: "ok", name } : { kind: "none", status: 200 };
+  }
+  // The carrier the check was done with, so the order goes with the same one (and the same
+  // shipping cost). place() follows check() in the same run (src/lib/orders/purchasing.ts);
+  // a carrier that is not here any more is simply asked again — never a guess.
+  const checkedCarrier = new Map<string, string>();
+  const NO_CARRIER = "geen vervoerder met bewijs van aflevering voor dit adres";
+
   return {
     source: "bigbuy",
     mode,
     async check(req) {
-      const raw = await call(config, "POST", "/rest/order/check.json", orderBody(req));
+      const carrier = await carrierFor(req);
+      if (carrier.kind === "unknown") return { kind: "unknown" };
+      if (carrier.kind === "none") return { kind: "refused", status: carrier.status, message: NO_CARRIER };
+      const raw = await call(config, "POST", "/rest/order/check.json", orderBody(req, carrier.name));
       if (raw === "no-budget") return { kind: "unknown" };
-      if (raw.status === 200) return parseCheck(raw.json);
+      if (raw.status === 200) {
+        const answer = parseCheck(raw.json);
+        if (answer.kind === "ok") checkedCarrier.set(req.reference, carrier.name);
+        return answer;
+      }
       if (typeof raw.status !== "number" || raw.status === 429 || raw.status >= 500) return { kind: "unknown" };
       return { kind: "refused", status: raw.status, message: messageOf(raw.json) };
     },
     async place(req) {
-      const raw = await call(config, "POST", "/rest/order/create.json", orderBody(req));
+      let name = checkedCarrier.get(req.reference);
+      checkedCarrier.delete(req.reference);
+      if (!name) {
+        const carrier = await carrierFor(req);
+        // Nothing was sent: a refusal is the truth; no answer stays UNKNOWN (a lookup, never wrong).
+        if (carrier.kind === "none") return { kind: "refused", status: carrier.status, message: NO_CARRIER };
+        if (carrier.kind === "unknown") return { kind: "unknown" };
+        name = carrier.name;
+      }
+      const raw = await call(config, "POST", "/rest/order/create.json", orderBody(req, name));
       // Not sent at all: nothing can have arrived, but UNKNOWN costs only a lookup and is never wrong.
       return raw === "no-budget" ? { kind: "unknown" } : placeAnswer(raw);
     },
