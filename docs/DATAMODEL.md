@@ -84,6 +84,14 @@ adapter vertaalt de leverancier hiernaartoe; componenten kennen alleen dit.
 `supplierCost` zit **niet** in het publieke `Product` dat naar componenten
 gaat; de pricing-laag krijgt het via een server-only type.
 
+**`SoldOutProduct`** (gebruiker 2026-12-08, D-02): een `Product` zonder
+aanbieding (`stock`, `offerId`, `delivery` en een actie ontbreken),
+`availability` altijd `out_of_stock`. Alleen voor de eigen pagina van een
+artikel dat alleen op voorraad afvalt, tot 30 dagen na
+`catalog_products.last_sellable_at` (migratie 0016, gezet door elke
+beoordeling die het artikel verkoopbaar vindt). Winkelwagen, afrekenen en
+bestelling nemen een `Product`, dus een uitverkocht artikel kan er niet in.
+
 ### Order
 
 | Veld | Opmerking |

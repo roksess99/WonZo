@@ -1,5 +1,11 @@
 # Productinleidingen — concepten (2026-12-08)
 
+> **Ingevoerd op wonzo.nl (2026-12-08, door Claude in `/beheer/productteksten`, met toestemming van de gebruiker):**
+> de 18 inleidingen (NL en EN) en de 17 namen uit de tweede tabel hieronder, ongewijzigd. Alle 18 artikelen stonden
+> op versie 0 (nog leeg) en staan nu op versie 1. Live nagekeken: titel, h1, nieuw adres (oude adres 308) en de inleiding
+> vooraan in de description. **Niet ingevoerd:** de drie "Koffer"-namen (eerst bij BigBuy controleren), de
+> hondenriem 992657 en de keukenpapierhouder 725437.
+
 Concepten door Claude, **nog niet op de site**. De eigenaar leest ze na en zet ze
 per artikel in `/beheer/productteksten` (hoogstens 600 tekens per taal). Ze
 staan dan onder de productnaam en vóór de tekst van BigBuy in de meta

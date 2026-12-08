@@ -4,7 +4,7 @@
 // shipping rule and the return window the shop itself uses, so the markup
 // can never promise something the page does not say.
 
-import type { Product } from "@/lib/catalog/types";
+import type { Product, SoldOutProduct } from "@/lib/catalog/types";
 import { company } from "@/lib/company";
 import { toDecimalString } from "@/lib/money";
 import { shippingFor } from "@/lib/pricing/shipping";
@@ -41,7 +41,7 @@ export function organizationJsonLd(base: URL) {
  * piece), the delivery time and the 14-day withdrawal window. No rating until
  * there are real reviews (D-12).
  */
-export function productJsonLd(p: Product, url: string, base: URL, intro: string | null = null) {
+export function productJsonLd(p: Product | SoldOutProduct, url: string, base: URL, intro: string | null = null) {
   const shipping = shippingFor(p.price, [{ shippingAlone: p.shippingAlone, quantity: 1 }]).total;
   return {
     "@context": "https://schema.org",
@@ -58,17 +58,22 @@ export function productJsonLd(p: Product, url: string, base: URL, intro: string 
       url,
       priceCurrency: p.price.currency,
       price: toDecimalString(p.price),
-      availability: "https://schema.org/InStock",
+      availability: p.availability === "out_of_stock" ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
       itemCondition: "https://schema.org/NewCondition",
       seller: { "@id": new URL("/#organization", base).toString() },
       shippingDetails: {
         "@type": "OfferShippingDetails",
         shippingRate: { "@type": "MonetaryAmount", value: toDecimalString(shipping), currency: shipping.currency },
         shippingDestination: { "@type": "DefinedRegion", addressCountry: "NL" },
-        deliveryTime: {
-          "@type": "ShippingDeliveryTime",
-          transitTime: { "@type": "QuantitativeValue", minValue: p.delivery.minWorkingDays, maxValue: p.delivery.maxWorkingDays, unitCode: "DAY" },
-        },
+        // Sold out: there is no offer, so no delivery time to promise.
+        ...(p.availability === "out_of_stock"
+          ? {}
+          : {
+              deliveryTime: {
+                "@type": "ShippingDeliveryTime",
+                transitTime: { "@type": "QuantitativeValue", minValue: p.delivery.minWorkingDays, maxValue: p.delivery.maxWorkingDays, unitCode: "DAY" },
+              },
+            }),
       },
       hasMerchantReturnPolicy: {
         "@type": "MerchantReturnPolicy",

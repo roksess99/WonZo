@@ -55,7 +55,7 @@ export function parseName(value: unknown): string | undefined {
 }
 
 /** The product under the shop's own name: the address follows the name, as for a supplier name (./bigbuy/map.ts). */
-export function withOwnName(product: Product, name: string | undefined): Product {
+export function withOwnName<P extends Pick<Product, "id" | "name" | "slug">>(product: P, name: string | undefined): P {
   if (!name || name === product.name) return product;
   return { ...product, name, slug: `${slugify(name)}-${product.id}` };
 }

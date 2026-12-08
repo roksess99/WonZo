@@ -62,3 +62,11 @@ export type Product = {
   /** ISO date the supplier added the product; used for "newest". */
   addedAt: string;
 };
+
+/**
+ * A product that left the shop for lack of stock alone, shown on its own page
+ * for a while instead of a 404 (D-02 rule 5, user 2026-12-08). It has no
+ * offer: no stock, no delivery time, no promotion, so it cannot go into a cart
+ * or an order — those take a Product. Never in lists, search or the sitemap.
+ */
+export type SoldOutProduct = Omit<Product, "availability" | "stock" | "offerId" | "delivery" | "promotion"> & { availability: "out_of_stock" };

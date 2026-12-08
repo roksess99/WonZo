@@ -125,6 +125,13 @@ omlijnd vlak. Niet verspreid over de pagina.
   Beoordelingen en "Fabrikant en veiligheid" blijven open: de
   veiligheidsgegevens horen bij elk aanbod zichtbaar (GPSR, D-34).
 - Geen foto? Een eigen plaatshouder, nooit een gebroken plaatje.
+- **Tijdelijk uitverkocht** (gebruiker 2026-12-08, D-02 regel 5): een artikel
+  dat alleen op voorraad afvalt, houdt zijn pagina tot 30 dagen nadat het
+  voor het laatst te koop was. In het koopblok staan de prijs van nu,
+  "Tijdelijk uitverkocht" met uitleg en een link naar de subcategorie; geen
+  levertijd en geen knop. De markering zegt `OutOfStock`. Het artikel staat
+  niet in categorieën, zoeken, gidsen of de sitemap, en de winkelwagen meldt
+  het als niet leverbaar. Daarna, of bij elke andere reden: een 404.
 
 ## Winkelwagen
 

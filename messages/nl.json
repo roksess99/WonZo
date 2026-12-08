@@ -180,7 +180,11 @@
     "unavailableText": "Onze leverancier is tijdelijk niet bereikbaar. Probeer het over een paar minuten opnieuw.",
     "promotionFlag": "{percent}% korting",
     "promotionUntil": "Actie tot {date}",
-    "metaLead": "{price} · bezorgd in {min}–{max} werkdagen."
+    "metaLead": "{price} · bezorgd in {min}–{max} werkdagen.",
+    "soldOut": "Tijdelijk uitverkocht",
+    "soldOutText": "Dit artikel is nu niet op voorraad, dus je kunt het niet bestellen. Komt er weer voorraad, dan kun je het hier meteen kopen.",
+    "soldOutMore": "Bekijk wat er wel op voorraad is in {category}",
+    "metaLeadSoldOut": "{price} · tijdelijk uitverkocht."
   },
   "cart": {
     "title": "Winkelwagen",

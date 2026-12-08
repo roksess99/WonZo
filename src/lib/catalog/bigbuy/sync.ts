@@ -309,9 +309,11 @@ async function evaluateStep(ctx: Ctx, cursor: number): Promise<string> {
         reasons = !verdict.allowed ? verdict.reasons : product ? [] : ["geen Nederlandse naam of geen geldige prijs"];
       }
       if (!reasons.length) sellable++;
-      await conn.execute("UPDATE catalog_products SET sellable = ?, exclusion_reasons = ?, evaluated_at = NOW(3) WHERE source = ? AND product_id = ?", [
-        reasons.length ? 0 : 1, JSON.stringify(reasons), SOURCE, Number(r.product.product_id),
-      ]);
+      // last_sellable_at: how long a product that runs out of stock still shows as sold out (D-02, migration 0016).
+      await conn.execute(
+        "UPDATE catalog_products SET sellable = ?, exclusion_reasons = ?, evaluated_at = NOW(3), last_sellable_at = IF(?, NOW(3), last_sellable_at) WHERE source = ? AND product_id = ?",
+        [reasons.length ? 0 : 1, JSON.stringify(reasons), reasons.length ? 0 : 1, SOURCE, Number(r.product.product_id)],
+      );
     }
     await conn.commit();
   } catch (err) {

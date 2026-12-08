@@ -258,6 +258,28 @@ vóór de selectie). De artikelen gaan door dezelfde selectieregel (douanecode, 
 elektrisch kenmerk, voorraad, GPSR). Verworpen: buiten sporten (vooral
 kleding en ballen in losse maten met 1 tot 3 stuks, en wat D-36 uitsluit).
 
+**Gebruiker (2026-12-08): uitverkocht tonen in plaats van een 404**, na de
+SEO-audit (vijf producten uit de steekproef van 27-11 gaven een 404; komt de
+voorraad terug, dan begint zo'n pagina bij Google weer bij nul). Regel 5
+blijft: zonder voorraad is een artikel niet te koop en staat het nergens in
+de winkel. Alleen zijn eigen pagina blijft bestaan. Uitwerking door Claude,
+te bevestigen:
+
+- alleen als voorraad de **enige** reden is; elke andere reden (D-36,
+  GPSR, verzendkosten, niet meer bij de leverancier) blijft een 404;
+- **30 dagen** na het moment dat het artikel voor het laatst verkoopbaar
+  was (`last_sellable_at`, migratie 0016), daarna een 404. Wat al
+  uitverkocht was vóór deze migratie, heeft geen datum en blijft een 404;
+- de pagina toont de prijs van nu (zonder actie), "Tijdelijk uitverkocht",
+  geen levertijd en geen knop; markering `OutOfStock`;
+- niet in categorieën, zoeken, gidsen, sitemap of IndexNow; de winkelwagen
+  meldt het als niet leverbaar (gemeten lokaal: `status: "unavailable"`).
+
+Verworpen: een 404 zodra de voorraad op is (zoals het was); de pagina laten
+staan zonder einde (dan blijven pagina's van verdwenen artikelen eeuwig in
+de index). Gebouwd: `toSoldOutProduct` (`src/lib/catalog/bigbuy/map.ts`),
+`getSoldOutProduct` (`src/lib/catalog/provider.ts`).
+
 **Voorstel uit het onderzoek** (`docs/ONDERZOEK.md` § 6): selectie op
 toegestane subcategorie, douanecode basis of licht, geen elektrisch kenmerk,
 conditie nieuw, voorraad, GPSR-gegevens aanwezig en een prijsondergrens. Met
@@ -1844,6 +1866,7 @@ instellen); akkoord met de nieuwe, kortere productadressen.
 
 | Datum | Beslissing | Wijziging |
 |---|---|---|
+| 2026-12-08 | D-02 | Gebruiker: een artikel dat alleen op voorraad afvalt, houdt zijn pagina als "tijdelijk uitverkocht" (zonder knop, `OutOfStock`) tot 30 dagen na het laatste moment dat het te koop was, daarna 404 (migratie 0016). Gebouwd; de 30 dagen te bevestigen |
 | 2026-12-08 | D-07 | Gebruiker: eigen productnaam per taal in `/beheer/productteksten` (migratie 0015); geldt voor titel, h1, adres (oude adres 308), zoeken, markering en bestelregel. Gebouwd |
 | 2026-12-08 | D-39 | Gebruiker: alle verbeterpunten uit de technische audit. Gebouwd: CSP met een nonce (eerst Report-Only), `lastmod` per product, slugs tot 60 tekens (oude adressen 308), titel van de startpagina, IndexNow (uit tot `INDEXNOW_KEY`). Bots met 403 en `http://www` blijven bij de eigenaar (CDN) |
 | 2026-12-08 | D-38 | Gebruiker: koopgids over het eigen assortiment in plaats van vergelijkingen met andere winkels; eerste gids "Opbergen en organiseren" in drie secties; teksten, artikelkeuze en afmetingen bevestigd; link in voettekst, startpagina, categorie, productpagina en `llms.txt`. Gebouwd |

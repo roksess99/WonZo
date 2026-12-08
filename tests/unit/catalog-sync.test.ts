@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { POST } from "@/app/api/cron/catalog/route";
 import { parseCompliance, parseImages } from "@/lib/catalog/bigbuy/dto";
-import { toProduct } from "@/lib/catalog/bigbuy/map";
+import { toProduct, toSoldOutProduct } from "@/lib/catalog/bigbuy/map";
 import { centsToDecimal, taxonomyPathOf, toSupplierRecord, type CatalogRows } from "@/lib/catalog/bigbuy/records";
 import { assortmentGroups } from "@/lib/catalog/bigbuy/sync";
 import * as fixtures from "@/lib/catalog/fixtures";
-import { catalogSource, getProduct } from "@/lib/catalog/provider";
+import { catalogSource, getProduct, getSoldOutProduct } from "@/lib/catalog/provider";
+import { productJsonLd } from "@/lib/structured-data";
 import { decide, nextStep, withinLimit, type ProgressRow } from "@/lib/catalog/sync/schedule";
 import { fromDecimal } from "@/lib/money";
 
@@ -198,5 +199,37 @@ describe("POST /api/cron/catalog", () => {
     const res = await call("a".repeat(64));
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ status: "not-configured" });
+  });
+});
+
+describe("sold out: the page stays without a way to buy (D-02 rule 5, user 2026-12-08)", () => {
+  const soldOut = (rows: CatalogRows): CatalogRows => ({ ...rows, stock: rows.stock.map((s) => ({ ...s, quantity: 0 })) });
+
+  it("a product that fails on stock alone keeps its name, price and photos, and has no offer", () => {
+    const inShop = toProduct("nl", toSupplierRecord(rowsFor(1300118))).product!;
+    const p = toSoldOutProduct("nl", toSupplierRecord(soldOut(rowsFor(1300118))))!;
+    expect(toProduct("nl", toSupplierRecord(soldOut(rowsFor(1300118)))).product).toBeNull();
+    expect(p).toMatchObject({ id: inShop.id, slug: inShop.slug, name: inShop.name, price: inShop.price, imageUrls: inShop.imageUrls, availability: "out_of_stock" });
+    for (const field of ["stock", "offerId", "delivery", "promotion"]) expect(p).not.toHaveProperty(field);
+  });
+
+  it("not when it is in stock (then it is in the shop), nor when another rule refuses it", () => {
+    expect(toSoldOutProduct("nl", toSupplierRecord(rowsFor(1300118)))).toBeNull();
+    // S7910777 knife (D-36), S0800417 no GPSR, S2702120 no shipping cost: a 404, also without stock.
+    for (const id of [1300111, 1300125, 1300129]) expect(toSoldOutProduct("nl", toSupplierRecord(soldOut(rowsFor(id))))).toBeNull();
+    const rows = soldOut(rowsFor(1300118));
+    rows.product = { ...rows.product, tax_rate: "10.00" };
+    expect(toSoldOutProduct("nl", toSupplierRecord(rows))).toBeNull();
+  });
+
+  it("the markup says OutOfStock and promises no delivery time", () => {
+    const p = toSoldOutProduct("nl", toSupplierRecord(soldOut(rowsFor(1300118))))!;
+    const offer = productJsonLd(p, "https://wonzo.nl/product/x", new URL("https://wonzo.nl")).offers;
+    expect(offer.availability).toBe("https://schema.org/OutOfStock");
+    expect(offer.shippingDetails).not.toHaveProperty("deliveryTime");
+  });
+
+  it("is never sold out on the mock (no history), so carts and lists never meet it", async () => {
+    expect(await getSoldOutProduct("nl", "1300118")).toBeNull();
   });
 });

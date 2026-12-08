@@ -19,6 +19,9 @@ export type Candidate = {
   hasShippingCost: boolean;
 };
 
+/** The reason for rule 5. A product that fails on this alone may show as sold out (./bigbuy/map.ts, toSoldOutProduct). */
+export const NO_STOCK = "geen voorraad";
+
 export type Verdict =
   | { allowed: true; categoryKey: string; subcategoryKey: string }
   | { allowed: false; reasons: string[] };
@@ -40,7 +43,7 @@ export function select(c: Candidate): Verdict {
   }
   if (c.condition !== "NEW") reasons.push(`conditie ${c.condition || "onbekend"}`);
   if (!c.active) reasons.push("niet actief");
-  if (c.stock <= 0) reasons.push("geen voorraad");
+  if (c.stock <= 0) reasons.push(NO_STOCK);
   if (!c.hasManufacturer) reasons.push("geen GPSR-gegevens");
   if (!c.hasShippingCost) reasons.push("geen verzendkosten bekend");
   if (reasons.length || !place) return { allowed: false, reasons: [...new Set(reasons)] };

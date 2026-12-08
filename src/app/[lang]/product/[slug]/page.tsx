@@ -9,10 +9,10 @@ import { CheckIcon, InfoIcon, ReturnIcon, ShieldIcon, TruckIcon } from "@/compon
 import { Breadcrumb, Container, StateMessage } from "@/components/ui";
 import { categoryByKey } from "@/lib/catalog/assortment";
 import { structureDescription } from "@/lib/catalog/description";
-import { getProduct, SupplierUnavailableError } from "@/lib/catalog/provider";
+import { getProduct, getSoldOutProduct, SupplierUnavailableError } from "@/lib/catalog/provider";
 import { getProductIntro } from "@/lib/catalog/texts";
 import { guideForSubcategory, guidePath } from "@/lib/guides";
-import type { Product } from "@/lib/catalog/types";
+import type { Product, SoldOutProduct } from "@/lib/catalog/types";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { getMessages, t, type Messages } from "@/lib/i18n/messages";
 import { localizePath } from "@/lib/i18n/paths";
@@ -23,13 +23,18 @@ import { breadcrumbJsonLd, jsonLd, productJsonLd } from "@/lib/structured-data";
 
 const idFromSlug = (slug: string) => /-(\d+)$/.exec(slug)?.[1] ?? (/^\d+$/.test(slug) ? slug : null);
 
-type Loaded = { kind: "ok"; product: Product } | { kind: "unavailable" } | { kind: "missing" };
+type Loaded = { kind: "ok"; product: Product | SoldOutProduct } | { kind: "unavailable" } | { kind: "missing" };
+
+/** In the shop, or sold out for a while (D-02 rule 5, user 2026-12-08): then the page stays, without a way to buy. */
+async function findProduct(locale: Locale, id: string): Promise<Product | SoldOutProduct | null> {
+  return (await getProduct(locale, id)) ?? (await getSoldOutProduct(locale, id));
+}
 
 async function load(locale: Locale, slug: string): Promise<Loaded> {
   const id = idFromSlug(slug);
   if (!id) return { kind: "missing" };
   try {
-    const product = await getProduct(locale, id);
+    const product = await findProduct(locale, id);
     return product ? { kind: "ok", product } : { kind: "missing" };
   } catch (err) {
     if (err instanceof SupplierUnavailableError) return { kind: "unavailable" };
@@ -43,14 +48,17 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/product/[s
   const loaded = await load(lang, slug);
   if (loaded.kind !== "ok") return {};
   const p = loaded.product;
-  const other = await getProduct(lang === "nl" ? "en" : "nl", p.id);
+  const other = await findProduct(lang === "nl" ? "en" : "nl", p.id);
   const paths = {
     nl: localizePath("nl", `/product/${lang === "nl" ? p.slug : (other?.slug ?? p.slug)}`),
     en: localizePath("en", `/product/${lang === "en" ? p.slug : (other?.slug ?? p.slug)}`),
   };
   const m = getMessages(lang);
   // Price and delivery first: what a searcher decides on. Then as much of the description as fits (src/lib/seo.ts).
-  const lead = t(m.product.metaLead, { price: formatMoney(p.price), min: p.delivery.minWorkingDays, max: p.delivery.maxWorkingDays });
+  const lead =
+    p.availability === "out_of_stock"
+      ? t(m.product.metaLeadSoldOut, { price: formatMoney(p.price) })
+      : t(m.product.metaLead, { price: formatMoney(p.price), min: p.delivery.minWorkingDays, max: p.delivery.maxWorkingDays });
   const photo = p.imageUrls[0];
   // The shop's own introduction when there is one: the supplier's text is the same in every shop.
   const intro = await getProductIntro(lang, p.source, p.id);
@@ -134,58 +142,81 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
               ))
             : null}
 
-          {/* The buy block: price, stock, delivery, shipping and the button together (docs/SCHERMEN.md). */}
-          <section aria-label={m.product.addToCart} className="flex flex-col gap-4 rounded-md bg-surface p-6 ring-1 ring-line">
-            <p className="flex flex-col gap-1">
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {p.availability === "out_of_stock" ? (
+            // Sold out (D-02 rule 5): the price of now, no delivery time and no button — there is nothing to order.
+            <section aria-labelledby="sold-out" className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
+              <p className="flex flex-col gap-1">
                 <span className="text-h1 font-bold tabular-nums">{formatMoney(p.price)}</span>
-                {p.promotion && p.promotion.shownPercent > 0 ? (
-                  <span className="rounded-sm bg-brand-soft px-2 py-0.5 font-bold text-foreground ring-1 ring-border">{t(m.product.promotionFlag, { percent: p.promotion.shownPercent })}</span>
-                ) : null}
-              </span>
-              <span className="text-body-sm text-muted">{m.product.inclVat}</span>
-              {p.promotion && p.promotion.shownPercent > 0 ? <span className="text-body-sm">{t(m.product.promotionUntil, { date: promotionEnd(lang, p.promotion.endsAt) })}</span> : null}
-            </p>
-            <ul className="flex flex-col gap-2">
-              <li className="flex items-center gap-2 text-in-stock">
-                <CheckIcon />
-                {m.product.inStock}
-              </li>
-              <li className="flex items-center gap-2">
-                <TruckIcon />
-                {/* No country here: the owner wants it only on "Zo werkt WonZo" (2026-11-16, D-13). */}
-                <span>{t(m.product.delivery, { min: p.delivery.minWorkingDays, max: p.delivery.maxWorkingDays })}</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <InfoIcon className="mt-0.5 size-5 shrink-0" />
-                <span className="tabular-nums">
-                  {shipping.kind === "large"
-                    ? t(m.product.shippingLarge, { cost: formatMoney(shipping.perPiece) })
-                    : t(m.product.shippingStandard, { fee: formatMoney(shipping.fee), freeFrom: formatMoneyShort(shipping.freeFrom) })}
+                <span className="text-body-sm text-muted">{m.product.inclVat}</span>
+              </p>
+              <h2 id="sold-out" className="font-display text-h3 font-bold">
+                {m.product.soldOut}
+              </h2>
+              <p className="max-w-prose">{m.product.soldOutText}</p>
+              {category && categoryPath ? (
+                <p>
+                  <Link href={sub ? `${categoryPath}/${sub.slug[lang]}` : categoryPath} className="font-medium underline decoration-2 underline-offset-4">
+                    {t(m.product.soldOutMore, {
+                      category: sub ? m.subcategories[sub.key as keyof Messages["subcategories"]] : m.categories[category.key as keyof Messages["categories"]].name,
+                    })}
+                  </Link>
+                </p>
+              ) : null}
+            </section>
+          ) : (
+            // The buy block: price, stock, delivery, shipping and the button together (docs/SCHERMEN.md).
+            <section aria-label={m.product.addToCart} className="flex flex-col gap-4 rounded-md bg-surface p-6 ring-1 ring-line">
+              <p className="flex flex-col gap-1">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="text-h1 font-bold tabular-nums">{formatMoney(p.price)}</span>
+                  {p.promotion && p.promotion.shownPercent > 0 ? (
+                    <span className="rounded-sm bg-brand-soft px-2 py-0.5 font-bold text-foreground ring-1 ring-border">{t(m.product.promotionFlag, { percent: p.promotion.shownPercent })}</span>
+                  ) : null}
                 </span>
-              </li>
-            </ul>
-            <AddToCart
-              productId={p.id}
-              stock={p.stock}
-              cartHref={localizePath(lang, "/winkelwagen")}
-              labels={{
-                button: m.product.addToCart,
-                added: m.cart.added,
-                viewCart: m.cart.viewCart,
-                tooMany: m.cart.tooMany,
-                cartFull: m.cart.cartFull,
-                quantity: m.cart.quantity,
-                decrease: m.cart.decrease,
-                increase: m.cart.increase,
-                range: m.cart.range,
-              }}
-            />
-            <p className="flex items-center gap-2 text-body-sm">
-              <ReturnIcon className="size-4" />
-              {m.product.withdrawal} · {m.product.returns}
-            </p>
-          </section>
+                <span className="text-body-sm text-muted">{m.product.inclVat}</span>
+                {p.promotion && p.promotion.shownPercent > 0 ? <span className="text-body-sm">{t(m.product.promotionUntil, { date: promotionEnd(lang, p.promotion.endsAt) })}</span> : null}
+              </p>
+              <ul className="flex flex-col gap-2">
+                <li className="flex items-center gap-2 text-in-stock">
+                  <CheckIcon />
+                  {m.product.inStock}
+                </li>
+                <li className="flex items-center gap-2">
+                  <TruckIcon />
+                  {/* No country here: the owner wants it only on "Zo werkt WonZo" (2026-11-16, D-13). */}
+                  <span>{t(m.product.delivery, { min: p.delivery.minWorkingDays, max: p.delivery.maxWorkingDays })}</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <InfoIcon className="mt-0.5 size-5 shrink-0" />
+                  <span className="tabular-nums">
+                    {shipping.kind === "large"
+                      ? t(m.product.shippingLarge, { cost: formatMoney(shipping.perPiece) })
+                      : t(m.product.shippingStandard, { fee: formatMoney(shipping.fee), freeFrom: formatMoneyShort(shipping.freeFrom) })}
+                  </span>
+                </li>
+              </ul>
+              <AddToCart
+                productId={p.id}
+                stock={p.stock}
+                cartHref={localizePath(lang, "/winkelwagen")}
+                labels={{
+                  button: m.product.addToCart,
+                  added: m.cart.added,
+                  viewCart: m.cart.viewCart,
+                  tooMany: m.cart.tooMany,
+                  cartFull: m.cart.cartFull,
+                  quantity: m.cart.quantity,
+                  decrease: m.cart.decrease,
+                  increase: m.cart.increase,
+                  range: m.cart.range,
+                }}
+              />
+              <p className="flex items-center gap-2 text-body-sm">
+                <ReturnIcon className="size-4" />
+                {m.product.withdrawal} · {m.product.returns}
+              </p>
+            </section>
+          )}
           {guide ? (
             <p className="max-w-prose">
               {m.guides[guide.key].productTeaser}{" "}
