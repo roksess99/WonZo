@@ -4,6 +4,7 @@
 import { fromDbTime, getPool, selectRows, type Queryable } from "@/lib/db";
 import type { SupplierRecord } from "./map";
 import { toSupplierRecord } from "./records";
+import { NO_STOCK } from "../selection";
 import { loadCatalogRows, loadTaxonomyTree, SOURCE } from "./store";
 
 /** The id of the last finished refresh; changes when the copy changes. null = no refresh finished yet. */
@@ -25,6 +26,29 @@ export async function loadDatabaseRecords(): Promise<SupplierRecord[]> {
   );
   const rows = await loadCatalogRows(pool, ids, { descriptions: true, images: true, tree: await loadTaxonomyTree(pool) });
   return rows.map(toSupplierRecord);
+}
+
+/** How long a product that ran out of stock keeps its page as "sold out" (user 2026-12-08). After that: 404. */
+export const SOLD_OUT_DAYS = 30;
+
+/**
+ * One product that the last refresh refused for lack of stock alone, and that
+ * was still sellable within SOLD_OUT_DAYS, as a supplier record. null: none
+ * such. ./map.ts (toSoldOutProduct) checks the rule again: the stored reasons
+ * decide nothing on their own.
+ */
+export async function loadSoldOutRecord(productId: number, db: Queryable = getPool()): Promise<SupplierRecord | null> {
+  const found = await selectRows<{ product_id: number }>(
+    db,
+    `SELECT product_id FROM catalog_products
+      WHERE source = ? AND product_id = ? AND sellable = 0
+        AND JSON_LENGTH(exclusion_reasons) = 1 AND JSON_UNQUOTE(JSON_EXTRACT(exclusion_reasons, '$[0]')) = ?
+        AND last_sellable_at >= NOW(3) - INTERVAL ? DAY`,
+    [SOURCE, productId, NO_STOCK, SOLD_OUT_DAYS],
+  );
+  if (!found.length) return null;
+  const [rows] = await loadCatalogRows(db, [productId], { descriptions: true, images: true, tree: await loadTaxonomyTree(db) });
+  return rows ? toSupplierRecord(rows) : null;
 }
 
 /**

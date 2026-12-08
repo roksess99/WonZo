@@ -8,12 +8,12 @@ import type { Locale } from "@/lib/i18n/config";
 import { fromDecimal, money, type Money } from "@/lib/money";
 import type { BigBuyInformation } from "./bigbuy/dto";
 import { parseInformation, parseLowestShipping, parseProduct, parseStock } from "./bigbuy/dto";
-import { toProduct, type PricingContext, type SupplierRecord } from "./bigbuy/map";
-import { catalogVersion, loadDatabaseRecords, loadLastModified, runWindow } from "./bigbuy/read";
+import { toProduct, toSoldOutProduct, type PricingContext, type SupplierRecord } from "./bigbuy/map";
+import { catalogVersion, loadDatabaseRecords, loadLastModified, loadSoldOutRecord, runWindow } from "./bigbuy/read";
 import { SOURCE } from "./bigbuy/store";
 import { loadOwnNames, ownNamesKey, withOwnName, type OwnNames } from "./texts";
 import * as fixtures from "./fixtures";
-import type { Product } from "./types";
+import type { Product, SoldOutProduct } from "./types";
 import { loadPricing, pricingVersion, type Pricing } from "@/lib/discounts/store";
 import { NO_RULES, promotionActive, type PriceInput, type PriceOutcome } from "@/lib/pricing/rules";
 
@@ -283,6 +283,29 @@ export async function getPricedProduct(locale: Locale, id: string): Promise<Pric
 
 export async function getProduct(locale: Locale, id: string): Promise<Product | null> {
   return (await getCatalog(locale)).find((p) => p.id === id) ?? null;
+}
+
+/**
+ * A product that is no longer in the shop for lack of stock alone, for its
+ * own page (D-02 rule 5, user 2026-12-08): the page says "sold out" instead
+ * of a 404 for SOLD_OUT_DAYS after it was last sellable. Only the product page
+ * asks for it; lists, search, the sitemap, the cart and the checkout know only
+ * getCatalog. The mock has no history, so nothing is sold out there. A
+ * database that is out of reach gives null: the page is then a 404, as before.
+ */
+export async function getSoldOutProduct(locale: Locale, id: string): Promise<SoldOutProduct | null> {
+  if (source !== "database" || !/^\d{1,12}$/.test(id)) return null;
+  try {
+    const [record, { context }, own] = await Promise.all([loadSoldOutRecord(Number(id)), pricingNow(), currentOwnNames()]);
+    if (!record) return null;
+    const product = toSoldOutProduct(locale, record, context);
+    return product ? withOwnName(product, own.names.get(`${product.source}:${product.id}`)?.[locale]) : null;
+  } catch (err) {
+    const code = (err as { code?: unknown }).code;
+    // Before migration 0016 the column is not there: nothing is sold out yet.
+    if (code !== "ER_BAD_FIELD_ERROR") console.error("[catalog] sold out", code ?? (err instanceof Error ? err.name : "unknown"));
+    return null;
+  }
 }
 
 /**

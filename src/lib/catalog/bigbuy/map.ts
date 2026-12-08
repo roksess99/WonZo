@@ -5,8 +5,8 @@ import { fromDecimal, MoneyError } from "@/lib/money";
 import { NO_RULES, priceProduct, type PriceInput, type PriceOutcome, type PriceRules, type Promotion } from "@/lib/pricing/rules";
 import { htmlToParagraphs, slugify } from "@/lib/text";
 import { chooseOffer, deliveryFor } from "../delivery";
-import { select, type Verdict } from "../selection";
-import type { Product } from "../types";
+import { NO_STOCK, select, type Verdict } from "../selection";
+import type { Product, SoldOutProduct } from "../types";
 import type { BigBuyCompliance, BigBuyImages, BigBuyInformation, BigBuyLowestShipping, BigBuyProduct, BigBuyStock } from "./dto";
 
 export type SupplierRecord = {
@@ -29,23 +29,69 @@ export type MapResult = { product: Product; verdict: Verdict; pricing: PriceOutc
 export type PricingContext = { rules: PriceRules; promotions: readonly Promotion[]; now: Date };
 const NO_PRICING: PricingContext = { rules: NO_RULES, promotions: [], now: new Date(0) };
 
-export function toProduct(locale: Locale, r: SupplierRecord, pricingContext: PricingContext = NO_PRICING): MapResult {
-  const offer = chooseOffer(r.stock?.stocks ?? []);
+function candidate(r: SupplierRecord, stock: number) {
   const manufacturer = r.compliance?.generalProductSafetyRegulations?.[0] ?? null;
-  const names = Object.values(r.info).map((i) => i!.name);
-
-  const verdict = select({
+  return {
     taxonomyPath: r.taxonomyPath,
     hs: r.product.intrastat,
-    names,
+    names: Object.values(r.info).map((i) => i!.name),
     condition: r.product.condition,
     active: r.product.active === 1,
-    stock: offer?.quantity ?? 0,
+    stock,
     hasManufacturer: Boolean(manufacturer?.name && manufacturer.address),
     hasShippingCost: r.shipping !== null,
-  });
+  };
+}
+
+export function toProduct(locale: Locale, r: SupplierRecord, pricingContext: PricingContext = NO_PRICING): MapResult {
+  const offer = chooseOffer(r.stock?.stocks ?? []);
+  const verdict = select(candidate(r, offer?.quantity ?? 0));
+  if (!verdict.allowed || !offer) return { product: null, verdict };
+  const core = productCore(locale, r, verdict, pricingContext);
+  if (!core.product) return core;
+  const { pricing, priceInput, product } = core;
+  return {
+    verdict,
+    pricing,
+    priceInput,
+    product: {
+      ...product,
+      promotion: pricing.promotion ? { id: pricing.promotion.id, listPrice: pricing.listPrice, shownPercent: pricing.promotion.shownPercent, endsAt: pricing.promotion.endsAt.toISOString() } : null,
+      availability: "in_stock",
+      stock: offer.quantity,
+      offerId: `${r.product.id}:${offer.warehouse}:${offer.minHandlingDays}-${offer.maxHandlingDays}`,
+      delivery: deliveryFor(offer),
+    },
+  };
+}
+
+/**
+ * A product that fails the selection rule on stock alone (D-02 rule 5), for
+ * its own page while it is sold out (user 2026-12-08). Every other rule still
+ * holds: a product that fails anything else is null, as is one that has stock
+ * (that one belongs in the shop, through toProduct). The price is the rule's
+ * price of now, without a promotion: nothing can be bought at it.
+ */
+export function toSoldOutProduct(locale: Locale, r: SupplierRecord, pricingContext: PricingContext = NO_PRICING): SoldOutProduct | null {
+  const offer = chooseOffer(r.stock?.stocks ?? []);
+  if ((offer?.quantity ?? 0) > 0) return null;
+  const real = select(candidate(r, 0));
+  if (real.allowed || real.reasons.length !== 1 || real.reasons[0] !== NO_STOCK) return null;
+  const verdict = select(candidate(r, 1));
+  if (!verdict.allowed) return null;
+  const core = productCore(locale, r, verdict, { ...pricingContext, promotions: [] });
+  return core.product ? { ...core.product, availability: "out_of_stock" } : null;
+}
+
+type Core =
+  | { product: Omit<Product, "promotion" | "availability" | "stock" | "offerId" | "delivery">; verdict: Verdict; pricing: PriceOutcome; priceInput: PriceInput }
+  | { product: null; verdict: Verdict };
+
+/** Everything of a product except its offer: name, price, photos, texts, safety. */
+function productCore(locale: Locale, r: SupplierRecord, verdict: Verdict & { allowed: true }, pricingContext: PricingContext): Core {
+  const manufacturer = r.compliance?.generalProductSafetyRegulations?.[0] ?? null;
   const info = r.info[locale];
-  if (!verdict.allowed || !offer || !info || !r.shipping) return { product: null, verdict };
+  if (!info || !r.shipping) return { product: null, verdict };
   // BigBuy's taxRate is its Spanish rate: 21, 10 and 4 in the assortment's groups
   // (GEMETEN 2026-10-05, tmp/catalog-explore). The Dutch rate for this assortment is
   // 21 % (AANNAME until the bookkeeper confirms, D-15). Another rate is not shown,
@@ -104,12 +150,7 @@ export function toProduct(locale: Locale, r: SupplierRecord, pricingContext: Pri
       sku: r.product.sku,
       ean: r.product.ean13 || null,
       price: pricing.price,
-      promotion: pricing.promotion ? { id: pricing.promotion.id, listPrice: pricing.listPrice, shownPercent: pricing.promotion.shownPercent, endsAt: pricing.promotion.endsAt.toISOString() } : null,
       vatRateBasisPoints,
-      availability: "in_stock",
-      stock: offer.quantity,
-      offerId: `${r.product.id}:${offer.warehouse}:${offer.minHandlingDays}-${offer.maxHandlingDays}`,
-      delivery: deliveryFor(offer),
       shippingAlone,
       imageUrls: images.map((i) => i.url),
       categoryKey: verdict.categoryKey,

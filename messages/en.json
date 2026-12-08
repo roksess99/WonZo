@@ -180,7 +180,11 @@
     "unavailableText": "Our supplier is temporarily unreachable. Please try again in a few minutes.",
     "promotionFlag": "{percent}% off",
     "promotionUntil": "Offer until {date}",
-    "metaLead": "{price} · delivered in {min}–{max} working days."
+    "metaLead": "{price} · delivered in {min}–{max} working days.",
+    "soldOut": "Temporarily sold out",
+    "soldOutText": "This item is out of stock right now, so you cannot order it. When it is back in stock, you can buy it here straight away.",
+    "soldOutMore": "See what is in stock in {category}",
+    "metaLeadSoldOut": "{price} · temporarily sold out."
   },
   "cart": {
     "title": "Cart",
