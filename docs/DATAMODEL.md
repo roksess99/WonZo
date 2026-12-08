@@ -262,6 +262,7 @@ halen.
 |---|---|
 | `source`, `product_id` | het artikel zoals de catalogus het kent |
 | `intro_nl`, `intro_en` | gewone tekst, hoogstens 600 tekens; leeg is "geen inleiding" |
+| `name_nl`, `name_en` | eigen productnaam (migratie 0015, gebruiker 2026-12-08), één regel, hoogstens 120 tekens; leeg is "de naam van de leverancier". De catalogus zet hem op `Product.name` en het adres; een bestelregel bevriest de naam van dat moment |
 | `version` | omhoog bij elke opslag; opslaan alleen op de versie die het formulier toonde |
 | `updated_at`, `updated_by` | wie het laatst schreef |
 

@@ -138,6 +138,7 @@ Vuistregels voor de grondslag (`WETTELIJK`, AVG art. 6 lid 1):
 | BigBuy (Spanje) | naam, afleveradres, mailadres, telefoon, de artikelen | het pakket versturen (dropship) |
 | Mollie (Nederland) | bedrag, ordernummer, taal; de betaalgegevens geeft de klant zelf | de betaling |
 | Hostinger (servers in Nederland) | alles wat in de database en de mail staat | hosting, database, mail (verwerker) |
+| IndexNow (api.indexnow.org, gedeeld door Bing, Yandex en anderen; D-39) | **geen persoonsgegevens**: de host, de IndexNow-sleutel en adressen van productpagina's die veranderden | zoekmachines laten weten wat er nieuw is; alleen met `INDEXNOW_KEY`, alleen vanaf de server |
 
 - **De betaaldienst wordt vergeten** als de verklaring dateert van vóór de
   betaalkoppeling. Loop deze lijst na bij elke nieuwe koppeling.

@@ -20,6 +20,7 @@ export const staticSegments = {
   herroepingsformulier: { nl: "herroepingsformulier", en: "withdrawal-form" },
   beoordelen: { nl: "beoordelen", en: "review" },
   beoordelingen: { nl: "beoordelingen", en: "reviews" },
+  gids: { nl: "gids", en: "guide" },
 } as const satisfies Record<string, Record<Locale, string>>;
 
 export type StaticSegment = keyof typeof staticSegments;

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
@@ -45,6 +46,8 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 }
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
+  // Set by src/proxy.ts for every page request; absent only where the proxy does not run.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const m = getMessages(lang);
@@ -54,8 +57,9 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
     // paint (D-33), so the DOM differs from the server's on purpose (suppressHydrationWarning).
     <html lang={lang} data-theme="system" suppressHydrationWarning className={`${display.variable} ${sans.variable}`}>
       <head>
-        {/* A fixed string of our own, no data from outside (.claude/rules/beveiliging.md § XSS). */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* A fixed string of our own, no data from outside (.claude/rules/beveiliging.md § XSS). The nonce
+            from the proxy lets it run under the CSP (src/lib/csp.ts). */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col text-body antialiased">
         <a

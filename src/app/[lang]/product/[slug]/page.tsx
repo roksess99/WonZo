@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { connection } from "next/server";
 import { AddToCart } from "@/components/cart/AddToCart";
@@ -10,6 +11,7 @@ import { categoryByKey } from "@/lib/catalog/assortment";
 import { structureDescription } from "@/lib/catalog/description";
 import { getProduct, SupplierUnavailableError } from "@/lib/catalog/provider";
 import { getProductIntro } from "@/lib/catalog/texts";
+import { guideForSubcategory, guidePath } from "@/lib/guides";
 import type { Product } from "@/lib/catalog/types";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { getMessages, t, type Messages } from "@/lib/i18n/messages";
@@ -93,6 +95,8 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
   // Shipping costs before the button (docs/ONDERZOEK.md § 1.2, ACM), from the same rule as the cart.
   const shipping = productShipping(p.shippingAlone);
   const intro = await getProductIntro(lang, p.source, p.id);
+  // A buying guide for this product's subcategory (D-38): advice next to the buy block.
+  const guide = guideForSubcategory(p.subcategoryKey);
   // One list for the visible breadcrumb and its markup, so they cannot differ.
   const crumbs = [
     { href: localizePath(lang, "/"), label: m.meta.siteName },
@@ -182,6 +186,14 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
               {m.product.withdrawal} · {m.product.returns}
             </p>
           </section>
+          {guide ? (
+            <p className="max-w-prose">
+              {m.guides[guide.key].productTeaser}{" "}
+              <Link href={localizePath(lang, guidePath(guide, lang))} className="font-medium underline decoration-2 underline-offset-4">
+                {m.guides[guide.key].title}
+              </Link>
+            </p>
+          ) : null}
         </div>
       </div>
 

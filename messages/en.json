@@ -1,6 +1,7 @@
 {
   "meta": {
     "siteName": "WonZo",
+    "homeTitle": "WonZo — Clever things for home, garden, sport and pets",
     "description": "Things for in and around the house: storage, furniture, decor, garden, outdoors, sports and pets. Honest about price and delivery time."
   },
   "a11y": {
@@ -33,23 +34,33 @@
   "categories": {
     "wonen": {
       "name": "Home",
-      "intro": "Storage, furniture, decor and everything for the kitchen and the table."
+      "intro": "Storage, furniture, decor and everything for the kitchen and the table.",
+      "aboutTitle": "What to look for in things for your home",
+      "aboutText": "Measure the space first: the inside size of a cupboard, drawer or shelf decides what fits, not the outside size. With furniture and decoration it helps to compare material and colour with what you already have. Furniture is often a large item with its own shipping costs per piece; you see them on the product page. If a detail is missing from the product details, we don't know it for sure either: feel free to email us."
     },
     "tuin": {
       "name": "Garden",
-      "intro": "Garden furniture, umbrellas, watering and the barbecue."
+      "intro": "Garden furniture, umbrellas, watering and the barbecue.",
+      "aboutTitle": "What to look for in things for the garden",
+      "aboutText": "With garden furniture, look at the material and whether it stays outside or comes in for the winter. A parasol needs a base that matches the thickness of the pole and the size of the canopy. For watering, the choice depends on what you want to water: a few pots on the balcony or a whole border. We only sell charcoal barbecues, no gas barbecues."
     },
     "buitenleven": {
       "name": "Outdoors",
-      "intro": "Camping chairs and tables, sleeping bags and air beds."
+      "intro": "Camping chairs and tables, sleeping bags and air beds.",
+      "aboutTitle": "What to look for in camping gear",
+      "aboutText": "With a camping chair or table, look at its folded size: that decides whether it fits in the boot or on the bike. With a sleeping bag the temperature it is made for matters most; if it is in the product details, you'll find it there. With an air bed, check whether a pump is included."
     },
     "sport": {
       "name": "Sports",
-      "intro": "Working out at home: strength training, pilates and yoga."
+      "intro": "Working out at home: strength training, pilates and yoga.",
+      "aboutTitle": "What to look for in home fitness",
+      "aboutText": "Consider how much space you have and whether you want to put things away after training. Resistance bands come in different strengths; a set lets you build up. With a rack or pull-up station, check the maximum weight in the product details. If you're unsure about an exercise or have complaints, ask a trainer or physiotherapist for advice."
     },
     "dieren": {
       "name": "Pets",
-      "intro": "Collars, harnesses, beds and coats for your pet."
+      "intro": "Collars, harnesses, beds and coats for your pet.",
+      "aboutTitle": "What to look for in things for your pet",
+      "aboutText": "Measure your dog before choosing a collar, harness or coat: neck size, chest size and back length. Compare them with the size in the product name or product details, because sizes differ between brands. Choose a basket or cushion by your pet's length when stretched out, with a little room to spare."
     }
   },
   "subcategories": {
@@ -88,7 +99,13 @@
     "dealsIntro": "Discounted while the promotion runs.",
     "featuredTitle": "Featured",
     "featuredIntro": "Well stocked at our supplier.",
-    "popularTitle": "Always in stock"
+    "popularTitle": "Always in stock",
+    "aboutTitle": "What is WonZo?",
+    "aboutP1": "WonZo is a Dutch online shop for in and around the house: storage, kitchen items, decoration and furniture, garden furniture and watering, camping, home fitness and things for your dog or cat. The range is deliberately small. We only sell new items, no electrical appliances, and only what is in stock.",
+    "aboutP2": "Every product page shows the price including VAT, the delivery time in working days and the shipping costs, before you add anything to your cart. Shipping costs {fee} and is free from {freeFrom}; large items have their own shipping costs per piece. You have {days} days to change your mind.",
+    "aboutLinksLabel": "More about WonZo",
+    "aboutHow": "How WonZo works: delivery, shipping and returns",
+    "aboutContact": "Contact and company details"
   },
   "listing": {
     "all": "All",
@@ -354,11 +371,70 @@
     "stockTitle": "What you see is available",
     "stockText": "We only show products that are in stock. When something sells out, it disappears from the shop.",
     "returnsTitle": "Cooling-off period and returns",
-    "returnsText": "You have 14 days to change your mind after receipt. How to send a product back and what it costs will be on the returns page once the shop opens."
+    "returnsText": "You have 14 days to change your mind after receiving your order. How to send a product back is explained on the returns page."
+  },
+  "guides": {
+    "homeTitle": "Help choosing",
+    "readGuide": "Read the buying guide",
+    "label": "Buying guide",
+    "updated": "Updated on {date}",
+    "inShort": "In short",
+    "tipsTitle": "What to look for",
+    "compareCaption": "{title}: the products side by side",
+    "colProduct": "Product",
+    "colDimensions": "Dimensions",
+    "colPrice": "Price",
+    "colDelivery": "Delivery",
+    "notGiven": "Not given",
+    "deliveryDays": "{min}–{max} working days",
+    "fewInStock": "Too few products from this group are in stock right now to compare. The full range is in the category.",
+    "toCategory": "See everything in {name}",
+    "categoryTeaser": "Not sure what you need? Read the buying guide:",
+    "methodTitle": "How this guide is made",
+    "methodText": "WonZo only compares products from its own range here; other shops are not included. The products were chosen because each solves the same problem in a different way. Price, stock and delivery time are those of right now and come from the same data as the product page. Dimensions are as the supplier gives them; the description on the product page sometimes gives a more precise size.",
+    "storage": {
+      "footerLink": "Buying guide: storage and organising",
+      "productTeaser": "More storage ideas for wardrobe, kitchen and shelves:",
+      "title": "Storage and organising: what suits your space?",
+      "metaTitle": "Storage and organising: wardrobe and kitchen guide",
+      "metaDescription": "Wardrobe, kitchen or open shelf? How to choose the right organiser, with WonZo's products side by side: dimensions, price and delivery.",
+      "intro": "More space does not start with more cupboards, but with making better use of the space you already have. This guide helps you choose for each place in your home: the wardrobe, the kitchen, and open shelves or corners. For each place, WonZo's products are set side by side.",
+      "summary": {
+        "wardrobe": "Wardrobe and clothes: use the height of your wardrobe, with hanging organisers and hangers that hold several items.",
+        "kitchen": "Kitchen: divide your drawers and hang what you use often on the wall or inside a cupboard door.",
+        "baskets": "Baskets and tins: for open shelves and corners, where storage should also look good."
+      },
+      "sections": {
+        "wardrobe": {
+          "title": "Wardrobe and clothes",
+          "p1": "Most wardrobes have unused space: above the rail, below the hanging clothes and between the shelves. A hanging organiser or a hanger for several pairs of trousers wins that space back, without building anything new.",
+          "p2": "Before you order, measure the depth of your wardrobe and the free height below the rail. An organiser that does not quite fit gives you no space, just a door that will not close.",
+          "tip1": "Little hanging space: choose a hanger that holds several items one below the other.",
+          "tip2": "Crowded shoe shelf: choose an organiser that stacks shoes instead of placing them side by side.",
+          "tip3": "Little room to dry clothes: a folding drying rack disappears behind a door after use."
+        },
+        "kitchen": {
+          "title": "Kitchen",
+          "p1": "In the kitchen it comes down to two things: drawers that do not fill up with loose items, and a worktop that stays clear. A drawer divider or cutlery tray gives everything a fixed place; racks and holders on the wall or inside a cupboard door clear the worktop.",
+          "p2": "Self-adhesive holders stick best to a smooth, clean and dry surface. On rough wood, tile joints or a greasy wall they come loose sooner.",
+          "tip1": "Full drawers: measure the inside of the drawer and choose a divider you can adjust.",
+          "tip2": "Little worktop: choose something that hangs on the wall or a cupboard door.",
+          "tip3": "Rented home: choose self-adhesive instead of drilling, and check the description to see whether it comes off again."
+        },
+        "baskets": {
+          "title": "Baskets and tins",
+          "p1": "On an open shelf, in the hall or next to the sofa, storage should also look good. A basket or tin keeps small things together and turns loose items into one calm whole.",
+          "p2": "Natural materials such as seagrass and wood suit a living room, but are better kept out of damp rooms such as the bathroom. A tin or box with a lid keeps dust out.",
+          "tip1": "Open cupboard or shelf: choose baskets of the same kind, so the shelf looks calm.",
+          "tip2": "Small things such as jewellery: choose a box with a lid.",
+          "tip3": "Large loose items such as toys or throws: choose a basket big enough to tidy everything away in one go."
+        }
+      }
+    }
   },
   "contact": {
     "title": "Contact",
-    "intro": "A question about a product or your order? Email us.",
+    "intro": "A question about a product, your order or a return? Email us. You'll get an answer from WonZo itself, not from a chatbot.",
     "emailLabel": "Email",
     "companyTitle": "Company details",
     "companyName": "Company name",
@@ -366,7 +442,16 @@
     "kvk": "Chamber of Commerce (KvK) number",
     "vat": "VAT number",
     "address": "Address",
-    "missing": "to be filled in"
+    "missing": "to be filled in",
+    "tipsTitle": "How we can help you faster",
+    "tip1": "Put your order number in your email. It starts with WZ and is in your confirmation email.",
+    "tip2": "If it's about a product, mention its name or include the link to the product page.",
+    "tip3": "If something is damaged or not right, include a photo.",
+    "selfTitle": "Your answer may already be here",
+    "selfStatus": "You can see how your order is doing through the link in your confirmation email.",
+    "selfReturn": "Send something back",
+    "selfHow": "Delivery time, shipping costs and cooling-off period",
+    "selfTerms": "Terms and conditions"
   },
   "footer": {
     "service": "Customer service",
@@ -384,7 +469,8 @@
   "llms": {
     "about": "Online shop run by {legalName} (KvK {kvk}) in {city}. Delivers in the Netherlands only. Shipping {fee}, free from {freeFrom}; large items have their own shipping costs per piece. {days}-day cooling-off period.",
     "pages": "Pages (English)",
-    "categories": "Categories (English)"
+    "categories": "Categories (English)",
+    "guides": "Buying guides (English)"
   },
   "credit": {
     "text": "Website by {name}",
@@ -597,6 +683,7 @@
     "notFoundText": "Use the whole link from your email. If it still does not work, please contact us.",
     "optOutText": "Don't want any more invitations to review? Then we will not send them, not for a next order either.",
     "optOut": "No more invitations",
-    "optOutDone": "You will not get any more invitations."
+    "optOutDone": "You will not get any more invitations.",
+    "shopEmpty": "There are no reviews yet. WonZo is a new shop: as soon as customers review their order, they will appear here, the negative ones too."
   }
 }

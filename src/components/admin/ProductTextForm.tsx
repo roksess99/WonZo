@@ -7,11 +7,13 @@ import { interpolate } from "@/lib/text";
 
 type Labels = AdminMessages["texts"];
 
-function errorText(s: ProductTextsState, m: Labels, max: number): string | null {
+function errorText(s: ProductTextsState, m: Labels, max: number, nameMax: number): string | null {
   if (s.ok !== false) return null;
   switch (s.error) {
     case "too-long":
       return interpolate(m.errorTooLong, { max });
+    case "name":
+      return interpolate(m.errorName, { max: nameMax });
     case "changed":
       return m.errorChanged;
     case "product":
@@ -31,8 +33,10 @@ export function ProductTextForm({
   version,
   nl,
   en,
-  names,
+  ownNames,
+  supplierNames,
   max,
+  nameMax,
   m,
   busy,
 }: {
@@ -40,15 +44,18 @@ export function ProductTextForm({
   version: number;
   nl: string;
   en: string;
-  names: { nl: string; en: string };
+  ownNames: { nl: string; en: string };
+  supplierNames: { nl: string; en: string };
   max: number;
+  nameMax: number;
   m: Labels;
   busy: string;
 }) {
   const [texts, setTexts] = useState({ nl, en });
+  const [names, setNames] = useState(ownNames);
   const [state, save, saving] = useActionState<ProductTextsState, FormData>(saveProductTextsAction, { ok: null });
   const current = state.ok === true ? state.version : version;
-  const error = errorText(state, m, max);
+  const error = errorText(state, m, max, nameMax);
 
   return (
     // While saving, a second click does nothing: it would arrive on the old version and read as "changed elsewhere".
@@ -57,15 +64,39 @@ export function ProductTextForm({
       <input type="hidden" name="version" value={current} />
       {(["nl", "en"] as const).map((lang) => {
         const id = `intro-${lang}`;
+        const nameId = `name-${lang}`;
+        const nameField = lang === "nl" ? "nameNl" : "nameEn";
         const length = [...texts[lang]].length;
+        const nameLength = [...names[lang]].length;
         return (
-          <div key={lang} className="flex flex-col gap-1">
+          <fieldset key={lang} className="flex flex-col gap-3">
+            <legend className="font-display text-body font-bold">{lang === "nl" ? m.nlLegend : m.enLegend}</legend>
+            <div className="flex flex-col gap-1">
+              <label htmlFor={nameId} className="font-medium">
+                {m.nameLabel}
+              </label>
+              <input
+                id={nameId}
+                name={nameField}
+                lang={lang}
+                value={names[lang]}
+                onChange={(e) => setNames((n) => ({ ...n, [lang]: e.target.value }))}
+                aria-describedby={`${nameId}-hint ${nameId}-count`}
+                aria-invalid={nameLength > nameMax || undefined}
+                className="min-h-11 w-full max-w-prose rounded-sm border border-border bg-background px-3 text-foreground"
+              />
+              <span id={`${nameId}-hint`} className="text-body-sm text-muted">
+                {m.nameHint}{" "}
+                <span lang={lang}>{supplierNames[lang]}</span>
+              </span>
+              <span id={`${nameId}-count`} className={`text-body-sm tabular-nums ${nameLength > nameMax ? "font-medium text-danger" : "text-muted"}`}>
+                {interpolate(m.counter, { count: nameLength, max: nameMax })}
+              </span>
+            </div>
+          <div className="flex flex-col gap-1">
             <label htmlFor={id} className="font-medium">
               {lang === "nl" ? m.nlLabel : m.enLabel}
             </label>
-            <span className="text-body-sm text-muted" lang={lang}>
-              {names[lang]}
-            </span>
             <textarea
               id={id}
               name={lang}
@@ -84,6 +115,7 @@ export function ProductTextForm({
               {interpolate(m.counter, { count: length, max })}
             </span>
           </div>
+          </fieldset>
         );
       })}
       <div className="flex flex-wrap items-center gap-3">

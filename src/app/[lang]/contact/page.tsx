@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/ui";
 import { company } from "@/lib/company";
 import { isLocale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
+import { localizePath } from "@/lib/i18n/paths";
 import { pageMetadata } from "@/lib/seo";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/contact">) {
@@ -37,6 +39,36 @@ export default async function Contact({ params }: PageProps<"/[lang]/contact">) 
           </a>
         </p>
       </div>
+      {/* What to put in the mail, so one answer is enough. No response time: not promised until the owner sets one. */}
+      <section aria-labelledby="contact-tips" className="flex flex-col gap-3">
+        <h2 id="contact-tips" className="font-display text-h2">
+          {c.tipsTitle}
+        </h2>
+        <ul className="flex list-disc flex-col gap-1 ps-5">
+          <li>{c.tip1}</li>
+          <li>{c.tip2}</li>
+          <li>{c.tip3}</li>
+        </ul>
+      </section>
+      <section aria-labelledby="contact-self" className="flex flex-col gap-3">
+        <h2 id="contact-self" className="font-display text-h2">
+          {c.selfTitle}
+        </h2>
+        <p>{c.selfStatus}</p>
+        <ul className="flex flex-col gap-1">
+          {[
+            { href: localizePath(lang, "/retour"), label: c.selfReturn },
+            { href: localizePath(lang, "/zo-werkt-wonzo"), label: c.selfHow },
+            { href: localizePath(lang, "/algemene-voorwaarden"), label: c.selfTerms },
+          ].map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} className="font-medium underline decoration-2 underline-offset-4">
+                {l.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
       <section aria-labelledby="company" className="flex flex-col gap-3">
         <h2 id="company" className="font-display text-h2">
           {c.companyTitle}

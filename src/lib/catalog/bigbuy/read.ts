@@ -1,7 +1,7 @@
 // The shop's view of the catalog copy: the sellable products, mapped to the
 // canonical Product with the same code as the mock (D-31), in ../provider.ts.
 
-import { getPool, selectRows } from "@/lib/db";
+import { fromDbTime, getPool, selectRows, type Queryable } from "@/lib/db";
 import type { SupplierRecord } from "./map";
 import { toSupplierRecord } from "./records";
 import { loadCatalogRows, loadTaxonomyTree, SOURCE } from "./store";
@@ -25,4 +25,54 @@ export async function loadDatabaseRecords(): Promise<SupplierRecord[]> {
   );
   const rows = await loadCatalogRows(pool, ids, { descriptions: true, images: true, tree: await loadTaxonomyTree(pool) });
   return rows.map(toSupplierRecord);
+}
+
+/**
+ * When each sellable product's page last changed in a way a visitor sees,
+ * keyed by product id: its name or description, its shipping costs, its
+ * selling price (price_history, a row per change, also the first one) and our
+ * own introduction. Not catalog_products.updated_at: every refresh writes
+ * seen_run_id there, so it moves every night for every product. Not the stock
+ * count either: the page shows only "in stock". A product without any of
+ * these dates is left out (its sitemap entry gets no lastmod). Photos have no
+ * date of their own and are not counted.
+ */
+export async function loadLastModified(db: Queryable = getPool()): Promise<Map<string, Date>> {
+  const rows = await selectRows<{ product_id: number | string; t: string | null }>(
+    db,
+    `SELECT p.product_id,
+            NULLIF(GREATEST(
+              COALESCE((SELECT MAX(t.updated_at) FROM catalog_texts t WHERE t.source = p.source AND t.product_id = p.product_id), '1970-01-01'),
+              COALESCE((SELECT s.updated_at FROM catalog_shipping s WHERE s.source = p.source AND s.sku = p.sku), '1970-01-01'),
+              COALESCE((SELECT MAX(h.from_at) FROM price_history h WHERE h.source = p.source AND h.product_id = CAST(p.product_id AS CHAR)), '1970-01-01'),
+              COALESCE((SELECT x.updated_at FROM product_texts x WHERE x.source = p.source AND x.product_id = CAST(p.product_id AS CHAR)), '1970-01-01')
+            ), '1970-01-01') AS t
+       FROM catalog_products p
+      WHERE p.source = ? AND p.sellable = 1`,
+    [SOURCE],
+  );
+  const out = new Map<string, Date>();
+  for (const r of rows) {
+    if (!r.t) continue;
+    const at = fromDbTime(r.t);
+    if (!Number.isNaN(at.getTime())) out.set(String(r.product_id), at);
+  }
+  return out;
+}
+
+/**
+ * The window a finished round covers, for IndexNow: from the end of the
+ * previous successful round to the end of this one. `from` is null when this
+ * was the first.
+ */
+export async function runWindow(runId: number, db: Queryable = getPool()): Promise<{ from: Date | null; to: Date } | null> {
+  const [row] = await selectRows<{ to_t: string | null; from_t: string | null }>(
+    db,
+    `SELECT r.finished_at AS to_t,
+            (SELECT MAX(p.finished_at) FROM catalog_sync_runs p WHERE p.status = 'ok' AND p.id < r.id) AS from_t
+       FROM catalog_sync_runs r WHERE r.id = ? AND r.status = 'ok'`,
+    [runId],
+  );
+  if (!row?.to_t) return null;
+  return { from: row.from_t ? fromDbTime(row.from_t) : null, to: fromDbTime(row.to_t) };
 }

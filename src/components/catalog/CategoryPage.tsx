@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import type { Category, Subcategory } from "@/lib/catalog/assortment";
 import { getCatalogOrUnavailable } from "@/lib/catalog/provider";
 import type { ListingQuery } from "@/lib/catalog/query";
+import { guideForSubcategory, guidePath, guidesForCategory } from "@/lib/guides";
 import type { Locale } from "@/lib/i18n/config";
 import { t, type Messages } from "@/lib/i18n/messages";
 import { localizePath } from "@/lib/i18n/paths";
@@ -37,6 +38,8 @@ export function CategoryPage({ locale, m, category, sub, query }: Props) {
   const path = sub ? `${categoryPath}/${sub.slug[locale]}` : categoryPath;
   const title = sub ? m.subcategories[sub.key as keyof Messages["subcategories"]] : categoryName;
   // One list for the visible breadcrumb and its markup, so they cannot differ.
+  // Buying guides (D-38): a subcategory shows its own, a main category those of all its subcategories.
+  const pageGuides = sub ? [guideForSubcategory(sub.key)].filter((g) => g !== undefined) : guidesForCategory(category.key);
   const crumbs = [{ href: localizePath(locale, "/"), label: m.meta.siteName }, ...(sub ? [{ href: categoryPath, label: categoryName }] : []), { label: title }];
 
   return (
@@ -48,6 +51,14 @@ export function CategoryPage({ locale, m, category, sub, query }: Props) {
         <h1 className="font-display text-h1 font-bold">{title}</h1>
         {/* Running text under the h1: a page with only a grid has no subject. A subcategory has its own. */}
         <p className="max-w-prose text-muted">{categoryIntro(m, category, sub)}</p>
+        {pageGuides.map((guide) => (
+          <p key={guide.key} className="max-w-prose">
+            {m.guides.categoryTeaser}{" "}
+            <Link href={localizePath(locale, guidePath(guide, locale))} className="font-medium underline decoration-2 underline-offset-4">
+              {m.guides[guide.key].title}
+            </Link>
+          </p>
+        ))}
       </div>
       <nav aria-label={categoryName}>
         <ul className="flex flex-wrap gap-2">
@@ -76,8 +87,15 @@ export function CategoryPage({ locale, m, category, sub, query }: Props) {
       <Suspense fallback={<ProductGridSkeleton label={m.loading} />}>
         <Results locale={locale} m={m} category={category} sub={sub} query={query} path={path} />
       </Suspense>
+      {/* The category's own advice: the shared block below is the same on every category, this is not. */}
+      <section aria-labelledby="about-category" className="flex max-w-prose flex-col gap-2 border-t border-line pt-6">
+        <h2 id="about-category" className="font-display text-h2">
+          {m.categories[category.key as keyof Messages["categories"]].aboutTitle}
+        </h2>
+        <p>{m.categories[category.key as keyof Messages["categories"]].aboutText}</p>
+      </section>
       {/* Running text at the bottom (docs/SCHERMEN.md § Categorie), with the amounts from the shop's own rules. */}
-      <section aria-labelledby="about-buying" className="flex max-w-prose flex-col gap-2 border-t border-line pt-6">
+      <section aria-labelledby="about-buying" className="flex max-w-prose flex-col gap-2">
         <h2 id="about-buying" className="font-display text-h2">
           {m.listing.aboutTitle}
         </h2>

@@ -250,6 +250,20 @@ omschrijving van BigBuy ter vergelijking.
   alleen op de versie die het formulier toonde; elke wijziging in het logboek
   met de hele tekst ervoor en erna.
 
+**Eigen productnaam (gebruiker, 2026-12-08, na de inhoudsaudit):** in
+hetzelfde formulier, per taal (migratie 0015). Leeg: de naam van BigBuy, die
+staat erbij.
+- De catalogus zet de eigen naam op het artikel (`src/lib/catalog/provider.ts`).
+  Daarom krijgen titel, h1, kaartjes, zoeken, adres, sitemap, markering en de
+  bevroren bestelregel overal dezelfde naam.
+- Een nieuwe naam geeft een nieuw adres. Het oude adres stuurt met een 308
+  door op het artikel-id.
+- Eén regel van hoogstens 120 tekens, met minstens één letter of cijfer (voor
+  het adres).
+- Zichtbaar na opslaan meteen in hetzelfde proces, en anders binnen een
+  minuut.
+- Een bestelling die al geplaatst is, houdt de naam van dat moment.
+
 ---
 
 ## Beheerders

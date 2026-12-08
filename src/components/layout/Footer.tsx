@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { company } from "@/lib/company";
+import { guidePath, guides } from "@/lib/guides";
 import type { Locale } from "@/lib/i18n/config";
 import { t, type Messages } from "@/lib/i18n/messages";
 import { localizePath } from "@/lib/i18n/paths";
@@ -25,6 +26,14 @@ export function Footer({ locale, m }: { locale: Locale; m: Messages }) {
                 {m.footer.howItWorks}
               </Link>
             </li>
+            {/* Buying guides (D-38) on every page: our own advice, linked like the other service pages. */}
+            {guides.map((g) => (
+              <li key={g.key}>
+                <Link href={localizePath(locale, guidePath(g, locale))} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
+                  {m.guides[g.key].footerLink}
+                </Link>
+              </li>
+            ))}
             <li>
               <Link href={localizePath(locale, "/retour")} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
                 {m.footer.returns}
