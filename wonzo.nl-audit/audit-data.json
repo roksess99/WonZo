@@ -1,0 +1,303 @@
+{
+  "summary": {
+    "health_score": 62,
+    "business_type": "E-commerce (dropship, wonen/tuin/sport/dieren, NL)",
+    "measured": "2026-11-27",
+    "not_measured": [
+      "Core Web Vitals",
+      "Googlebot-toegang via Search Console",
+      "backlinks"
+    ],
+    "top_findings": [
+      "Productteksten letterlijk van BigBuy",
+      "Ruwe en deels Zweedse productnamen; 36/61 titels > 60 tekens",
+      "www.wonzo.nl geeft 200 i.p.v. 301",
+      "Categorieën zonder eigen tekst; subcategorieën met dezelfde description",
+      "Bot-useragents krijgen 403/429 van de CDN (te bevestigen)"
+    ],
+    "quick_wins": [
+      "301 van www naar het hoofddomein",
+      "og:image voor site en producten",
+      "BreadcrumbList-markering",
+      "Eigen description per subcategorie",
+      "lastmod in de sitemap"
+    ]
+  },
+  "categories": [
+    {
+      "name": "Technische SEO",
+      "score": 72,
+      "what_works": [
+        "Alle 113 bestaande pagina's geven 200, de serverrespons duurt 0,10 tot 0,41 s (`x-hcdn-upstream-rt` 0,04 s). `/WONEN` en een onbekend adres geven een echte 404 met `noindex`.",
+        "`http://` → 301 naar `https://`. Een `/`-achtervoegsel en `/nl/…` → 308 naar het juiste adres.",
+        "Canonical naar zichzelf op elke pagina. Parameters (`/wonen?sort=price-asc`) hebben de canonical zonder parameter.",
+        "hreflang `nl`, `en` en `x-default` op elke pagina en in de sitemap, wederkerig.",
+        "`robots.txt` sluit `/beheer` en `/api/` uit en noemt de sitemap. `/zoeken` en `/winkelwagen` hebben `noindex`.",
+        "Beveiligingsheaders: HSTS, nosniff, `X-Frame-Options: DENY`, referrer-policy, permissions-policy.",
+        "De HTML wordt niet door de CDN bewaard (`cache-control: private, no-store`, `x-hcdn-cache-status: DYNAMIC`). Dat is bewust, na commit `14fba3b`."
+      ],
+      "findings": [
+        {
+          "title": "Bot-useragents krijgen 403/429",
+          "severity": "High",
+          "description": "`curl -A \"Googlebot/2.1\"` → 403, bingbot 403, GPTBot 429, ClaudeBot 200",
+          "recommendation": "In Search Console met URL-inspectie \"Live URL testen\". Krijgt Google ook een 403, dan de botbescherming van Hostinger aanpassen. Bing Webmaster Tools idem"
+        },
+        {
+          "title": "`www.wonzo.nl` geeft 200 met dezelfde pagina",
+          "severity": "Medium",
+          "description": "HTTP/2 200, canonical `https://wonzo.nl`",
+          "recommendation": "301 naar het hoofddomein bij Hostinger, of in `src/proxy.ts` op de host"
+        },
+        {
+          "title": "Categoriepagina's zetten alle producten op één pagina",
+          "severity": "Medium",
+          "description": "`/wonen`: 239 afbeeldingen, 1,36 MB HTML, 4.755 woorden; `/wonen/decoratie` 767 kB",
+          "recommendation": "Pagineren (bijv. 48 per pagina, met crawlbare `?pagina=2`-links en een eigen canonical per pagina). Of de hoofdcategorie een selectie laten tonen met links naar de subcategorieën"
+        },
+        {
+          "title": "Geen `<lastmod>` in de sitemap",
+          "severity": "Low",
+          "description": "0 van 634",
+          "recommendation": "Datum van de laatste wijziging per artikel meegeven"
+        },
+        {
+          "title": "Hostinger zet een tweede CSP-header (`upgrade-insecure-requests`)",
+          "severity": "Info",
+          "description": "headers van `/`",
+          "recommendation": "Bekend (D-06), geen SEO-gevolg"
+        }
+      ]
+    },
+    {
+      "name": "Inhoud",
+      "score": 45,
+      "what_works": [
+        "Sterke vertrouwenssignalen: KvK, btw-nummer, adres en e-mail op elke pagina en in de markering; algemene voorwaarden, privacy, herroepingsformulier en \"Zo werkt WonZo\" in NL en EN (800 tot 870 woorden voor de juridische teksten).",
+        "Levertijd als bereik, verzendkosten en retourbeleid staan open en bloot."
+      ],
+      "findings": [
+        {
+          "title": "Productteksten letterlijk van BigBuy",
+          "severity": "High",
+          "description": "bijv. de geldkist: \"Als u gepassioneerd bent over de wereld van de gadgets, dan biedt InnovaGoods u…\"",
+          "recommendation": "Begin bij de producten die het meest verkopen of de diepste voorraad hebben (vooral InnovaGoods): een eigen korte inleiding van 2 tot 4 zinnen boven de leverancierstekst, in de eigen toon van `docs/BRAND.md`. Dat vraagt een eigen tekstveld per artikel (schema, beheer). Dat is een keuze voor de eigenaar"
+        },
+        {
+          "title": "Ruwe en deels anderstalige productnamen",
+          "severity": "High",
+          "description": "\"Platt tallrik Luminarc…\", \"Muurklok … Blommor … Ziverachtig (5 pcs) (2 pcs) (35 x 5 x 35 cm)\"",
+          "recommendation": "Een opgeschoonde weergavenaam: de afmetingen en \"(n pcs)\" uit de titel naar de eigenschappen, een maximale lengte, en een lijst voor de eigenaar met namen die niet Nederlands zijn (bekend sinds D-31: \"Trädgårdsstol\")"
+        },
+        {
+          "title": "Categorieën zonder eigen tekst",
+          "severity": "Medium",
+          "description": "mediaan 353 woorden, bijna alleen productnamen",
+          "recommendation": "60 tot 120 woorden per categorie: waar het over gaat, waar je op let, de verzendregel voor grote artikelen. Onder de productlijst, zodat de producten bovenaan blijven"
+        },
+        {
+          "title": "Beoordelingspagina's dun",
+          "severity": "Medium",
+          "description": "`/beoordelingen` 87 woorden",
+          "recommendation": "Vanzelf beter als er beoordelingen zijn (D-12). Tot dan prima, maar geen sterren in de markering (zo gebouwd)"
+        },
+        {
+          "title": "Startpagina 262 woorden",
+          "severity": "Low",
+          "description": "`/`",
+          "recommendation": "Een korte alinea over wat WonZo is, de verzendregel en de levertijd. Komt ook ten goede aan AI-zoeken"
+        }
+      ]
+    },
+    {
+      "name": "On-page",
+      "score": 60,
+      "what_works": [],
+      "findings": [
+        {
+          "title": "Meta descriptions van producten te lang",
+          "severity": "Medium",
+          "description": "30/61 > 160 tekens (tot 399)",
+          "recommendation": "Afkappen op ongeveer 155 tekens op een woordgrens, en beginnen met prijs en levertijd (\"€ 11,89 · 3 tot 6 werkdagen · …\")"
+        },
+        {
+          "title": "Subcategorieën met de description van de hoofdcategorie",
+          "severity": "Medium",
+          "description": "bijv. `/wonen/meubels` = `/wonen`",
+          "recommendation": "Eigen tekst per subcategorie in `messages/`"
+        },
+        {
+          "title": "Lege H2 op de productpagina",
+          "severity": "Low",
+          "description": "`<h2></h2>` tussen \"Beoordelingen\" en \"Waarschuwingen\"",
+          "recommendation": "Kop vullen of weghalen (ook voor schermlezers, `docs/ACCESSIBILITY.md`)"
+        },
+        {
+          "title": "Eén H1 per pagina",
+          "severity": "Info",
+          "description": "113/113",
+          "recommendation": "—"
+        }
+      ]
+    },
+    {
+      "name": "Schema",
+      "score": 72,
+      "what_works": [],
+      "findings": [
+        {
+          "title": "Geen `BreadcrumbList`, terwijl er wel een kruimelpad staat",
+          "severity": "Medium",
+          "description": "Geen `BreadcrumbList`, terwijl er wel een kruimelpad staat",
+          "recommendation": "Toevoegen op product- en categoriepagina's"
+        },
+        {
+          "title": "Geen `WebSite` (met `inLanguage`)",
+          "severity": "Low",
+          "description": "Geen `WebSite` (met `inLanguage`)",
+          "recommendation": "Eén blok op de startpagina"
+        },
+        {
+          "title": "`MerchantReturnPolicy` zonder `returnFees`",
+          "severity": "Low",
+          "description": "`MerchantReturnPolicy` zonder `returnFees`",
+          "recommendation": "Pas invullen als vaststaat wie de retourzending betaalt (D-09, vraag 24 bij BigBuy). Nu niet raden"
+        },
+        {
+          "title": "`deliveryTime` zonder `handlingTime`",
+          "severity": "Low",
+          "description": "`deliveryTime` zonder `handlingTime`",
+          "recommendation": "Verwerkingstijd en transport apart opgeven (beide `AANNAME` in `src/lib/catalog/delivery.ts`, D-13)"
+        },
+        {
+          "title": "`image` wijst naar `cdnbigbuy.com`",
+          "severity": "Info",
+          "description": "`image` wijst naar `cdnbigbuy.com`",
+          "recommendation": "Mag, maar de foto's lopen al via het eigen domein (D-31). Overweeg de eigen `/_next/image`-adressen"
+        }
+      ]
+    },
+    {
+      "name": "Performance",
+      "score": 65,
+      "what_works": [],
+      "findings": [
+        {
+          "title": "Core Web Vitals niet gemeten",
+          "severity": "Info",
+          "description": "PageSpeed-API quota op; browsermeting onbruikbaar (achtergrondtabblad). TTFB 0,10–0,41 s, CLS 0,000.",
+          "recommendation": "PageSpeed met eigen sleutel of Search Console"
+        },
+        {
+          "title": "Zware categoriepagina",
+          "severity": "Medium",
+          "description": "/wonen 1,36 MB HTML, 239 foto's",
+          "recommendation": "Pagineren"
+        },
+        {
+          "title": "Geen fetchpriority op eerste productfoto",
+          "severity": "Low",
+          "description": "Eerste beeld eager, zonder priority",
+          "recommendation": "priority in next/image"
+        }
+      ]
+    },
+    {
+      "name": "Afbeeldingen",
+      "score": 70,
+      "what_works": [
+        "Alt op elke img, decoratief alt=\"\"",
+        "next/image met srcset en lazy loading"
+      ],
+      "findings": [
+        {
+          "title": "Geen og:image op enige pagina",
+          "severity": "Medium",
+          "description": "113/113 pagina's zonder og:image; twitter:card summary",
+          "recommendation": "Merkbeeld 1200×630 en eerste productfoto, summary_large_image"
+        },
+        {
+          "title": "Alt erft rommelige leveranciersnaam",
+          "severity": "Low",
+          "description": "Alt = productnaam van BigBuy",
+          "recommendation": "Opgeschoonde naam"
+        }
+      ]
+    },
+    {
+      "name": "AI-zoeken",
+      "score": 65,
+      "what_works": [
+        "llms.txt NL en EN",
+        "robots.txt laat crawlers toe",
+        "serverrendering",
+        "feiten in de markering"
+      ],
+      "findings": [
+        {
+          "title": "Leverancierstekst gedeeld met andere winkels",
+          "severity": "High",
+          "description": "AI-antwoorden citeren eerder de oudere bron",
+          "recommendation": "Eigen inleiding per product"
+        },
+        {
+          "title": "Bot-toegang niet bevestigd",
+          "severity": "High",
+          "description": "GPTBot 429, Googlebot 403 bij nagemaakte useragent",
+          "recommendation": "Search Console / Bing Webmaster Tools"
+        }
+      ]
+    }
+  ],
+  "action_plan": {
+    "phases": [
+      {
+        "name": "Phase 1: Critical Fixes",
+        "timeframe": "Week 1",
+        "items": [
+          "**Toegang van Googlebot bevestigen** in Search Console: URL-inspectie › \"Live URL testen\" op `/`, `/wonen` en een productpagina. Een 403 daar betekent dat de botbescherming van Hostinger Google tegenhoudt. Daarna Bing Webmaster Tools. *Door de eigenaar (inloggen).* Sitemap daar ook indienen."
+        ]
+      },
+      {
+        "name": "Phase 2: High-Impact Improvements",
+        "timeframe": "Weeks 2-3",
+        "items": [
+          "**`www.wonzo.nl` → 301 naar `https://wonzo.nl`.** Hostinger-instelling, of een regel in de proxy op de host. Klein.",
+          "**Opgeschoonde productnaam** voor titel, H1 en alt: \"(n pcs)\" en afmetingen eruit, een maximale lengte, en een lijst van namen die niet Nederlands zijn voor de eigenaar. Werk in `src/lib/catalog/` (adapter). Middel.",
+          "**Meta description per product** beginnen met prijs en levertijd, afkappen op ongeveer 155 tekens. Klein.",
+          "**Batterij-artikelen (buiten SEO):** conflict D-02/D-36 voorleggen aan de eigenaar, zie het rapport. *Keuze van de eigenaar.*"
+        ]
+      },
+      {
+        "name": "Phase 3: Content & Authority",
+        "timeframe": "Month 2",
+        "items": [
+          "`og:image` voor de site en per product, `twitter:card` `summary_large_image`. Klein.",
+          "`BreadcrumbList` en `WebSite` in de markering. Klein.",
+          "Eigen meta description en 60 tot 120 woorden tekst per (sub)categorie, in `messages/` (NL en EN). Middel.",
+          "Categoriepagina's pagineren (`/wonen`: 1,36 MB, 239 foto's), met crawlbare pagina-links. Middel. *Keuze van de eigenaar: pagineren of de hoofdcategorie een selectie laten tonen.*",
+          "Eigen inleiding bij de best verkopende producten. Vraagt een tekstveld per artikel in database en beheer. Groot. *Keuze van de eigenaar.*"
+        ]
+      },
+      {
+        "name": "Phase 4: Monitoring & Iteration",
+        "timeframe": "Ongoing",
+        "items": [
+          "`<lastmod>` in de sitemap.",
+          "404-pagina: eigen titel en `lang`.",
+          "Lege `<h2>` op de productpagina weghalen.",
+          "`fetchpriority=\"high\"` op de eerste productfoto van een categorie.",
+          "`handlingTime` in de verzendmarkering. `returnFees` pas na het antwoord op D-09 / vraag 24.",
+          "Core Web Vitals meten (PageSpeed met eigen sleutel, of Search Console zodra er verkeer is).",
+          "Elke maand in Search Console kijken naar indexering, \"Gecrawld, niet geïndexeerd\" (een teken van dubbele inhoud) en zoekopdrachten.",
+          "Na fase 3 met echte catalogus: deze audit herhalen met dezelfde steekproef (`raw/crawl.txt`)."
+        ]
+      }
+    ]
+  },
+  "artifacts": {
+    "findings_dir": "findings/",
+    "screenshots_dir": null,
+    "raw_dir": "raw/"
+  }
+}

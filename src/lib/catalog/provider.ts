@@ -9,8 +9,9 @@ import { fromDecimal, money, type Money } from "@/lib/money";
 import type { BigBuyInformation } from "./bigbuy/dto";
 import { parseInformation, parseLowestShipping, parseProduct, parseStock } from "./bigbuy/dto";
 import { toProduct, type PricingContext, type SupplierRecord } from "./bigbuy/map";
-import { catalogVersion, loadDatabaseRecords } from "./bigbuy/read";
+import { catalogVersion, loadDatabaseRecords, loadLastModified, runWindow } from "./bigbuy/read";
 import { SOURCE } from "./bigbuy/store";
+import { loadOwnNames, ownNamesKey, withOwnName, type OwnNames } from "./texts";
 import * as fixtures from "./fixtures";
 import type { Product } from "./types";
 import { loadPricing, pricingVersion, type Pricing } from "@/lib/discounts/store";
@@ -135,16 +136,48 @@ async function pricingNow(): Promise<{ key: string; context: PricingContext }> {
   return { key: `${pricing.version}:${active.map((p) => p.id).join(",")}`, context: { rules: pricing.rules, promotions: active, now } };
 }
 
+// ---------------------------------------------------------------- own names (./texts.ts)
+
+let namesState: { names: OwnNames; checkedAt: number } | null = null;
+const NO_NAMES: OwnNames = { key: "none", names: new Map() };
+
+/**
+ * The owner's own product names, at most a minute old. They never take the
+ * shop down: without a database, before migration 0015, or with the
+ * database out of reach and nothing loaded yet, the supplier's names stay.
+ */
+async function currentOwnNames(): Promise<OwnNames> {
+  if (!hasDatabase) return NO_NAMES;
+  if (namesState && Date.now() - namesState.checkedAt < VERSION_CHECK_MS) return namesState.names;
+  try {
+    const key = await ownNamesKey(getPool());
+    const names = namesState && namesState.names.key === key ? namesState.names : await loadOwnNames(getPool());
+    namesState = { names, checkedAt: Date.now() };
+    return names;
+  } catch (err) {
+    const code = (err as { code?: unknown }).code;
+    if (code !== "ER_NO_SUCH_TABLE" && code !== "ER_BAD_FIELD_ERROR") console.error("[catalog] own names", code ?? (err instanceof Error ? err.name : "unknown"));
+    return namesState?.names ?? NO_NAMES;
+  }
+}
+
+/** Ask for the names now, not within the minute: after the owner saved one in this process. */
+export function forgetOwnNames(): void {
+  namesState = null;
+}
+
 // ---------------------------------------------------------------- products
 
-/** Server-side only: `input` holds the purchase price (D-16). */
-export type PricedProduct = { product: Product; pricing: PriceOutcome; input: PriceInput };
+/** Server-side only: `input` holds the purchase price (D-16). `supplierName`: the name before the owner's own (the panel compares). */
+export type PricedProduct = { product: Product; pricing: PriceOutcome; input: PriceInput; supplierName: string };
 
-function mapAll(records: SupplierRecord[], locale: Locale, context: PricingContext): PricedProduct[] {
+function mapAll(records: SupplierRecord[], locale: Locale, context: PricingContext, own: OwnNames): PricedProduct[] {
   const entries: PricedProduct[] = [];
   for (const r of records) {
     const res = toProduct(locale, r, context);
-    if (res.product) entries.push({ product: res.product, pricing: res.pricing, input: res.priceInput });
+    if (!res.product) continue;
+    const name = own.names.get(`${res.product.source}:${res.product.id}`)?.[locale];
+    entries.push({ product: withOwnName(res.product, name), pricing: res.pricing, input: res.priceInput, supplierName: res.product.name });
   }
   return entries;
 }
@@ -183,12 +216,12 @@ async function databaseRecords(): Promise<{ version: number | null; records: Sup
 
 async function catalogEntries(locale: Locale): Promise<PricedProduct[]> {
   if (mockScenario() === "unavailable") throw new SupplierUnavailableError();
-  const { key: pricingKey, context } = await pricingNow();
+  const [{ key: pricingKey, context }, own] = await Promise.all([pricingNow(), currentOwnNames()]);
   const base = source === "database" ? await databaseRecords() : { version: "mock", records: (mockSupplier ??= mockRecords()) };
-  const key = `${base.version}|${pricingKey}`;
+  const key = `${base.version}|${pricingKey}|${own.key}`;
   const cached = priced.get(locale);
   if (cached?.key === key) return cached.entries;
-  const entries = mapAll(base.records, locale, context);
+  const entries = mapAll(base.records, locale, context, own);
   priced.set(locale, { key, entries });
   return entries;
 }
@@ -220,6 +253,32 @@ export async function getCatalogOrUnavailable(locale: Locale): Promise<Product[]
     if (err instanceof SupplierUnavailableError) return null;
     throw err;
   }
+}
+
+/**
+ * When each product's page last visibly changed, by product id, for the
+ * sitemap's lastmod (./bigbuy/read.ts says what counts). The mock has no
+ * history, so it gives none, and a failing database gives none rather than
+ * breaking the sitemap: a missing lastmod is fine, a wrong one is not.
+ */
+export async function getCatalogLastModified(): Promise<Map<string, Date>> {
+  if (source !== "database") return new Map();
+  try {
+    return await loadLastModified();
+  } catch (err) {
+    console.error("[catalog] lastmod", (err as { code?: unknown }).code ?? (err instanceof Error ? err.name : "unknown"));
+    return new Map();
+  }
+}
+
+/** The window a finished refresh covers (./bigbuy/read.ts), for IndexNow. null: no such round, or the mock. */
+export async function getRefreshWindow(runId: number): Promise<{ from: Date | null; to: Date } | null> {
+  return source === "database" ? runWindow(runId) : null;
+}
+
+/** One product with the name the supplier gave it, for the panel. */
+export async function getPricedProduct(locale: Locale, id: string): Promise<PricedProduct | null> {
+  return (await catalogEntries(locale)).find((e) => e.product.id === id) ?? null;
 }
 
 export async function getProduct(locale: Locale, id: string): Promise<Product | null> {

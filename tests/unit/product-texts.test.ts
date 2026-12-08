@@ -9,7 +9,8 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "local
 
 import { saveProductTextsAction } from "@/app/beheer/productteksten/actions";
 import { can } from "@/lib/admin/permissions";
-import { INTRO_MAX, isProductId, parseIntro } from "@/lib/catalog/texts";
+import { INTRO_MAX, isProductId, NAME_MAX, parseIntro, parseName, withOwnName } from "@/lib/catalog/texts";
+import type { Product } from "@/lib/catalog/types";
 
 describe("what the form accepts", () => {
   it("trims, keeps one blank line between paragraphs, and allows empty (no introduction)", () => {
@@ -28,6 +29,31 @@ describe("what the form accepts", () => {
   it("only catalogue ids", () => {
     expect(isProductId("39391")).toBe(true);
     for (const bad of ["", "39391 OR 1=1", "-1", "1".repeat(13), null]) expect(isProductId(bad)).toBe(false);
+  });
+});
+
+describe("an own product name", () => {
+  it("is one line with spaces collapsed; empty means the supplier's name", () => {
+    expect(parseName("  Opbergkoffer\n  karton  ")).toBe("Opbergkoffer karton");
+    expect(parseName("")).toBe("");
+    expect(parseName("   ")).toBe("");
+  });
+
+  it("refuses too long, control characters, and a name no address can be made of", () => {
+    expect(parseName("é".repeat(NAME_MAX))).toHaveLength(NAME_MAX);
+    expect(parseName("a".repeat(NAME_MAX + 1))).toBeUndefined();
+    expect(parseName("Koffer\u0000")).toBeUndefined();
+    expect(parseName("!!! ???")).toBeUndefined();
+    expect(parseName(7)).toBeUndefined();
+  });
+
+  it("replaces name and address, keeps the id at the end of the address, and leaves the rest alone", () => {
+    const p = { id: "63789", name: "Koffer", slug: "koffer-63789", sku: "S1" } as Product;
+    const named = withOwnName(p, "Opbergkoffer van karton, 3 maten");
+    expect(named).toMatchObject({ id: "63789", sku: "S1", name: "Opbergkoffer van karton, 3 maten", slug: "opbergkoffer-van-karton-3-maten-63789" });
+    expect(withOwnName(p, "")).toBe(p);
+    expect(withOwnName(p, undefined)).toBe(p);
+    expect(p.name).toBe("Koffer");
   });
 });
 

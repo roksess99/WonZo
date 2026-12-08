@@ -52,7 +52,7 @@ D-01 leverancier ────────┬─► D-02 assortiment, D-04 inkoop
 D-01 + D-05 + D-18 ──────► D-10 privacy en cookies
 D-01 + D-06 ─────────────► D-31 catalogus synchroniseren
 
-Zonder afhankelijkheid (open): D-11, D-12, D-15, D-20, D-21, D-23, D-24, D-29, D-33, D-34, D-37
+Zonder afhankelijkheid (open): D-11, D-12, D-15, D-20, D-21, D-23, D-24, D-29, D-33, D-34, D-37, D-38, D-39
 ```
 
 ---
@@ -767,6 +767,18 @@ bij de rol eigenaar — de rol marketing is hier "kortingen, beoordelingen,
 statistieken", en die verruimen is aan de eigenaar; hoogstens 600 tekens per
 taal; de inleiding staat open onder de productnaam en gaat vóór de tekst van
 BigBuy in de meta description en de markering.
+
+**Gebruiker (2026-12-08): eigen productnaam**, na de inhoudsaudit (namen als
+"Koffer" voor een papieren opbergzak). Gebouwd in hetzelfde scherm, per taal,
+migratie 0015 (`docs/BEHEER.md` § Productteksten). Uitwerking door Claude,
+te bevestigen:
+- de naam geldt overal, ook voor het adres; het oude adres stuurt door met
+  een 308;
+- hoogstens 120 tekens;
+- leeg betekent de naam van BigBuy;
+- een geplaatste bestelling houdt de naam van dat moment.
+
+Er is geen eigen naam voor de omschrijving: die blijft van BigBuy.
 
 **Gebruiker (2026-11-24): herstel zonder tweede eigenaar.** De enige
 eigenaar was wachtwoord, app en herstelcodes kwijt; "toegang opnieuw
@@ -1720,10 +1732,121 @@ reparatie er is.
 
 ---
 
+## D-38 · Koopgidsen
+
+- **Status:** OPEN
+- **Depends on:** —
+
+**Gebruiker (2026-12-08):** vergelijkingspagina's komen er als **koopgids
+over het eigen assortiment**, niet als "WonZo vs [winkel]" of "alternatieven
+voor [winkel]". Een vergelijking met een andere winkel valt onder
+vergelijkende reclame (`WETTELIJK`, BW 6:194a, te bevestigen): elke bewering
+moet objectief en controleerbaar zijn, en met een paar honderd artikelen wint
+WonZo zo'n vergelijking zelden. De eerste gids: **opslag en organisatie**, in
+drie secties (kast en kleding, keuken, manden en blikken). Een tabel over alle
+33 artikelen bleek zinloos (koffers, lunchtrommels en vuilniszakken naast
+organizers, `GEMETEN` 2026-12-08 op wonzo.nl). Verworpen: een gids met
+alleen kast en kleding of alleen de keuken (7 artikelen, een dunne pagina).
+
+**Gebouwd (2026-12-08):** `/gids/opbergen-en-organiseren` en
+`/en/guide/storage-and-organising` (`src/lib/guides/`,
+`src/components/catalog/GuidePage.tsx`, teksten in `messages/` onder
+`guides`). Per sectie een vaste lijst product-id's. Prijs, voorraad,
+afmetingen en levertijd komen live uit de catalogus, nooit uit de tekst. Een
+artikel dat uit de winkel verdwijnt, valt weg. Houdt een sectie minder dan 2
+artikelen over, dan geen tabel maar een link naar de subcategorie. Markering:
+`BreadcrumbList` en per sectie een `ItemList`, zonder sterren (D-12). De
+gids staat in de sitemap, en de subcategorie linkt ernaar.
+
+Uitwerking door Claude, te bevestigen: de adviesteksten (algemeen
+keuzeadvies, geen beweringen over één artikel die niet uit de gegevens
+volgen); de keuze van de artikelen per sectie; "Afmetingen" zoals BigBuy ze
+geeft (soms die van de verpakking, `AANNAME`). Zoekvolumes van de doelwoorden
+("opbergen en organiseren", "kast organiseren", "keuken organiseren") zijn
+niet gemeten (`AANNAME`).
+
+**Bevestigd door de gebruiker (2026-12-08):** de adviesteksten, de keuze van
+de artikelen per sectie, en de kolom "Afmetingen" zoals BigBuy ze geeft.
+
+**Gebruiker (2026-12-08): de link naar de gids overal waar het kan.**
+Gebouwd: in de voettekst (elke winkelpagina), op de startpagina (blok "Hulp
+bij kiezen"), op de hoofdcategorie en de subcategorie van de gids, op elke
+productpagina uit die subcategorie (onder het koopblok) en in `llms.txt`.
+Bewust niet: in de kopnavigatie (die toont alleen categorieën), in
+winkelwagen en afrekenen (geen afleiding vóór het betalen), en op de
+juridische pagina's.
+
+**Te beantwoorden:** komen er meer gidsen, en voor welke subcategorieën; wie
+houdt de lijst met artikelen bij als het assortiment wisselt (nu met de hand
+in de code).
+
+---
+
+## D-39 · Technische SEO na de audit van 2026-12-08
+
+- **Status:** OPEN
+- **Depends on:** —
+
+**Gebruiker (2026-12-08): "alle mogelijke verbeterpunten implementeren"**
+uit `wonzo.nl-audit/TECHNICAL-2026-12-08.md`. Gebouwd, uitwerking door
+Claude, te bevestigen:
+
+- **CSP met een nonce per verzoek** (`src/lib/csp.ts`, `src/proxy.ts`):
+  scripts alleen met de nonce (`'strict-dynamic'`), `object-src 'none'`,
+  `base-uri 'self'`, `form-action` alleen de winkel en Mollie. Volgens
+  `.claude/rules/beveiliging.md` eerst als
+  **`Content-Security-Policy-Report-Only`**: niets wordt geblokkeerd.
+  GEMETEN 2026-12-08 (lokaal, in de browser): geen enkele melding op
+  startpagina, categorie, product, winkelwagen, afrekenen en de themaknop;
+  het themascript draait met de nonce. **Afdwingen** (één regel,
+  `CSP_HEADER`) pas na een periode live zonder meldingen en met een
+  browsertest over de checkout (D-17). Stijlen mogen inline (`next/image`
+  zet stijlattributen; een stijl voert geen code uit). Niet voor `/beheer`
+  en `/api` (de proxy draait daar niet). Alle winkelpagina's renderen per
+  verzoek (gemeten in de build), dus elke pagina heeft een eigen nonce.
+- **`lastmod` in de sitemap**: per product de laatste zichtbare wijziging:
+  naam of omschrijving, verzendkosten, verkoopprijs (`price_history`) en
+  eigen inleiding. Niet `catalog_products.updated_at` (elke ronde schrijft
+  daar, dus hij verspringt elke nacht) en niet de voorraad (de pagina toont
+  alleen "op voorraad"). Foto's hebben geen datum en tellen niet mee.
+  Juridische pagina's en de koopgids hebben hun eigen datum, de andere
+  pagina's geen. Met de mock-catalogus: geen `lastmod`.
+- **Kortere slugs**: hoogstens 60 tekens voor de woorden, afgekapt op een
+  heel woord (`SLUG_MAX`, `src/lib/text.ts`), zodat een productadres binnen
+  100 tekens blijft (was tot 116; 157 van 592 erboven). Gevolg: de adressen
+  van die producten veranderen. Het oude adres stuurt met een 308 door
+  (op het id, al zo gebouwd), dus links en de index blijven werken; Google
+  neemt de nieuwe adressen over na het opnieuw crawlen.
+- **Eigen titel voor de startpagina**: "WonZo — Slim spul voor thuis, tuin,
+  sport en dieren" (51 tekens; was 28). De h1 blijft "Slim spul voor thuis".
+- **IndexNow**: na elke geslaagde catalogusronde gaan de productpagina's die
+  in die ronde veranderden (volgens `lastmod`) naar api.indexnow.org (Bing,
+  Yandex en anderen; niet Google). Geen persoonsgegevens
+  (`docs/PRIVACY.md` § Ontvangers). Alleen in productie en alleen met
+  `INDEXNOW_KEY`; de sleutel staat op `/indexnow.txt`. Een mislukte melding
+  breekt de catalogustaak niet. Een verwijderd product wordt niet gemeld:
+  dat ziet de zoekmachine aan de 404 en de sitemap.
+
+**Niet in code, voor de eigenaar:**
+1. **Bots met 403.** Googlebot en bingbot krijgen 403 van de CDN van
+   Hostinger. Controleer dat in Search Console ("Live URL testen") en Bing
+   Webmaster Tools; pas zo nodig de botbescherming in hPanel aan.
+2. **`http://www` neemt 2 stappen.** Die eerste stap zet de CDN, vóór de
+   applicatie.
+3. **`INDEXNOW_KEY` instellen** op de live site.
+
+**Te beantwoorden:** CSP afdwingen, en wanneer; IndexNow aanzetten (sleutel
+instellen); akkoord met de nieuwe, kortere productadressen.
+
+---
+
 ## Beslislog
 
 | Datum | Beslissing | Wijziging |
 |---|---|---|
+| 2026-12-08 | D-07 | Gebruiker: eigen productnaam per taal in `/beheer/productteksten` (migratie 0015); geldt voor titel, h1, adres (oude adres 308), zoeken, markering en bestelregel. Gebouwd |
+| 2026-12-08 | D-39 | Gebruiker: alle verbeterpunten uit de technische audit. Gebouwd: CSP met een nonce (eerst Report-Only), `lastmod` per product, slugs tot 60 tekens (oude adressen 308), titel van de startpagina, IndexNow (uit tot `INDEXNOW_KEY`). Bots met 403 en `http://www` blijven bij de eigenaar (CDN) |
+| 2026-12-08 | D-38 | Gebruiker: koopgids over het eigen assortiment in plaats van vergelijkingen met andere winkels; eerste gids "Opbergen en organiseren" in drie secties; teksten, artikelkeuze en afmetingen bevestigd; link in voettekst, startpagina, categorie, productpagina en `llms.txt`. Gebouwd |
 | 2026-12-07 | D-13 | Gebruiker: de goedkoopste vervoerder mét bewijs van aflevering per bestelling; BigBuy weigerde de eerste echte bestelling zonder vervoerder (HTTP 400, gemeten). Gebouwd |
 | 2026-11-27 | D-07 | Gebruiker: eigen productinleidingen (NL en EN) na de SEO-audit; scherm `/beheer/productteksten`, recht "productteksten" alleen voor de rol eigenaar (te bevestigen), migratie 0014. Gebouwd |
 | 2026-11-24 | D-07 | Gebruiker: herstel van de enige eigenaar met `pnpm admin:herstel` (uitnodigingslink in de terminal, logboekregel); geen "wachtwoord vergeten" per mail. Gebouwd |

@@ -2,12 +2,11 @@ import Link from "next/link";
 import { ProductTextForm } from "@/components/admin/ProductTextForm";
 import { requirePage } from "@/lib/admin/access";
 import { adminMessages } from "@/lib/admin/messages";
-import { getCatalog, getProduct } from "@/lib/catalog/provider";
+import { getCatalog, getPricedProduct, type PricedProduct } from "@/lib/catalog/provider";
 import { search } from "@/lib/catalog/query";
-import { INTRO_MAX, isProductId, loadProductTexts, productsWithText, type ProductTexts } from "@/lib/catalog/texts";
+import { INTRO_MAX, isProductId, loadProductTexts, NAME_MAX, productsWithText, type ProductTexts, type TextsPresent } from "@/lib/catalog/texts";
 import type { Product } from "@/lib/catalog/types";
 import { getPool, hasDatabase } from "@/lib/db";
-import type { Locale } from "@/lib/i18n/config";
 import { localizePath } from "@/lib/i18n/paths";
 import { interpolate } from "@/lib/text";
 
@@ -43,10 +42,12 @@ export default async function ProductTextsPage({ searchParams }: PageProps<"/beh
   if (!hasDatabase) return loadError;
 
   if (productId) {
-    let loaded: { nl: Product; en: Product | null; texts: ProductTexts } | null | "missing" = null;
+    let loaded: { nl: Product; nlEntry: PricedProduct; en: PricedProduct | null; texts: ProductTexts } | null | "missing" = null;
     try {
-      const nl = await getProduct("nl", productId);
-      loaded = nl ? { nl, en: await getProduct("en", productId), texts: await loadProductTexts(getPool(), nl.source, nl.id) } : "missing";
+      const nlEntry = await getPricedProduct("nl", productId);
+      loaded = nlEntry
+        ? { nl: nlEntry.product, nlEntry, en: await getPricedProduct("en", productId), texts: await loadProductTexts(getPool(), nlEntry.product.source, nlEntry.product.id) }
+        : "missing";
     } catch (err) {
       console.error("[beheer/productteksten]", (err as { code?: unknown }).code ?? (err instanceof Error ? err.name : "unknown"));
     }
@@ -77,8 +78,10 @@ export default async function ProductTextsPage({ searchParams }: PageProps<"/beh
                 version={loaded.texts.version}
                 nl={loaded.texts.nl}
                 en={loaded.texts.en}
-                names={{ nl: loaded.nl.name, en: loaded.en?.name ?? loaded.nl.name }}
+                ownNames={{ nl: loaded.texts.nameNl, en: loaded.texts.nameEn }}
+                supplierNames={{ nl: loaded.nlEntry.supplierName, en: loaded.en?.supplierName ?? loaded.nlEntry.supplierName }}
                 max={INTRO_MAX}
+                nameMax={NAME_MAX}
                 m={m}
                 busy={am.actions.busy}
               />
@@ -102,7 +105,7 @@ export default async function ProductTextsPage({ searchParams }: PageProps<"/beh
 
   const query = typeof sp.zoek === "string" ? sp.zoek.slice(0, 100) : "";
   const filter: Filter = typeof sp.toon === "string" && (FILTERS as readonly string[]).includes(sp.toon) ? (sp.toon as Filter) : "alle";
-  let data: { catalog: Product[]; withText: Map<string, Locale[]> } | null = null;
+  let data: { catalog: Product[]; withText: Map<string, TextsPresent> } | null = null;
   try {
     const [catalog, withText] = await Promise.all([getCatalog("nl"), productsWithText(getPool())]);
     data = { catalog, withText };
@@ -112,7 +115,7 @@ export default async function ProductTextsPage({ searchParams }: PageProps<"/beh
   if (!data) return loadError;
   const { catalog, withText } = data;
   // The shop's own search (name, brand, sku); without a query, everything.
-  const found = (query.trim() ? search(catalog, query) : catalog).filter((p) => filter === "alle" || (filter === "met") === withText.has(`${p.source}:${p.id}`));
+  const found = (query.trim() ? search(catalog, query) : catalog).filter((p) => filter === "alle" || (filter === "met") === Boolean(withText.get(`${p.source}:${p.id}`)?.intro.length));
 
   return (
     <>
@@ -167,7 +170,8 @@ export default async function ProductTextsPage({ searchParams }: PageProps<"/beh
             </thead>
             <tbody>
               {found.slice(0, LIST_MAX).map((p) => {
-                const langs = withText.get(`${p.source}:${p.id}`) ?? [];
+                const present = withText.get(`${p.source}:${p.id}`);
+                const langs = present?.intro ?? [];
                 return (
                   <tr key={p.id} className="border-b border-line last:border-b-0">
                     <td className="px-4 py-2">
@@ -175,6 +179,7 @@ export default async function ProductTextsPage({ searchParams }: PageProps<"/beh
                     </td>
                     <td className="px-4 py-2 text-body-sm">
                       {langs.length ? langs.map((l) => (l === "nl" ? m.hasNl : m.hasEn)).join(" · ") : <span className="text-muted">{m.missing}</span>}
+                      {present?.name ? <span className="text-muted"> · {m.hasName}</span> : null}
                     </td>
                     <td className="px-4 py-2 text-end">
                       <Link href={`/beheer/productteksten?artikel=${p.id}`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">

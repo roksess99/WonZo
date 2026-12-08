@@ -33,7 +33,17 @@ export default async function ShopReviewsPage({ params }: PageProps<"/[lang]/beo
         <h1 className="font-display text-h1 font-bold">{m.shopTitle}</h1>
         <p>{m.shopIntro}</p>
       </div>
-      {data ? <ReviewList summary={data.summary} reviews={data.reviews} locale={lang} m={m} /> : <p className="text-muted">{m.error}</p>}
+      {!data ? (
+        <p className="text-muted">{m.error}</p>
+      ) : data.summary.count ? (
+        <ReviewList summary={data.summary} reviews={data.reviews} locale={lang} m={m} />
+      ) : (
+        // Empty: say why, and how reviews will be collected (D-12), instead of a bare "none yet".
+        <div className="flex flex-col gap-2">
+          <p>{m.shopEmpty}</p>
+          <p className="text-body-sm text-muted">{m.howCollected}</p>
+        </div>
+      )}
     </Container>
   );
 }

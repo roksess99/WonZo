@@ -1,6 +1,7 @@
 {
   "meta": {
     "siteName": "WonZo",
+    "homeTitle": "WonZo — Slim spul voor thuis, tuin, sport en dieren",
     "description": "Spullen voor in en rond het huis: opslag, meubels, decoratie, tuin, buitenleven, sport en dieren. Eerlijk over prijs en levertijd."
   },
   "a11y": {
@@ -33,23 +34,33 @@
   "categories": {
     "wonen": {
       "name": "Wonen",
-      "intro": "Opbergen, meubels, decoratie en alles voor de keuken en de tafel."
+      "intro": "Opbergen, meubels, decoratie en alles voor de keuken en de tafel.",
+      "aboutTitle": "Waar let je op bij spullen voor in huis?",
+      "aboutText": "Meet eerst de plek: de binnenmaat van een kast, lade of plank bepaalt wat past, niet de buitenmaat. Bij meubels en decoratie helpt het om materiaal en kleur naast wat je al hebt te leggen. Meubels zijn vaak grote artikelen met eigen verzendkosten per stuk; die zie je op de productpagina. Staat een gegeven niet bij de productgegevens, dan weten we het ook niet zeker: mail ons gerust."
     },
     "tuin": {
       "name": "Tuin",
-      "intro": "Tuinmeubels, parasols, bewatering en de barbecue."
+      "intro": "Tuinmeubels, parasols, bewatering en de barbecue.",
+      "aboutTitle": "Waar let je op bij spullen voor de tuin?",
+      "aboutText": "Kijk bij tuinmeubels naar het materiaal, en of ze buiten blijven staan of 's winters naar binnen gaan. Een parasol heeft een voet nodig die past bij de dikte van de stok en het formaat van het doek. Bij bewatering hangt de keuze af van wat je water wilt geven: een paar potten op het balkon of een hele border. We verkopen alleen houtskoolbarbecues, geen gasbarbecues."
     },
     "buitenleven": {
       "name": "Buitenleven",
-      "intro": "Kampeerstoelen en -tafels, slaapzakken en luchtbedden."
+      "intro": "Kampeerstoelen en -tafels, slaapzakken en luchtbedden.",
+      "aboutTitle": "Waar let je op bij kampeerspullen?",
+      "aboutText": "Kijk bij een kampeerstoel of -tafel naar het formaat als hij is ingeklapt: dat bepaalt of hij in de kofferbak of op de fiets mee kan. Bij een slaapzak is de temperatuur waarvoor hij bedoeld is het belangrijkste gegeven; staat die bij de productgegevens, dan vind je hem daar. Bij een luchtbed kijk je of er een pomp bij zit."
     },
     "sport": {
       "name": "Sport",
-      "intro": "Thuis sporten: spieropbouw, pilates en yoga."
+      "intro": "Thuis sporten: spieropbouw, pilates en yoga.",
+      "aboutTitle": "Waar let je op bij thuis sporten?",
+      "aboutText": "Kijk hoeveel ruimte je hebt en of je de spullen na het trainen wilt opbergen. Weerstandsbanden zijn er in verschillende sterktes; met een set kun je opbouwen. Bij een rek of pull-up station let je op het maximale gewicht bij de productgegevens. Twijfel je over een oefening of heb je klachten, vraag dan advies aan een trainer of fysiotherapeut."
     },
     "dieren": {
       "name": "Dieren",
-      "intro": "Halsbanden, tuigen, manden en jassen voor je huisdier."
+      "intro": "Halsbanden, tuigen, manden en jassen voor je huisdier.",
+      "aboutTitle": "Waar let je op bij spullen voor je huisdier?",
+      "aboutText": "Meet je hond voordat je een halsband, tuig of jas kiest: de nekomvang, de borstomvang en de ruglengte. Vergelijk die maten met de maat in de productnaam of de productgegevens, want maten verschillen per merk. Een mand of kussen kies je op de lengte van je dier als het languit ligt, met wat ruimte extra."
     }
   },
   "subcategories": {
@@ -88,7 +99,13 @@
     "dealsIntro": "Met korting zolang de actie loopt.",
     "featuredTitle": "Uitgelicht",
     "featuredIntro": "Ruim op voorraad bij onze leverancier.",
-    "popularTitle": "Altijd leverbaar"
+    "popularTitle": "Altijd leverbaar",
+    "aboutTitle": "Wat is WonZo?",
+    "aboutP1": "WonZo is een Nederlandse webwinkel voor in en rond het huis: opbergen, keukenspullen, decoratie en meubels, tuinmeubels en bewatering, kamperen, thuis sporten en spullen voor je hond of kat. Het aanbod is bewust klein. We verkopen alleen nieuwe artikelen, geen elektrische apparaten, en alleen wat op voorraad is.",
+    "aboutP2": "Op elke productpagina staan de prijs inclusief btw, de levertijd in werkdagen en de verzendkosten, voordat je iets in je winkelwagen legt. Verzending kost {fee} en is gratis vanaf {freeFrom}; grote artikelen hebben eigen verzendkosten per stuk. Je hebt {days} dagen bedenktijd.",
+    "aboutLinksLabel": "Meer over WonZo",
+    "aboutHow": "Zo werkt WonZo: levering, verzending en retour",
+    "aboutContact": "Contact en bedrijfsgegevens"
   },
   "listing": {
     "all": "Alles",
@@ -354,11 +371,70 @@
     "stockTitle": "Wat je ziet, is leverbaar",
     "stockText": "We tonen alleen producten die op voorraad zijn. Is iets uitverkocht, dan verdwijnt het uit de winkel.",
     "returnsTitle": "Bedenktijd en retourneren",
-    "returnsText": "Je hebt 14 dagen bedenktijd na ontvangst. Hoe je een product terugstuurt en wat dat kost, lees je op de retourpagina zodra de winkel open is."
+    "returnsText": "Je hebt 14 dagen bedenktijd na ontvangst. Hoe je een product terugstuurt, lees je op de retourpagina."
+  },
+  "guides": {
+    "homeTitle": "Hulp bij kiezen",
+    "readGuide": "Lees de koopgids",
+    "label": "Koopgids",
+    "updated": "Bijgewerkt op {date}",
+    "inShort": "In het kort",
+    "tipsTitle": "Waar let je op?",
+    "compareCaption": "{title}: de artikelen naast elkaar",
+    "colProduct": "Product",
+    "colDimensions": "Afmetingen",
+    "colPrice": "Prijs",
+    "colDelivery": "Levertijd",
+    "notGiven": "Niet opgegeven",
+    "deliveryDays": "{min}–{max} werkdagen",
+    "fewInStock": "Uit deze groep is nu te weinig op voorraad om naast elkaar te zetten. Het hele aanbod staat in de categorie.",
+    "toCategory": "Bekijk alles in {name}",
+    "categoryTeaser": "Twijfel je wat je nodig hebt? Lees de koopgids:",
+    "methodTitle": "Hoe deze gids tot stand komt",
+    "methodText": "WonZo vergelijkt hier alleen artikelen uit het eigen assortiment; andere winkels komen niet aan bod. De artikelen zijn gekozen omdat ze hetzelfde probleem elk op een andere manier oplossen. Prijs, voorraad en levertijd zijn die van dit moment en komen uit dezelfde gegevens als de productpagina. De afmetingen zijn zoals de leverancier ze opgeeft; de omschrijving op de productpagina noemt soms een preciezere maat.",
+    "storage": {
+      "footerLink": "Koopgids: opbergen en organiseren",
+      "productTeaser": "Meer opbergideeën voor kast, keuken en planken:",
+      "title": "Opbergen en organiseren: wat past bij jouw ruimte?",
+      "metaTitle": "Opbergen en organiseren: koopgids kast en keuken",
+      "metaDescription": "Kast, keuken of open plank? Zo kies je de juiste organizer, met de artikelen van WonZo naast elkaar: afmetingen, prijs en levertijd.",
+      "intro": "Meer ruimte begint niet met meer kasten, maar met de ruimte die je al hebt beter gebruiken. Deze gids helpt je kiezen per plek in huis: de kledingkast, de keuken en open planken of hoeken. Per plek staan de artikelen van WonZo naast elkaar.",
+      "summary": {
+        "wardrobe": "Kast en kleding: gebruik de hoogte van je kast, met hangende organizers en hangers voor meerdere kledingstukken.",
+        "kitchen": "Keuken: verdeel je lades en hang wat je vaak pakt aan de wand of aan de binnenkant van een kastdeur.",
+        "baskets": "Manden en blikken: voor open planken en hoeken, waar opbergen er ook goed uit moet zien."
+      },
+      "sections": {
+        "wardrobe": {
+          "title": "Kast en kleding",
+          "p1": "In de meeste kledingkasten blijft ruimte onbenut: boven de stang, onder de hangende kleding en tussen de planken. Een hangende organizer of een hanger voor meerdere broeken haalt die ruimte terug, zonder dat er iets hoeft te worden bijgebouwd.",
+          "p2": "Meet voordat je bestelt de diepte van je kast en de vrije hoogte onder de stang. Een organizer die net niet past, levert geen ruimte op, maar een deur die niet meer dichtgaat.",
+          "tip1": "Weinig hangruimte: kies een hanger die meerdere kledingstukken onder elkaar hangt.",
+          "tip2": "Volle schoenenplank: kies een organizer die schoenen boven elkaar zet in plaats van naast elkaar.",
+          "tip3": "Weinig ruimte om te drogen: een droogrek dat inklapt, verdwijnt na gebruik achter een deur."
+        },
+        "kitchen": {
+          "title": "Keuken",
+          "p1": "In de keuken gaat het om twee dingen: lades die niet vollopen met losse spullen, en een werkblad dat vrij blijft. Een ladeverdeler of bestekbak geeft elk ding een vaste plek; rekken en houders aan de wand of aan de binnenkant van een kastdeur maken het werkblad leeg.",
+          "p2": "Zelfklevende houders hechten het best op een glad, schoon en droog oppervlak. Op ruw hout, in tegelvoegen of op een vettige wand laten ze sneller los.",
+          "tip1": "Volle lades: meet de binnenmaat van de la en kies een verdeler die je kunt aanpassen.",
+          "tip2": "Weinig werkblad: kies wat aan de wand of aan een kastdeur hangt.",
+          "tip3": "Huurwoning: kies zelfklevend in plaats van boren, en lees in de omschrijving of het weer los kan."
+        },
+        "baskets": {
+          "title": "Manden en blikken",
+          "p1": "Op een open plank, in de hal of naast de bank moet opbergen er ook goed uitzien. Een mand of blik houdt kleine spullen bij elkaar en maakt van losse dingen één rustig geheel.",
+          "p2": "Natuurlijke materialen zoals zeegras en hout passen goed in een woonkamer, maar staan liever niet in een vochtige ruimte zoals de badkamer. Een blik of kistje met deksel houdt stof buiten.",
+          "tip1": "Open kast of plank: kies manden van dezelfde soort, dan oogt de plank rustig.",
+          "tip2": "Kleine spullen zoals sieraden: kies een kistje met een deksel.",
+          "tip3": "Grote, losse spullen zoals speelgoed of plaids: kies een mand die groot genoeg is om alles in één keer op te ruimen."
+        }
+      }
+    }
   },
   "contact": {
     "title": "Contact",
-    "intro": "Een vraag over een product of je bestelling? Mail ons.",
+    "intro": "Een vraag over een product, je bestelling of een retour? Mail ons. Je krijgt antwoord van WonZo zelf, niet van een chatbot.",
     "emailLabel": "E-mail",
     "companyTitle": "Bedrijfsgegevens",
     "companyName": "Bedrijfsnaam",
@@ -366,7 +442,16 @@
     "kvk": "KvK-nummer",
     "vat": "Btw-nummer",
     "address": "Adres",
-    "missing": "nog in te vullen"
+    "missing": "nog in te vullen",
+    "tipsTitle": "Zo kunnen we je sneller helpen",
+    "tip1": "Zet je ordernummer in je mail. Het begint met WZ en staat in je bevestigingsmail.",
+    "tip2": "Gaat het over een product, noem dan de naam of stuur de link van de productpagina mee.",
+    "tip3": "Is iets beschadigd of klopt het niet, stuur dan een foto mee.",
+    "selfTitle": "Misschien staat je antwoord hier al",
+    "selfStatus": "Hoe je bestelling ervoor staat, zie je via de link in je bevestigingsmail.",
+    "selfReturn": "Iets terugsturen",
+    "selfHow": "Levertijd, verzendkosten en bedenktijd",
+    "selfTerms": "Algemene voorwaarden"
   },
   "footer": {
     "service": "Klantenservice",
@@ -384,7 +469,8 @@
   "llms": {
     "about": "Webwinkel van {legalName} (KvK {kvk}) in {city}. Bezorgt alleen in Nederland. Verzending {fee}, gratis vanaf {freeFrom}; grote artikelen hebben eigen verzendkosten per stuk. {days} dagen bedenktijd.",
     "pages": "Pagina's (Nederlands)",
-    "categories": "Categorieën (Nederlands)"
+    "categories": "Categorieën (Nederlands)",
+    "guides": "Koopgidsen (Nederlands)"
   },
   "credit": {
     "text": "Website door {name}",
@@ -597,6 +683,7 @@
     "notFoundText": "Gebruik de hele link uit je mail. Lukt het niet, neem dan contact met ons op.",
     "optOutText": "Wil je geen uitnodigingen meer om te beoordelen? Dan sturen we je die niet meer, ook niet bij een volgende bestelling.",
     "optOut": "Geen uitnodigingen meer",
-    "optOutDone": "Je krijgt geen uitnodigingen meer."
+    "optOutDone": "Je krijgt geen uitnodigingen meer.",
+    "shopEmpty": "Er zijn nog geen beoordelingen. WonZo is een nieuwe winkel: zodra klanten hun bestelling beoordelen, staan ze hier, ook de negatieve."
   }
 }

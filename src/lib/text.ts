@@ -1,16 +1,28 @@
 // Small, pure text helpers.
 
-/** "Kruidenrek Bamboe (3 Stuks)" → "kruidenrek-bamboe-3-stuks". */
-export function slugify(text: string): string {
-  return text
+/**
+ * The most characters of a slug's words. A product URL is
+ * "https://wonzo.nl/en/product/" (28) + words + "-" + id (up to 8): with 60
+ * the whole address stays within 100 characters. Supplier names ran to 116
+ * (technical audit 2026-12-08: 157 of 592 URLs over 100). A product whose
+ * slug changes keeps working: its old address redirects on the id (308).
+ */
+export const SLUG_MAX = 60;
+
+/** "Kruidenrek Bamboe (3 Stuks)" → "kruidenrek-bamboe-3-stuks". Longer than `max`: cut after the last whole word that fits. */
+export function slugify(text: string, max = SLUG_MAX): string {
+  const full = text
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/&/g, " en ")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80)
-    .replace(/-+$/g, "");
+    .replace(/^-+|-+$/g, "");
+  if (full.length <= max) return full;
+  const cut = full.slice(0, max + 1);
+  const end = cut.lastIndexOf("-");
+  // One word longer than max: cut inside it rather than return nothing.
+  return (end > 0 ? cut.slice(0, end) : full.slice(0, max)).replace(/-+$/g, "");
 }
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };

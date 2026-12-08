@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
-import { getCatalogOrUnavailable } from "@/lib/catalog/provider";
+import { getCatalogLastModified, getCatalogOrUnavailable } from "@/lib/catalog/provider";
 import { siteUrl } from "@/lib/seo";
 import { sitemapEntries } from "@/lib/sitemap";
 
@@ -12,6 +12,6 @@ import { sitemapEntries } from "@/lib/sitemap";
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
-  const [nl, en] = await Promise.all([getCatalogOrUnavailable("nl"), getCatalogOrUnavailable("en")]);
-  return sitemapEntries(siteUrl, { nl: nl ?? [], en: en ?? [] });
+  const [nl, en, lastModified] = await Promise.all([getCatalogOrUnavailable("nl"), getCatalogOrUnavailable("en"), getCatalogLastModified()]);
+  return sitemapEntries(siteUrl, { nl: nl ?? [], en: en ?? [] }, lastModified);
 }

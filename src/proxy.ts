@@ -3,6 +3,7 @@
 // app/[lang]/ (Dutch words); "/nl/..." is not a public URL and redirects.
 
 import { NextResponse, type NextRequest } from "next/server";
+import { contentSecurityPolicy, CSP_HEADER, newNonce } from "@/lib/csp";
 import { resolvePublicPath } from "@/lib/i18n/paths";
 import { isWwwOf, siteUrl } from "@/lib/seo";
 
@@ -20,7 +21,17 @@ export function proxy(request: NextRequest) {
   }
   const url = request.nextUrl.clone();
   url.pathname = resolved.internalPath;
-  return NextResponse.rewrite(url);
+  // CSP with a nonce per request (src/lib/csp.ts). The request carries it so
+  // Next.js puts the nonce on its own scripts and the layout on the theme
+  // script (x-nonce); the response carries it for the browser.
+  const nonce = newNonce();
+  const policy = contentSecurityPolicy(nonce, process.env.NODE_ENV === "development");
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set(CSP_HEADER, policy);
+  const response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+  response.headers.set(CSP_HEADER, policy);
+  return response;
 }
 
 export const config = {

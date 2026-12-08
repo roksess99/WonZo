@@ -4,6 +4,7 @@
 // rule, return window and texts as the site, so it never says something the
 // pages do not.
 
+import { guidePath, guides } from "@/lib/guides";
 import { assortment } from "@/lib/catalog/assortment";
 import { company } from "@/lib/company";
 import { locales, type Locale } from "@/lib/i18n/config";
@@ -46,6 +47,8 @@ export function llmsText(base: URL, messages: Record<Locale, Messages>): string 
     ] as const) {
       lines.push(`- [${label}](${abs(l, path)})`);
     }
+    lines.push("", `## ${m.llms.guides}`, "");
+    for (const g of guides) lines.push(`- [${m.guides[g.key].title}](${abs(l, guidePath(g, l))}): ${m.guides[g.key].metaDescription}`);
     lines.push("", `## ${m.llms.categories}`, "");
     for (const c of assortment) lines.push(`- [${m.categories[c.key as keyof Messages["categories"]].name}](${abs(l, `/${c.slug[l]}`)})`);
     lines.push("");
