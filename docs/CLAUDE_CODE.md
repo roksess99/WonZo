@@ -21,6 +21,8 @@ CLAUDE.md                     globale instructies, altijd geladen (≤ 200 regel
 .claude/settings.json         permissies (deny / ask) en hooks — gedeeld via Git
 .claude/settings.local.json   persoonlijke aanvullingen — niet in Git
 .claude/hooks/guard.mjs       PreToolUse-hook: harde grenzen
+.claude/agents/*.md           subagents; rollen en gates in docs/WERKWIJZE.md
+                              (seo-* behalve seo-specialist: claude-seo, vendored)
 .claude/launch.json           dev-servers voor de preview in de desktop-app
 scripts/validate-template.mjs consistentie van deze set
 scripts/test-guard.mjs        bewijs dat de hook doet wat hij belooft
