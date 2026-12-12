@@ -8,7 +8,7 @@ import { localizePath } from "@/lib/i18n/paths";
 import { formatMoney } from "@/lib/money";
 import { interpolate } from "@/lib/text";
 import { ProductImage } from "../catalog/ProductImage";
-import { AlertIcon, CloseIcon, InfoIcon, TruckIcon } from "../icons";
+import { AlertIcon, InfoIcon, TrashIcon, TruckIcon } from "../icons";
 import { StateMessage } from "../ui";
 import { CodeField, type CodeLabels } from "./CodeField";
 import { QuantityStepper, type StepperLabels } from "./QuantityStepper";
@@ -31,7 +31,6 @@ export type CartLabels = StepperLabels & CodeLabels & {
   unavailableText: string;
   sku: string;
   perPiece: string;
-  remove: string;
   removeNamed: string;
   limited: string;
   limitedOne: string;
@@ -201,17 +200,22 @@ export function CartView({ locale, labels, checkoutOn }: { locale: Locale; label
 
 function CartRow({ locale, line, quoted, labels }: { locale: Locale; line: CartLine; quoted: QuoteLine; labels: CartLabels }) {
   const ref = { source: line.source, productId: line.productId };
-  const removeButton = (name: string) => (
-    <button
-      type="button"
-      onClick={() => cartActions.remove(ref)}
-      aria-label={interpolate(labels.removeNamed, { name })}
-      className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-body-sm font-medium underline-offset-4 hover:underline"
-    >
-      <CloseIcon className="size-4" />
-      {labels.remove}
-    </button>
-  );
+  // Icon only (user's choice, 2026-12-12); the aria-label names the product
+  // for screen readers and the title shows the same text on hover.
+  const removeButton = (name: string) => {
+    const label = interpolate(labels.removeNamed, { name });
+    return (
+      <button
+        type="button"
+        onClick={() => cartActions.remove(ref)}
+        aria-label={label}
+        title={label}
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-background"
+      >
+        <TrashIcon className="size-5" />
+      </button>
+    );
+  };
 
   if (quoted.status === "unavailable") {
     return (
