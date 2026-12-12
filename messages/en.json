@@ -207,7 +207,6 @@
     "unavailableText": "Our supplier is temporarily unreachable. Your products are still saved; please try again in a few minutes.",
     "sku": "Item number {sku}",
     "perPiece": "{price} each",
-    "remove": "Remove",
     "removeNamed": "Remove {name}",
     "limited": "Only {stock} left in stock.",
     "limitedOne": "Only 1 left in stock.",

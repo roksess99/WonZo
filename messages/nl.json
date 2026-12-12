@@ -207,7 +207,6 @@
     "unavailableText": "Onze leverancier is tijdelijk niet bereikbaar. Je producten blijven bewaard; probeer het over een paar minuten opnieuw.",
     "sku": "Artikelnummer {sku}",
     "perPiece": "{price} per stuk",
-    "remove": "Verwijderen",
     "removeNamed": "Verwijder {name}",
     "limited": "Er zijn er nog {stock} op voorraad.",
     "limitedOne": "Er is er nog 1 op voorraad.",

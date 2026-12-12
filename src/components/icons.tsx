@@ -1,6 +1,7 @@
 // Line icons, 2px stroke, round caps (docs/BRAND.md § Beeld). Drawn here
 // instead of adding an icon library. Decorative by default: the text next to
-// the icon carries the meaning (icons always come with a word).
+// the icon carries the meaning. An icon without a word (the trash button in
+// the cart) gets its accessible name from the button's aria-label.
 
 type IconProps = { className?: string; title?: string };
 
@@ -94,6 +95,14 @@ export const ChevronIcon = (p: IconProps) => (
 export const CloseIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M6 6l12 12M18 6 6 18" />
+  </Svg>
+);
+
+export const TrashIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 7h16M10 11v6M14 11v6" />
+    <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12" />
+    <path d="M9 7V4h6v3" />
   </Svg>
 );
 
