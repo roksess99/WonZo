@@ -46,6 +46,17 @@ npm-debug.log*
 !.claude/hooks/
 !.claude/settings.json
 !.claude/launch.json
+# De agents van de werkwijze (docs/WERKWIJZE.md) horen bij het project; de
+# SEO-set (seo-*) blijft lokaal.
+!.claude/agents/
+.claude/agents/*
+!.claude/agents/analyst.md
+!.claude/agents/docs-writer.md
+!.claude/agents/engineer.md
+!.claude/agents/reviewer.md
+!.claude/agents/seo-specialist.md
+!.claude/agents/tester.md
+!.claude/agents/ux-designer.md
 
 # Lokale uitvoer van de brag-video (groot, opnieuw te maken)
 brag-output/

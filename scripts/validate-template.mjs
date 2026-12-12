@@ -47,7 +47,8 @@ const META_PLACEHOLDERS = new Set(['NAAM']); // notation examples, not fill-ins
 const SKIP_DIRS = new Set(['.git', 'node_modules', '.next', 'dist', 'build', 'coverage']);
 // Vendored claude-seo (MIT, upstream AgriciDaniel/claude-seo): kept identical to
 // upstream so an update is a plain copy; its prose follows its own conventions.
-const VENDORED = /^\.claude\/(skills\/(seo(-[a-z-]+)?\/|CLAUDE-SEO-LICENSE$)|agents\/seo-[a-z-]+\.md$)/;
+// seo-specialist.md is our own agent (docs/WERKWIJZE.md), not vendored.
+const VENDORED = /^\.claude\/(skills\/(seo(-[a-z-]+)?\/|CLAUDE-SEO-LICENSE$)|agents\/seo-(?!specialist\.md$)[a-z-]+\.md$)/;
 
 // ---------------------------------------------------------------- reporting
 
@@ -327,7 +328,9 @@ check('Every document is indexed in CLAUDE.md', (fail) => {
   const claudeMd = read('CLAUDE.md');
   const section = claudeMd.split(/^## Documenten\s*$/m)[1]?.split(/^## /m)[0] ?? '';
   const indexed = new Set([...section.matchAll(/`(docs\/[^`]+\.md)`/g)].map((m) => m[1]));
-  for (const f of MD_FILES.filter((x) => x.startsWith('docs/'))) {
+  // docs/requirements/ holds per-story work documents (plans, test reports),
+  // indexed as a folder through docs/WERKWIJZE.md, not one row per file.
+  for (const f of MD_FILES.filter((x) => x.startsWith('docs/') && !x.startsWith('docs/requirements/'))) {
     if (!indexed.has(f)) fail(`not in CLAUDE.md § Documenten: ${f}`);
   }
   for (const f of indexed) if (!existsExact(f)) fail(`indexed but missing: ${f}`);

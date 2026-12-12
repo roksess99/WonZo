@@ -145,6 +145,7 @@ Regels laden pas als Claude een bestand **leest** dat matcht. Maak je een
 |---|---|
 | `docs/AUTHORITY.md` | Documentsoorten, conflictprotocol, claimlabels |
 | `docs/CLAUDE_CODE.md` | Instruction vs. enforcement vs. validation; hooks en permissies |
+| `docs/WERKWIJZE.md` | Story-flow met subagents (`.claude/agents/`), gates; plannen in `docs/requirements/` |
 | `docs/DECISIONS.md` | Beslissingen en hun status (geladen) |
 | `docs/DATAMODEL.md` | Entiteiten, vers vs. bevroren, gelijktijdigheid, retentie |
 | `docs/STATE_MACHINES.md` | Order, betaling, terugbetaling, retour, inkooporder |
@@ -183,8 +184,7 @@ Regels laden pas als Claude een bestand **leest** dat matcht. Maak je een
 
 ## Definition of Done
 
-Niet afvinken wat je niet zelf hebt uitgevoerd. Kon iets niet: zeg dat, met
-de reden. **"Het werkt bij mij" is geen bevinding.**
+Niet afvinken wat je niet zelf hebt uitgevoerd. Kon iets niet: zeg dat, met de reden. **"Het werkt bij mij" is geen bevinding.**
 
 - **Code:** `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` groen
 - **Security:** `pnpm audit` schoon; geen secrets in de diff; autorisatietests
