@@ -6,6 +6,8 @@ import { checkoutAvailable } from "@/lib/checkout";
 import { isLocale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
 import { localizePath } from "@/lib/i18n/paths";
+import { SNAPSHOT_VALID_MINUTES } from "@/lib/orders/states";
+import { interpolate } from "@/lib/text";
 import { canTakePayments, paymentHealth } from "@/lib/payments/health";
 import { pageMetadata } from "@/lib/seo";
 
@@ -71,6 +73,7 @@ export default async function CheckoutPage({ params }: PageProps<"/[lang]/afreke
             inclVat: m.cart.inclVat,
             delivery: m.product.delivery,
             resolveFirst: m.cart.resolveFirst,
+            holdNote: interpolate(m.cart.holdNote, { minutes: SNAPSHOT_VALID_MINUTES }),
           }}
         />
       ) : (

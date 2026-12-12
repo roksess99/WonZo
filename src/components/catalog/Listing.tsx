@@ -3,6 +3,7 @@ import { applyQuery, brandFacet, type ListingQuery, type SortOption } from "@/li
 import type { Product } from "@/lib/catalog/types";
 import type { Locale } from "@/lib/i18n/config";
 import { t, type Messages } from "@/lib/i18n/messages";
+import { localizePath } from "@/lib/i18n/paths";
 import { CloseIcon } from "../icons";
 import { StateMessage } from "../ui";
 import { ProductGrid } from "./ProductGrid";
@@ -163,11 +164,12 @@ export function Listing({ locale, m, path, products, query, emptyBaseText }: Pro
         </div>
 
         {products.length === 0 ? (
-          <StateMessage title={L.emptyTitle} text={emptyBaseText} />
+          <StateMessage title={L.emptyTitle} text={emptyBaseText} action={{ href: localizePath(locale, "/"), label: L.emptyAllAction }} />
         ) : results.length === 0 ? (
           <StateMessage title={L.emptyTitle} text={L.emptyText} action={{ href: urlWith(path, { q: query.q }, {}), label: L.reset }} />
         ) : (
-          <ProductGrid products={results} locale={locale} m={m} />
+          /* Listing always sits directly under the page's h1, so the cards are h2 (no jump h1 -> h3). */
+          <ProductGrid products={results} locale={locale} m={m} headingLevel="h2" />
         )}
       </div>
     </div>

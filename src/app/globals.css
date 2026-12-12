@@ -108,7 +108,8 @@
   --text-body--line-height: 24px;
   --text-body-sm: 14px;
   --text-body-sm--line-height: 20px;
-  --text-label: 13px;
+  /* 14px, not 13: docs/SCHERMEN.md asks for no text under 14px (WZ-1, Q1). */
+  --text-label: 14px;
   --text-label--line-height: 16px;
   --text-label--letter-spacing: 0.02em;
   --text-price: 20px;

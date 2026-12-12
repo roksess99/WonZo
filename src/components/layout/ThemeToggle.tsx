@@ -57,7 +57,9 @@ export function ThemeToggle({ dark, light, hidden }: { dark: string; light: stri
       <span className="only-light">
         <span className="inline-flex items-center gap-2">
           <MoonIcon />
-          <span>
+          {/* Below 360px (a 320px screen or a zoomed page, WCAG 1.4.10) only the icon shows: with the word the header
+              row is 52px too wide (measured 2026-12-12). The word stays the button's name for screen readers. */}
+          <span className="max-[359px]:sr-only">
             {dark}
             <span className="sr-only">{hidden}</span>
           </span>
@@ -66,7 +68,9 @@ export function ThemeToggle({ dark, light, hidden }: { dark: string; light: stri
       <span className="only-dark">
         <span className="inline-flex items-center gap-2">
           <SunIcon />
-          <span>
+          {/* Below 360px (a 320px screen or a zoomed page, WCAG 1.4.10) only the icon shows: with the word the header
+              row is 52px too wide (measured 2026-12-12). The word stays the button's name for screen readers. */}
+          <span className="max-[359px]:sr-only">
             {light}
             <span className="sr-only">{hidden}</span>
           </span>

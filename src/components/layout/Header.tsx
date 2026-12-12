@@ -7,6 +7,7 @@ import { localizePath } from "@/lib/i18n/paths";
 import { CartLink } from "../cart/CartLink";
 import { CheckIcon, SearchIcon } from "../icons";
 import { Container } from "../ui";
+import { CategoryNav } from "./CategoryNav";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -24,13 +25,34 @@ export function SearchForm({ locale, m, big = false, defaultValue }: { locale: L
         defaultValue={defaultValue}
         placeholder={m.header.searchPlaceholder}
         autoComplete="off"
-        className={`w-full min-w-0 rounded-s-md border border-e-0 border-border bg-surface px-4 ${big ? "min-h-14 text-body" : "min-h-11"}`}
+        className={`w-full min-w-0 rounded-s-md border border-e-0 border-border bg-surface px-4 placeholder:text-muted ${big ? "min-h-14 text-body" : "min-h-11"}`}
       />
       <button type="submit" className={`inline-flex shrink-0 items-center gap-2 rounded-e-md bg-petrol px-4 font-medium text-on-petrol ${big ? "min-h-14" : "min-h-11"}`}>
         <SearchIcon />
         <span>{m.header.searchButton}</span>
       </button>
     </form>
+  );
+}
+
+/**
+ * Checkout header (docs/SCHERMEN.md § Afrekenen): logo (the customer can always leave), language and theme.
+ * No info bar, search, categories or cart link: the page has its own way back to the cart.
+ */
+export function SlimHeader({ locale, m }: { locale: Locale; m: Messages }) {
+  return (
+    <header className="border-b border-line bg-surface">
+      <Container className="flex items-center gap-x-4 py-3">
+        <Link href={localizePath(locale, "/")} aria-label={m.a11y.home} className="inline-flex min-h-11 items-center">
+          <Image src="/brand/wonzo-wordmark.svg" alt="" width={125} height={32} priority unoptimized className="only-light" />
+          <Image src="/brand/wonzo-wordmark-light.svg" alt="" width={125} height={32} priority unoptimized className="only-dark" />
+        </Link>
+        <div className="ms-auto flex items-center gap-1">
+          <ThemeToggle dark={m.header.themeDark} light={m.header.themeLight} hidden={m.header.themeDarkHidden} />
+          <LanguageSwitch locale={locale} label={m.header.language} title={m.header.languageLabel} />
+        </div>
+      </Container>
+    </header>
   );
 }
 
@@ -66,17 +88,13 @@ export function Header({ locale, m }: { locale: Locale; m: Messages }) {
           </div>
         </Container>
         <Container>
-          <nav aria-label={m.header.categories} className="-mx-1 flex gap-1 overflow-x-auto pb-2">
-            {assortment.map((c) => (
-              <Link
-                key={c.key}
-                href={localizePath(locale, `/${c.slug[locale]}`)}
-                className="inline-flex min-h-11 shrink-0 items-center rounded-md px-3 font-medium hover:bg-background"
-              >
-                {m.categories[c.key as keyof Messages["categories"]].name}
-              </Link>
-            ))}
-          </nav>
+          <CategoryNav
+            label={m.header.categories}
+            items={assortment.map((c) => ({
+              href: localizePath(locale, `/${c.slug[locale]}`),
+              label: m.categories[c.key as keyof Messages["categories"]].name,
+            }))}
+          />
         </Container>
       </div>
     </header>

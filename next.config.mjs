@@ -29,6 +29,9 @@ const nextConfig = {
   // validator enforces. The same advice — read the bundled docs in
   // node_modules/next/dist/docs/ first — lives in .claude/rules/frontend.md.
   agentRules: false,
+  // The browser tests (playwright.config.ts) start their own dev server next to a developer's `pnpm dev`:
+  // two servers cannot share one build folder (Next refuses to start). Unset in production: ".next".
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // Loaded by Node at run time instead of bundled by webpack: mysql2 loads
   // parts of itself dynamically (character sets), which a bundle can break;
   // nodemailer is Node-only (sockets, TLS) and gains nothing from bundling;

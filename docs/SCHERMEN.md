@@ -78,7 +78,8 @@ een uur in de dev-database, daarna gestopt), focus met Tab.
   moet kiezen is geen keuze maar een drempel.
 - Sorteren op prijs hoort erbij; sorteren op "relevantie" alleen als je kunt
   uitleggen wat dat betekent.
-- Elke kaart draagt hetzelfde: beeld, naam, artikelnummer, voorraad, prijs,
+- Elke kaart draagt hetzelfde: beeld, naam, merk (geen artikelnummer: dat staat op de
+  productpagina en in de winkelwagen; eigenaar, WZ-1), voorraad, prijs,
   levertijd (als bereik) en — waar het geldt — de energieklasse. Niet meer. Een kaart met vier knoppen krijgt er geen klikken bij.
 - **Lege staat is een uitnodiging.** "Niets gevonden voor X" plus een weg
   terug, niet een lege pagina.
@@ -162,7 +163,12 @@ omlijnd vlak. Niet verspreid over de pagina.
 - Validatie bij het verlaten van een veld, niet bij elke toetsaanslag.
 - Fouten in tekst, bij het veld, gekoppeld voor schermlezers — en bovenaan een
   samenvatting als er meer dan één is.
-- Het besteloverzicht blijft in beeld tijdens het invullen.
+- Het besteloverzicht blijft in beeld tijdens het invullen; op een telefoon staat het totaal
+  bovenaan in een ingeklapt overzicht.
+- **Slanke kop** (WZ-1): alleen logo, taal en thema; geen zoekveld, categorieën,
+  infobalk of winkelwagenlink. De voettekst blijft volledig; de statuspagina van een
+  bestelling houdt de gewone kop.
+- Bij de knop staat hoe lang prijs en artikelen vastgehouden worden (D-22), zonder afteller.
 - **De knop zegt wat er gebeurt**: "Bestellen en betalen".
 - Vóór die knop: bedenktijd, voorwaarden, de levertijd met het land van
   verzending en het totaalbedrag nog één keer.

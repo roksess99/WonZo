@@ -1153,6 +1153,13 @@ Architectuur: `docs/CI_CD.md`; teststrategie: `docs/TESTEN.md`.
 **Besloten deel** (eigenaar, 2026-10-05): **Vitest** voor unit- en
 integratietests, **Playwright** voor de browsertests (vanaf de checkout).
 
+**Gebruiker (2026-12-12, WZ-1):** Playwright en `@axe-core/playwright` worden
+nu toegevoegd, voor een trechtertest en een axe-check op de winkelpagina's
+(`docs/requirements/WZ-1_ui-ux-toegankelijkheid.md`). De versies worden vóór
+de installatie voorgelegd. **Gekozen (gebruiker, 2026-12-12):** `@playwright/test`
+1.65.2 (niet de twee dagen oude 1.66.0) en `@axe-core/playwright` 4.14.1, als
+dev-dependency, met Chromium via `pnpm exec playwright install chromium`.
+
 **Te beantwoorden:** CI-platform; komt er een staging; hoe wordt
 productie-uitrol goedgekeurd.
 
@@ -1866,6 +1873,7 @@ instellen); akkoord met de nieuwe, kortere productadressen.
 
 | Datum | Beslissing | Wijziging |
 |---|---|---|
+| 2026-12-12 | D-17 | Gebruiker (WZ-1): Playwright en `@axe-core/playwright` toevoegen; ook voor WZ-1: kleinste tekst 14 px (BRAND volgt SCHERMEN), slanke kop op afrekenen, koopblok met knop over de volle breedte, merk blijft op de productkaart (SCHERMEN aangepast), 30-minutenmelding bij de betaalknop zonder afteller |
 | 2026-12-08 | D-02 | Gebruiker: een artikel dat alleen op voorraad afvalt, houdt zijn pagina als "tijdelijk uitverkocht" (zonder knop, `OutOfStock`) tot 30 dagen na het laatste moment dat het te koop was, daarna 404 (migratie 0016). Gebouwd; de 30 dagen te bevestigen |
 | 2026-12-08 | D-07 | Gebruiker: eigen productnaam per taal in `/beheer/productteksten` (migratie 0015); geldt voor titel, h1, adres (oude adres 308), zoeken, markering en bestelregel. Gebouwd |
 | 2026-12-08 | D-39 | Gebruiker: alle verbeterpunten uit de technische audit. Gebouwd: CSP met een nonce (eerst Report-Only), `lastmod` per product, slugs tot 60 tekens (oude adressen 308), titel van de startpagina, IndexNow (uit tot `INDEXNOW_KEY`). Bots met 403 en `http://www` blijven bij de eigenaar (CDN) |
