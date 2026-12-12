@@ -84,6 +84,8 @@ export function CategoryPage({ locale, m, category, sub, query }: Props) {
           })}
         </ul>
       </nav>
+      {/* The section heading of the list, outside the Suspense so it is in the first HTML: h1 > h2 > the cards' h3. */}
+      <h2 className="font-display text-h2">{t(m.listing.allIn, { name: title })}</h2>
       <Suspense fallback={<ProductGridSkeleton label={m.loading} />}>
         <Results locale={locale} m={m} category={category} sub={sub} query={query} path={path} />
       </Suspense>

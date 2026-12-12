@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ReturnForm } from "@/components/returns/ReturnForm";
 import { Container } from "@/components/ui";
 import { company } from "@/lib/company";
+import { companyFacts } from "@/lib/company-facts";
 import { isLocale } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
 import { localizePath } from "@/lib/i18n/paths";
@@ -25,6 +26,8 @@ export default async function ReturnPage({ params }: PageProps<"/[lang]/retour">
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const m = getMessages(lang).returns;
+  // The days come from the one source, not from the text (WZ-2 S-06).
+  const facts = companyFacts(lang);
   return (
     <Container className="flex max-w-3xl flex-col gap-8 py-10">
       <div className="flex flex-col gap-2">
@@ -36,8 +39,8 @@ export default async function ReturnPage({ params }: PageProps<"/[lang]/retour">
           {m.howTitle}
         </h2>
         <ul className="flex list-disc flex-col gap-1 ps-6">
-          <li>{m.how1}</li>
-          <li>{m.how2}</li>
+          <li>{interpolate(m.how1, facts)}</li>
+          <li>{interpolate(m.how2, facts)}</li>
           <li>{m.how3}</li>
           <li>{m.how4}</li>
         </ul>

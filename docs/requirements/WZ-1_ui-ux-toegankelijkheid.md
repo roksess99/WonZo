@@ -139,5 +139,5 @@ graph TD
 
 - [x] GATE 1 plan (GO gebruiker, 2026-12-12)
 - [x] GATE 2 testresultaat (GO gebruiker, 2026-12-12)
-- [ ] GATE 3 commit en push
+- [x] GATE 3 commit en push (GO gebruiker, 2026-12-12, d42b5cb)
 - [ ] GATE 4 uitrol (gebruiker) en live gecontroleerd

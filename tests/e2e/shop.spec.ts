@@ -8,6 +8,11 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 async function openFirstProduct(page: Page) {
   await page.goto("/wonen");
   await page.locator("article a").first().click();
+  // Wait for the product address: the category's own h1 is still on screen during the soft navigation, and axe
+  // then ran while the document title was being swapped ("document-title" with no title).
+  await page.waitForURL(/\/product\//);
+  // The title of a page streams in after the content; axe needs it ("document-title").
+  await expect(page).toHaveTitle(/ \| WonZo$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 }
 
@@ -45,10 +50,77 @@ test.describe("funnel: home to checkout", () => {
     await expect(page.getByRole("navigation", { name: "Categories" })).toBeVisible();
   });
 
-  test("a card has one heading level below the page title (no jump from h1 to h3)", async ({ page }) => {
+  test("headings step down one level at a time: h1, the section h2, then the cards' h3 (WZ-1, WZ-2 S-02)", async ({ page }) => {
     await page.goto("/wonen");
-    await expect(page.locator("article h2").first()).toBeVisible();
-    await expect(page.locator("article h3")).toHaveCount(0);
+    await expect(page.locator("article h3").first()).toBeVisible();
+    await expect(page.locator("article h2")).toHaveCount(0);
+    // The h2 above the list is in the first HTML and comes before the first card.
+    const levels = await page.locator("main h1, main h2, main h3").evaluateAll((els) => els.map((e) => Number(e.tagName[1])));
+    expect(levels[0]).toBe(1);
+    levels.forEach((level, i) => {
+      if (i > 0) expect(level - levels[i - 1]!, `heading ${i} of ${levels.join("")}`).toBeLessThanOrEqual(1);
+    });
+  });
+
+  test("a category page has one h1 and at most four h2 (WZ-2 S-02)", async ({ page }) => {
+    for (const path of ["/wonen", "/wonen/opslag-en-organisatie", "/en/home", "/zoeken?q=a"]) {
+      await page.goto(path);
+      await expect(page.locator("main h1")).toHaveCount(1);
+      expect(await page.locator("main h2").count(), path).toBeLessThanOrEqual(4);
+    }
+    await page.goto("/wonen");
+    await expect(page.getByRole("heading", { level: 2, name: "Alle producten in Wonen" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: /Waar let je op/ })).toBeVisible();
+  });
+
+  test("the 404 has its own title, in the language of the page (WZ-2 S-01)", async ({ page }) => {
+    await page.goto("/");
+    const home = await page.title();
+    const nl = await page.goto("/bestaat-niet-xyz");
+    expect(nl?.status()).toBe(404);
+    // Next streams the title of a page into the document; wait for it instead of reading it at once.
+    await expect(page).toHaveTitle(/Pagina niet gevonden/);
+    expect(await page.title()).not.toBe(home);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    const en = await page.goto("/en/does-not-exist-xyz");
+    expect(en?.status()).toBe(404);
+    await expect(page).toHaveTitle(/Page not found/);
+    // The first <title> is ours; the layout's is added after hydration (src/app/[lang]/not-found.tsx).
+    expect(await page.locator("head title").count()).toBeLessThanOrEqual(2);
+    // An unknown product is a real 404, not indexable.
+    const product = await page.goto("/product/bestaat-niet-999999999");
+    expect(product?.status()).toBe(404);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  });
+
+  test("search, cart and checkout are noindex without canonical or language links (WZ-2 S-11)", async ({ page }) => {
+    for (const path of ["/zoeken?q=a", "/winkelwagen", "/afrekenen"]) {
+      await page.goto(path);
+      await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute("content", /noindex/);
+      await expect(page.locator('link[rel="canonical"]'), path).toHaveCount(0);
+      await expect(page.locator('link[rel="alternate"]'), path).toHaveCount(0);
+    }
+  });
+
+  test("pagination: a short list has none; a page past the end offers the way back (WZ-2 S-04, D-40)", async ({ page }) => {
+    // The mock has fewer than 48 products per category, so only the edge cases can be seen here;
+    // the window, the canonical and the noindex rules are unit-tested (tests/unit/wz2-seo.test.ts).
+    await page.goto("/wonen");
+    await expect(page.getByRole("navigation", { name: "Paginering" })).toHaveCount(0);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/wonen$/);
+    for (const bad of ["2", "99", "0", "-1", "abc"]) {
+      const res = await page.goto(`/wonen?pagina=${bad}`);
+      expect(res?.status(), bad).toBe(200);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    }
+    await page.goto("/wonen?pagina=2");
+    await expect(page.getByRole("link", { name: "Naar de laatste pagina" })).toHaveAttribute("href", "/wonen");
+    // A page that does not exist is not for the index: noindex, with the canonical of the plain list.
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/wonen$/);
+    // 0, negative and text are ignored: the plain list.
+    await page.goto("/wonen?pagina=0");
+    await expect(page.locator("article").first()).toBeVisible();
   });
 
   test("the quantity buttons at their limit stay focusable and say why", async ({ page }) => {

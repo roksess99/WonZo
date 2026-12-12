@@ -2,6 +2,8 @@
 // variants (.claude/rules/frontend.md § SEO).
 
 import type { Metadata } from "next";
+import type { ListingQuery } from "@/lib/catalog/query";
+import { hasListingFilters } from "@/lib/catalog/query";
 import type { Locale } from "@/lib/i18n/config";
 
 /**
@@ -64,8 +66,20 @@ export function metaDescription(lead: string, text: string, max = 155): string {
   return `${(cut > lead.length ? room.slice(0, cut) : room).replace(/[\s,.;:·–-]+$/, "")}…`;
 }
 
-/** `paths`: the public path of this page in each language. `image`: its own picture for shared links, if it has one. */
-export function pageMetadata(locale: Locale, paths: Record<Locale, string>, title: string, description: string, image?: ShareImage): Metadata {
+/**
+ * `paths`: the public path of this page in each language. `image`: its own picture for shared links, if it has one.
+ * `noindex`: a page that must not be found (search, cart, checkout): then only title, description and robots are
+ * given, no canonical and no language variants, which only make sense for a page that is indexed (WZ-2 S-11).
+ */
+export function pageMetadata(
+  locale: Locale,
+  paths: Record<Locale, string>,
+  title: string,
+  description: string,
+  image?: ShareImage,
+  options: { noindex?: boolean } = {},
+): Metadata {
+  if (options.noindex) return { title, description, robots: { index: false } };
   const picture = image ?? { ...DEFAULT_SHARE_IMAGE, alt: title };
   return {
     title,
@@ -77,6 +91,47 @@ export function pageMetadata(locale: Locale, paths: Record<Locale, string>, titl
     openGraph: { title, description, url: paths[locale], locale: locale === "nl" ? "nl_NL" : "en_GB", type: "website", images: [picture] },
     twitter: { card: image ? "summary_large_image" : "summary", title, description, images: [picture.url] },
   };
+}
+
+/** The address of page `page` of a listing; page 1 is the path itself, without a parameter. */
+export function pagePath(path: string, page: number): string {
+  return page > 1 ? `${path}?pagina=${page}` : path;
+}
+
+/**
+ * Metadata of a category or subcategory listing (WZ-2 S-04, D-40):
+ * - a filtered, searched or re-sorted variant is `noindex,follow` and its canonical is the plain path: such
+ *   variants are not for the index (Google: filtered and re-sorted URLs);
+ * - page N > 1 of the plain list has its own canonical (`?pagina=N`, never page 1), its own language variants
+ *   and a title and description that say which page it is, so they stay unique;
+ * - a page beyond the last (`pageCount` known and smaller than the page asked for) is `noindex,follow` with the
+ *   canonical of the plain list, page 1: the address answers 200 with an invitation back, and without this every
+ *   `?pagina=N` would be an indexable soft 404. Page 1, not the last page, because the last page moves as the
+ *   catalogue changes and page 1 always exists;
+ * - page 1 is the path without a parameter.
+ * `pageLabel` is the text for "page N" in the language of the page. `pageCount`: the number of pages, if known.
+ */
+export function listingMetadata(
+  locale: Locale,
+  paths: Record<Locale, string>,
+  title: string,
+  description: string,
+  query: ListingQuery,
+  pageLabel: (page: number) => string,
+  pageCount?: number,
+): Metadata {
+  const outOfRange = pageCount !== undefined && (query.page ?? 1) > pageCount;
+  if (hasListingFilters(query) || outOfRange) return { ...pageMetadata(locale, paths, title, description), robots: { index: false, follow: true } };
+  const page = query.page ?? 1;
+  if (page <= 1) return pageMetadata(locale, paths, title, description);
+  const label = pageLabel(page);
+  return pageMetadata(
+    locale,
+    { nl: pagePath(paths.nl, page), en: pagePath(paths.en, page) },
+    `${title} — ${label}`,
+    // The label leads so the 155-character cut never drops it.
+    metaDescription(`${label}.`, description),
+  );
 }
 
 /**

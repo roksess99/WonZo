@@ -52,7 +52,7 @@ D-01 leverancier ────────┬─► D-02 assortiment, D-04 inkoop
 D-01 + D-05 + D-18 ──────► D-10 privacy en cookies
 D-01 + D-06 ─────────────► D-31 catalogus synchroniseren
 
-Zonder afhankelijkheid (open): D-11, D-12, D-15, D-20, D-21, D-23, D-24, D-29, D-33, D-34, D-37, D-38, D-39
+Zonder afhankelijkheid (open): D-11, D-12, D-15, D-20, D-21, D-23, D-24, D-29, D-33, D-34, D-37, D-38, D-39, D-40
 ```
 
 ---
@@ -1869,10 +1869,48 @@ instellen); akkoord met de nieuwe, kortere productadressen.
 
 ---
 
+## D-40 · Paginering van categoriepagina's
+
+- **Status:** OPEN
+- **Depends on:** —
+
+Een categoriepagina toont nu alle artikelen in één keer: `/wonen` is 1,97 MB
+HTML met 285 kaarten (`GEMETEN` 2026-12-12, lokaal), live 1,3 MB (audit
+2026-12-08). Voorstel uit WZ-2 (`docs/requirements/WZ-2_seo-spec.md`
+§ Besluit-voorstel paginering): pagina's van 48 met `?pagina=N`, een eigen
+canonical per pagina, gefilterde of gesorteerde varianten `noindex`, alleen
+pagina 1 in de sitemap. Alternatieven: "meer laden" in de browser, of alles op
+één pagina laten.
+
+**Te beantwoorden:** pagina's, meer laden, of zoals nu; hoeveel per pagina.
+
+**Gebruiker (2026-12-12, WZ-2): pagina's van 48** met `?pagina=N`, zoals
+voorgesteld. Verworpen: "meer laden" (Google klikt geen knoppen; meer werk voor
+toegankelijkheid) en alles op één pagina (zware pagina, groeit mee met de
+catalogus). Ook beantwoord in WZ-2: geen `FAQPage`-markup (Google toont geen
+FAQ-resultaten meer); in de bedrijfsgegevens alleen de rechtsvorm "eenmanszaak"
+erbij, geen telefoon en geen `sameAs`; AI-crawlers blijven alles mogen lezen.
+
+**Gebouwd (2026-12-12, WZ-2):** `PAGE_SIZE` 48, `paginate`, `pageWindow` en
+`parseListingQuery` (`pagina`) in `src/lib/catalog/query.ts`; de canonical- en
+`noindex`-regels in `listingMetadata` (`src/lib/seo.ts`); `Pagination.tsx`.
+Pagina 1 is het pad zonder parameter; pagina N heeft een eigen canonical, eigen
+hreflang en " — pagina N" in titel en omschrijving; een gefilterde,
+doorzochte of anders gesorteerde variant is `noindex,follow` met de gewone
+canonical. Een pagina voorbij de laatste geeft een lege staat met een link
+terug (status 200). `AANNAME`: die pagina krijgt geen `noindex`, want
+`generateMetadata` leest de catalogus niet; te meten. 0, negatief, tekst of
+een enorm getal in `pagina` wordt genegeerd (pagina 1). Gemeten: alleen met de
+mock (9 artikelen op `/wonen`); de venster- en canonicalregels staan in
+unit-tests, de omvang van `/wonen` met 285 artikelen is niet opnieuw gemeten.
+
+---
+
 ## Beslislog
 
 | Datum | Beslissing | Wijziging |
 |---|---|---|
+| 2026-12-12 | D-40 | Gebruiker (WZ-2): categorieën in pagina's van 48 (`?pagina=N`); geen FAQPage-markup; rechtsvorm "eenmanszaak" in de bedrijfsgegevens, geen telefoon of `sameAs`; AI-crawlers blijven toegestaan |
 | 2026-12-12 | D-17 | Gebruiker (WZ-1): Playwright en `@axe-core/playwright` toevoegen; ook voor WZ-1: kleinste tekst 14 px (BRAND volgt SCHERMEN), slanke kop op afrekenen, koopblok met knop over de volle breedte, merk blijft op de productkaart (SCHERMEN aangepast), 30-minutenmelding bij de betaalknop zonder afteller |
 | 2026-12-08 | D-02 | Gebruiker: een artikel dat alleen op voorraad afvalt, houdt zijn pagina als "tijdelijk uitverkocht" (zonder knop, `OutOfStock`) tot 30 dagen na het laatste moment dat het te koop was, daarna 404 (migratie 0016). Gebouwd; de 30 dagen te bevestigen |
 | 2026-12-08 | D-07 | Gebruiker: eigen productnaam per taal in `/beheer/productteksten` (migratie 0015); geldt voor titel, h1, adres (oude adres 308), zoeken, markering en bestelregel. Gebouwd |

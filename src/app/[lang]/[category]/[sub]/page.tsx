@@ -1,20 +1,23 @@
 import { notFound } from "next/navigation";
-import { CategoryPage, categoryIntro } from "@/components/catalog/CategoryPage";
+import { CategoryPage } from "@/components/catalog/CategoryPage";
 import { findCategoryBySlug, findSubcategoryBySlug } from "@/lib/catalog/assortment";
+import { categoryMetaDescription, categoryPageCount } from "@/lib/catalog/category-meta";
 import { parseListingQuery } from "@/lib/catalog/query";
+import { getCatalogOrUnavailable } from "@/lib/catalog/provider";
 import { isLocale } from "@/lib/i18n/config";
-import { getMessages } from "@/lib/i18n/messages";
+import { getMessages, t } from "@/lib/i18n/messages";
 import { localizePath } from "@/lib/i18n/paths";
-import { pageMetadata } from "@/lib/seo";
+import { listingMetadata } from "@/lib/seo";
 
-export async function generateMetadata({ params }: PageProps<"/[lang]/[category]/[sub]">) {
+export async function generateMetadata({ params, searchParams }: PageProps<"/[lang]/[category]/[sub]">) {
   const { lang, category: cslug, sub: sslug } = await params;
   if (!isLocale(lang)) return {};
   const category = findCategoryBySlug(lang, cslug);
   const sub = category && findSubcategoryBySlug(category, lang, sslug);
   if (!category || !sub) return {};
   const m = getMessages(lang);
-  return pageMetadata(
+  const query = parseListingQuery(await searchParams);
+  return listingMetadata(
     lang,
     {
       nl: localizePath("nl", `/${category.slug.nl}/${sub.slug.nl}`),
@@ -22,7 +25,10 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/[category]
     },
     m.subcategories[sub.key as keyof typeof m.subcategories],
     // Its own description: the four subcategories of Wonen all had that of /wonen (SEO audit 2026-11-27).
-    categoryIntro(m, category, sub),
+    categoryMetaDescription(m, lang, category, sub),
+    query,
+    (page) => t(m.listing.pageSuffix, { page }),
+    categoryPageCount(query.page ? await getCatalogOrUnavailable(lang) : null, category, sub, query),
   );
 }
 

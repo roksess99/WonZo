@@ -16,8 +16,8 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/zoeken">) 
   const { lang } = await params;
   if (!isLocale(lang)) return {};
   const m = getMessages(lang);
-  // Search results are not for indexing; the page itself has a canonical.
-  return { ...pageMetadata(lang, { nl: "/zoeken", en: "/en/search" }, m.search.title, m.meta.description), robots: { index: false } };
+  // Search results are not for indexing: no canonical and no language variants either (WZ-2 S-11).
+  return pageMetadata(lang, { nl: "/zoeken", en: "/en/search" }, m.search.title, m.meta.description, undefined, { noindex: true });
 }
 
 async function Results({ locale, m, query }: { locale: Locale; m: Messages; query: ListingQuery & { q: string } }) {
@@ -52,9 +52,13 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
         <SearchForm locale={lang} m={m} big defaultValue={query.q} />
       </div>
       {query.q ? (
-        <Suspense key={query.q} fallback={<ProductGridSkeleton label={m.loading} />}>
-          <Results locale={lang} m={m} query={{ ...query, q: query.q }} />
-        </Suspense>
+        <>
+          {/* Outside the Suspense, like the category pages: h1 > h2 > the cards' h3. */}
+          <h2 className="font-display text-h2">{m.search.resultsHeading}</h2>
+          <Suspense key={query.q} fallback={<ProductGridSkeleton label={m.loading} />}>
+            <Results locale={lang} m={m} query={{ ...query, q: query.q }} />
+          </Suspense>
+        </>
       ) : (
         <StateMessage title={m.search.noQueryTitle} text={m.search.noQueryText}>
           <Suspense fallback={<CategoryTiles locale={lang} m={m} />}>

@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/winkelwage
   if (!isLocale(lang)) return {};
   const m = getMessages(lang);
   // A cart is per visitor: nothing to index.
-  return { ...pageMetadata(lang, { nl: "/winkelwagen", en: "/en/cart" }, m.cart.title, m.cart.metaDescription), robots: { index: false } };
+  return pageMetadata(lang, { nl: "/winkelwagen", en: "/en/cart" }, m.cart.title, m.cart.metaDescription, undefined, { noindex: true });
 }
 
 /**

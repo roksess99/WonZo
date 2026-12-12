@@ -83,6 +83,14 @@ een uur in de dev-database, daarna gestopt), focus met Tab.
   levertijd (als bereik) en — waar het geldt — de energieklasse. Niet meer. Een kaart met vier knoppen krijgt er geen klikken bij.
 - **Lege staat is een uitnodiging.** "Niets gevonden voor X" plus een weg
   terug, niet een lege pagina.
+- **Koppen:** één h1, daarna een zichtbare h2 ("Alle producten in …",
+  "Zoekresultaten") vóór het raster, en de kaarten zijn h3 (WZ-2, S-02). Zo
+  blijven de echte sectiekoppen onderaan terug te vinden in een koppenlijst.
+- **Pagina's van 48** met `?pagina=N` (D-40): een `<nav aria-label>` met links,
+  "Pagina 2 van 6", `aria-current="page"`, doelen van minstens 44 px. Een
+  filter of sortering begint weer bij pagina 1. Bij 48 artikelen of minder
+  geen paginering. Een pagina voorbij de laatste: lege staat met een link naar
+  de laatste pagina.
 - Lopende tekst onderaan: een pagina met alleen een raster heeft voor een
   zoekmachine geen onderwerp.
 

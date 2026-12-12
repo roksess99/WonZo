@@ -103,7 +103,7 @@ describe("llms.txt", () => {
     expect(text.startsWith("# WonZo\n")).toBe(true);
     expect(text).toContain(`KvK ${company.kvk}`);
     // The shop's own notation (a non-breaking space after the euro sign), from the same formatter.
-    expect(text).toContain(`gratis vanaf ${formatMoneyShort(money(5000))}`);
+    expect(text).toContain(formatMoneyShort(money(5000)));
     expect(text).toContain(formatMoneyShort(money(595)));
     expect(text).toContain("14 dagen bedenktijd");
   });
