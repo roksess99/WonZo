@@ -9,6 +9,7 @@ import { getMessages } from "@/lib/i18n/messages";
 import { money } from "@/lib/money";
 import { llmsText } from "@/lib/llms";
 import { sitemapEntries } from "@/lib/sitemap";
+import { articleJsonLd, organizationJsonLd } from "@/lib/structured-data";
 
 function product(id: string, subcategoryKey = "opslag", specs: Product["specs"] = []): Product {
   return {
@@ -100,6 +101,40 @@ describe("guide markup", () => {
     const data = itemListJsonLd("Kast", [{ name: "A", href: "/product/a-1" }], new URL("https://wonzo.nl"));
     expect(data.itemListElement).toEqual([{ "@type": "ListItem", position: 1, name: "A", url: "https://wonzo.nl/product/a-1" }]);
     expect(JSON.stringify(data)).not.toMatch(/rating/i);
+  });
+
+  it("describes the guide as an Article by the shop, with the dates the page shows and no rating (WZ-5 S-2)", () => {
+    const base = new URL("https://wonzo.nl");
+    const g = guides[0]!;
+    const data = articleJsonLd({ headline: "Opbergen", description: "Kies.", url: "https://wonzo.nl/gids/x", inLanguage: "nl-NL", published: g.published ?? g.updated, modified: g.updated }, base);
+    expect(data).toMatchObject({
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: "Opbergen",
+      datePublished: "2026-12-08",
+      dateModified: "2026-12-08",
+      inLanguage: "nl-NL",
+      mainEntityOfPage: "https://wonzo.nl/gids/x",
+      author: { "@id": "https://wonzo.nl/#organization" },
+      publisher: { "@id": "https://wonzo.nl/#organization" },
+    });
+    expect(JSON.stringify(data)).not.toMatch(/rating|review/i);
+  });
+
+  it("names author and publisher inline as the organisation, from the same source as organizationJsonLd (WZ-5 S-2a)", () => {
+    const base = new URL("https://wonzo.nl");
+    const org = organizationJsonLd(base);
+    const data = articleJsonLd({ headline: "H", description: "D", url: "https://wonzo.nl/gids/x", inLanguage: "nl-NL", published: "2026-12-08", modified: "2026-12-08" }, base);
+    for (const who of [data.author, data.publisher]) {
+      expect(who).toEqual({ "@type": "Organization", "@id": org["@id"], name: org.name, url: org.url });
+    }
+  });
+
+  it("the guide's published date is set, and never after the visible update date", () => {
+    for (const g of guides) {
+      expect(g.published, g.key).toBe("2026-12-08");
+      expect(g.published! <= g.updated).toBe(true);
+    }
   });
 
   it("shows the supplier's dimensions, or nothing", () => {

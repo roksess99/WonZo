@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/zoeken">) 
   if (!isLocale(lang)) return {};
   const m = getMessages(lang);
   // Search results are not for indexing: no canonical and no language variants either (WZ-2 S-11).
-  return pageMetadata(lang, { nl: "/zoeken", en: "/en/search" }, m.search.title, m.meta.description, undefined, { noindex: true });
+  return pageMetadata(lang, { nl: "/zoeken", en: "/en/search" }, m.search.title, m.search.metaDescription, undefined, { noindex: true });
 }
 
 async function Results({ locale, m, query, problems }: { locale: Locale; m: Messages; query: ListingQuery & { q: string }; problems: ListingQueryProblem[] }) {

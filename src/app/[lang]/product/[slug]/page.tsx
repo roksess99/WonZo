@@ -5,11 +5,13 @@ import { AddToCart } from "@/components/cart/AddToCart";
 import { Disclosure } from "@/components/catalog/Disclosure";
 import { ProductGallery } from "@/components/catalog/ProductGallery";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
+import { ProductGrid } from "@/components/catalog/ProductGrid";
 import { CheckIcon, InfoIcon, ReturnIcon, ShieldIcon, TruckIcon } from "@/components/icons";
 import { Breadcrumb, Container, StateMessage } from "@/components/ui";
 import { categoryByKey } from "@/lib/catalog/assortment";
 import { structureDescription } from "@/lib/catalog/description";
-import { getProduct, getSoldOutProduct, SupplierUnavailableError } from "@/lib/catalog/provider";
+import { getCatalog, getProduct, getSoldOutProduct, SupplierUnavailableError } from "@/lib/catalog/provider";
+import { relatedProducts } from "@/lib/catalog/related";
 import { getProductIntro } from "@/lib/catalog/texts";
 import { guideForSubcategory, guidePath } from "@/lib/guides";
 import type { Product, SoldOutProduct } from "@/lib/catalog/types";
@@ -18,7 +20,7 @@ import { getMessages, t, type Messages } from "@/lib/i18n/messages";
 import { localizePath } from "@/lib/i18n/paths";
 import { formatMoney, formatMoneyShort } from "@/lib/money";
 import { productShipping } from "@/lib/pricing/shipping";
-import { metaDescription, pageMetadata, shareImageUrl, siteUrl } from "@/lib/seo";
+import { metaDescription, metaTitle, pageMetadata, shareImageUrl, siteUrl } from "@/lib/seo";
 import { breadcrumbJsonLd, jsonLd, productJsonLd } from "@/lib/structured-data";
 
 const idFromSlug = (slug: string) => /-(\d+)$/.exec(slug)?.[1] ?? (/^\d+$/.test(slug) ? slug : null);
@@ -65,7 +67,8 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/product/[s
   return pageMetadata(
     lang,
     paths,
-    p.name,
+    // Only the tags are shortened; the h1, the address and the markup keep the whole name (WZ-5 T-3, D-07).
+    metaTitle(p.name, m.meta.siteName),
     metaDescription(lead, intro ?? p.description.join(" ")),
     photo ? { url: shareImageUrl(photo), alt: p.name } : undefined,
   );
@@ -105,6 +108,9 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
   const intro = await getProductIntro(lang, p.source, p.id);
   // A buying guide for this product's subcategory (D-38): advice next to the buy block.
   const guide = guideForSubcategory(p.subcategoryKey);
+  // Neighbours in the same subcategory, from the catalogue this request already has (no query of its own). Not on a
+  // sold-out page: there the way on is the link to the subcategory.
+  const related = p.availability === "out_of_stock" ? [] : relatedProducts(await getCatalog(lang), p);
   // One list for the visible breadcrumb and its markup, so they cannot differ.
   const crumbs = [
     { href: localizePath(lang, "/"), label: m.meta.siteName },
@@ -233,6 +239,25 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
           ) : null}
         </div>
       </div>
+
+      {related.length && sub && categoryPath ? (
+        <section aria-labelledby="related" className="flex flex-col gap-4">
+          <h2 id="related" className="font-display text-h2">
+            {/* The subcategory's name leads to its page, the address of the breadcrumb (WZ-5 I-1b). */}
+            {m.product.related.split("{sub}").flatMap((part, i) =>
+              i === 0
+                ? [part]
+                : [
+                    <Link key="sub" href={`${categoryPath}/${sub.slug[lang]}`} className="underline decoration-2 underline-offset-4">
+                      {m.subcategories[sub.key as keyof Messages["subcategories"]]}
+                    </Link>,
+                    part,
+                  ],
+            )}
+          </h2>
+          <ProductGrid products={related} locale={lang} m={m} eager={false} />
+        </section>
+      ) : null}
 
       {/* Description and specs fold open on request (user 2026-11-16: "like Coolblue and bol"); closed, the page
           stays short. Reviews and the safety block below stay open: GPSR asks for the latter with every offer. */}

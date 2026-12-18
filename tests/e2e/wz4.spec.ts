@@ -478,6 +478,16 @@ test.describe("axe: the changed pages, light and dark (WZ-4)", () => {
           await page.waitForURL(/\/product\//);
           await expect(page).toHaveTitle(/ \| WonZo$/);
           expect(await axeViolations(page), "product").toEqual([]);
+          // WZ-5: a product page with the "Meer in" block, so axe also sees that block.
+          await page.goto("/wonen/opslag-en-organisatie");
+          await page.locator("article a").first().click();
+          await page.waitForURL(/\/product\//);
+          await expect(page.getByRole("heading", { level: 2, name: /^Meer in / })).toBeVisible();
+          // Next streams the metadata of a dynamic page after the shell, so right after a client-side navigation the
+          // title is briefly empty (WZ-5: the layout has no default title any more; before, it was briefly the
+          // homepage title). axe checks the page as it ends up, so first wait for the product's own title.
+          await expect(page).toHaveTitle(/ \| WonZo$/);
+          expect(await axeViolations(page), "product with related").toEqual([]);
           await page.goto(`${MANY}/gids/opbergen-en-organiseren`);
           await expect(page.locator("table").first()).toBeVisible();
           expect(await axeViolations(page), "guide").toEqual([]);

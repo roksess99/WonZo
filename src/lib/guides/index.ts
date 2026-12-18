@@ -15,6 +15,8 @@ export type Guide = {
   slug: Record<Locale, string>;
   categoryKey: string;
   subcategoryKey: string;
+  /** ISO date the guide first appeared (Article datePublished); missing: the update date. */
+  published?: string;
   /** ISO date the text was last checked against the assortment; shown on the page. */
   updated: string;
   /**
@@ -37,6 +39,7 @@ export const guides: Guide[] = [
     slug: { nl: "opbergen-en-organiseren", en: "storage-and-organising" },
     categoryKey: "wonen",
     subcategoryKey: "opslag",
+    published: "2026-12-08",
     updated: "2026-12-08",
     sections: [
       { key: "wardrobe", productIds: ["43496", "354305", "358403", "118320", "39775", "965037", "1141687"] },
