@@ -46,6 +46,7 @@ geen "nvt".
 | Applicatie → leverancier (BigBuy) | naam, afleveradres, **mailadres en telefoonnummer** (verplichte velden bij bestellen — `docs/api/LEVERANCIER.md` § 10), artikelen | levering (dropship) | b | volgens de leverancier | verwerker of zelfstandig — vastleggen bij D-01 | `<<LEVERANCIER_LOCATIE>>` | TLS |
 | Applicatie → mailprovider (Hostinger, D-29) | mailadres, naam, afleveradres en de bestelling (in de bevestiging) | bevestiging, service | b | volgens de provider | verwerker | `<<MAIL_LOCATIE>>` | TLS (465) of STARTTLS (587), verplicht |
 | Applicatie → error tracking | technische context, **geen** persoonsgegevens (`docs/OBSERVABILITY.md`) | stabiliteit | f | `<<ERROR_RETENTIE>>` | verwerker | `<<ERROR_LOCATIE>>` | TLS |
+| Applicatie → gratis-postcodedata.nl (D-41, WZ-6; de browser vraagt aan onze server, niet aan de dienst) | alleen **postcode en huisnummer**; geen naam, geen mailadres, geen IP-adres van de klant (de aanvraag komt van ons server-IP) | invulhulp: straat en plaats aanvullen | f (een makkelijker en foutlozer formulier) | het antwoord (adres, straat, plaats; niets dat naar een klant wijst) 24 uur in het geheugen van de server, hoogstens 500 adressen; niet in de database | onbekend; geen voorwaarden of privacyverklaring gevonden; akkoord gebruiker 2026-12-18 (D-41) | onbekend | TLS |
 | Browser → eigen statistieken (D-10, eigenaar 2026-10-15) | alleen het pad van de pagina; geen cookie, geen IP-adres, geen bezoeker-id; de sleutel van een statuslink wordt eraf geknipt (`src/lib/stats.ts`) | weten welke pagina's bekeken worden | f | geen persoonsgegeven: geen termijn nodig | eigen (hosting = verwerker) | Nederland (opgave eigenaar, 2026-10-15) | TLS |
 
 **Verwerkersovereenkomst** met elke verwerker (`WETTELIJK`: AVG art. 28).
@@ -138,6 +139,7 @@ Vuistregels voor de grondslag (`WETTELIJK`, AVG art. 6 lid 1):
 | BigBuy (Spanje) | naam, afleveradres, mailadres, telefoon, de artikelen | het pakket versturen (dropship) |
 | Mollie (Nederland) | bedrag, ordernummer, taal; de betaalgegevens geeft de klant zelf | de betaling |
 | Hostinger (servers in Nederland) | alles wat in de database en de mail staat | hosting, database, mail (verwerker) |
+| gratis-postcodedata.nl (D-41) | postcode en huisnummer (samen een adres, dus een persoonsgegeven), alleen vanaf onze server; niets over de klant. Rol en locatie: onbekend; geen voorwaarden of privacyverklaring gevonden; akkoord gebruiker 2026-12-18 (D-41) | straat en plaats aanvullen bij het afrekenen; de klant kan altijd zelf invullen |
 | IndexNow (api.indexnow.org, gedeeld door Bing, Yandex en anderen; D-39) | **geen persoonsgegevens**: de host, de IndexNow-sleutel en adressen van productpagina's die veranderden | zoekmachines laten weten wat er nieuw is; alleen met `INDEXNOW_KEY`, alleen vanaf de server |
 
 - **De betaaldienst wordt vergeten** als de verklaring dateert van vóór de

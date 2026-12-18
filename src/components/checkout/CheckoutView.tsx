@@ -13,9 +13,17 @@ import { StateMessage } from "../ui";
 import { codeMessage, type CodeLabels } from "../cart/CodeField";
 import { codeActions, useCart, useCode } from "../cart/store";
 import { useQuote } from "../cart/useQuote";
+import { noteKey } from "@/lib/address/state";
 import { CustomerFields, EMPTY_CUSTOMER, errorText, FIELD_ORDER, validate, type CustomerFieldLabels, type CustomerValues } from "./CustomerFields";
+import { useAddressLookup } from "./useAddressLookup";
 
 export type CheckoutLabels = CustomerFieldLabels & CodeLabels & {
+  /** The address lookup's messages (D-41): neutral, each ends with the way on: fill in by hand. */
+  addressLoading: string;
+  addressFound: string;
+  addressNotFound: string;
+  addressAmbiguous: string;
+  addressUnavailable: string;
   codeProblem: string;
   detailsTitle: string;
   errorSummaryOne: string;
@@ -85,6 +93,12 @@ export function CheckoutView({ locale, labels }: { locale: Locale; labels: Check
   const [attempt, setAttempt] = useState(newAttempt);
   const summaryRef = useRef<HTMLDivElement>(null);
   const cartHref = localizePath(locale, "/winkelwagen");
+  // Before the early returns below: a hook may not be skipped.
+  const address = useAddressLookup(values, (patch) => {
+    setValues((v) => ({ ...v, ...patch }));
+    // What we filled in is no longer what the server refused.
+    setServerErrors((s) => ({ ...s, ...(patch.street !== undefined ? { street: undefined } : {}), ...(patch.city !== undefined ? { city: undefined } : {}) }));
+  });
 
   if (lines === null) return <Skeleton label={labels.loading} />;
   if (lines.length === 0) {
@@ -105,6 +119,9 @@ export function CheckoutView({ locale, labels }: { locale: Locale; labels: Check
   // One field wrong on the client: focus goes straight to it. A server error has no such field to run to, so it gets the summary.
   const showSummary = showAll && (errorList.length > 1 || (errorList.length === 1 && Object.values(serverErrors).some(Boolean)));
   const codeNote = code && !busy ? codeMessage(quote, labels) : null;
+  const addressTexts = { loading: labels.addressLoading, found: labels.addressFound, notFound: labels.addressNotFound, ambiguous: labels.addressAmbiguous, unavailable: labels.addressUnavailable };
+  const addressKey = noteKey(address.status);
+  const addressNote = addressKey ? addressTexts[addressKey] : "";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -227,7 +244,11 @@ export function CheckoutView({ locale, labels }: { locale: Locale; labels: Check
             setValues((v) => ({ ...v, [field]: value }));
             if (serverErrors[field]) setServerErrors((s) => ({ ...s, [field]: undefined }));
           }}
-          onBlur={(field) => setTouched((t) => ({ ...t, [field]: true }))}
+          onBlur={(field) => {
+            setTouched((t) => ({ ...t, [field]: true }));
+            if (field === "houseNumber") address.lookupNow();
+          }}
+          addressNote={addressNote}
         />
       </section>
 

@@ -11,7 +11,7 @@ import { assortment } from "@/lib/catalog/assortment";
 import type { Product } from "@/lib/catalog/types";
 import { guidePath, guides } from "@/lib/guides";
 import { locales, type Locale } from "@/lib/i18n/config";
-import { LEGAL_UPDATED } from "@/lib/i18n/legal";
+import { LEGAL_UPDATED, PRIVACY_UPDATED } from "@/lib/i18n/legal";
 import { localizePath } from "@/lib/i18n/paths";
 
 /**
@@ -21,7 +21,7 @@ import { localizePath } from "@/lib/i18n/paths";
  */
 const PAGE_UPDATED: Partial<Record<(typeof SITEMAP_PAGES)[number], Date>> = {
   "/algemene-voorwaarden": LEGAL_UPDATED,
-  "/privacy": LEGAL_UPDATED,
+  "/privacy": PRIVACY_UPDATED,
   "/herroepingsformulier": LEGAL_UPDATED,
 };
 

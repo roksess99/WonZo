@@ -22,3 +22,5 @@ export function getLegal(locale: Locale): LegalTexts {
  * the build date: a rebuild changes nothing for the customer.
  */
 export const LEGAL_UPDATED = new Date("2026-10-15T12:00:00Z");
+/** The privacy statement changed later (the address lookup, WZ-6): the terms and the withdrawal form keep LEGAL_UPDATED. */
+export const PRIVACY_UPDATED = new Date("2026-12-18T12:00:00Z");
