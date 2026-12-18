@@ -4,13 +4,24 @@ import type { Messages } from "@/lib/i18n/messages";
 import { ProductCard } from "./ProductCard";
 
 /** 2 columns on mobile, 3 on tablet, 4 on desktop (.claude/rules/frontend.md). */
-export function ProductGrid({ products, locale, m }: { products: Product[]; locale: Locale; m: Messages }) {
+export function ProductGrid({
+  products,
+  locale,
+  m,
+  headingLevel = "h3",
+}: {
+  products: Product[];
+  locale: Locale;
+  m: Messages;
+  /** Level of the card titles; h2 when the grid sits directly under the page's h1. */
+  headingLevel?: "h2" | "h3";
+}) {
   return (
     <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
       {products.map((p, i) => (
         <li key={p.id}>
           {/* Only the first row loads eagerly. */}
-          <ProductCard product={p} locale={locale} m={m} priority={i < 4} />
+          <ProductCard product={p} locale={locale} m={m} priority={i < 4} headingLevel={headingLevel} />
         </li>
       ))}
     </ul>

@@ -3,7 +3,8 @@ import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Footer } from "@/components/layout/Footer";
-import { Header } from "@/components/layout/Header";
+import { Header, SlimHeader } from "@/components/layout/Header";
+import { HeaderGate } from "@/components/layout/HeaderGate";
 import { PageViewCounter } from "@/components/layout/PageViewCounter";
 import { isLocale, locales } from "@/lib/i18n/config";
 import { getMessages } from "@/lib/i18n/messages";
@@ -73,7 +74,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
             {banner}
           </p>
         ) : null}
-        <Header locale={lang} m={m} />
+        <HeaderGate full={<Header locale={lang} m={m} />} slim={<SlimHeader locale={lang} m={m} />} />
         <main id="inhoud" tabIndex={-1} className="flex-1 focus:outline-none">
           {children}
         </main>

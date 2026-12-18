@@ -8,7 +8,7 @@ import { formatMoney } from "@/lib/money";
 import type { CustomerField, FieldError } from "@/lib/orders/customer";
 import type { CodeRefusal } from "@/lib/pricing/codes";
 import { interpolate } from "@/lib/text";
-import { TruckIcon } from "../icons";
+import { InfoIcon, TruckIcon } from "../icons";
 import { StateMessage } from "../ui";
 import { codeMessage, type CodeLabels } from "../cart/CodeField";
 import { codeActions, useCart, useCode } from "../cart/store";
@@ -29,6 +29,12 @@ export type CheckoutLabels = CustomerFieldLabels & CodeLabels & {
   submit: string;
   submitting: string;
   toPayment: string;
+  allRequired: string;
+  updating: string;
+  /** "Your order · {total}": the collapsed overview on a phone. */
+  orderSummaryToggle: string;
+  /** How long price and items are held once the customer presses the button (D-22), minutes filled in. */
+  holdNote: string;
   changedTitle: string;
   changedText: string;
   changedAction: string;
@@ -80,13 +86,13 @@ export function CheckoutView({ locale, labels }: { locale: Locale; labels: Check
   const summaryRef = useRef<HTMLDivElement>(null);
   const cartHref = localizePath(locale, "/winkelwagen");
 
-  if (lines === null) return <p role="status">{labels.loading}</p>;
+  if (lines === null) return <Skeleton label={labels.loading} />;
   if (lines.length === 0) {
     return <StateMessage title={labels.emptyTitle} text={labels.emptyText} action={{ href: localizePath(locale, "/"), label: labels.emptyAction }} />;
   }
   if (!quote) {
     if (current?.kind === "unavailable" || current?.kind === "error") return <StateMessage tone="warning" title={labels.unavailable} action={{ href: cartHref, label: labels.backToCart }} />;
-    return <p role="status">{labels.loading}</p>;
+    return <Skeleton label={labels.loading} />;
   }
   if (!quote.readyForCheckout) {
     return <StateMessage tone="warning" title={labels.changedTitle} text={labels.resolveFirst} action={{ href: cartHref, label: labels.changedAction }} />;
@@ -96,11 +102,14 @@ export function CheckoutView({ locale, labels }: { locale: Locale; labels: Check
   const shownErrors: Partial<Record<CustomerField, FieldError>> = { ...serverErrors };
   for (const f of FIELD_ORDER) if ((showAll || touched[f]) && clientErrors[f]) shownErrors[f] = clientErrors[f];
   const errorList = FIELD_ORDER.filter((f) => shownErrors[f]);
+  // One field wrong on the client: focus goes straight to it. A server error has no such field to run to, so it gets the summary.
+  const showSummary = showAll && (errorList.length > 1 || (errorList.length === 1 && Object.values(serverErrors).some(Boolean)));
   const codeNote = code && !busy ? codeMessage(quote, labels) : null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (sending !== "no" || !quote) return;
+    // aria-disabled does not stop Enter or a click: no second request while busy or while the total is updating.
+    if (sending !== "no" || busy || !quote) return;
     setProblem(null);
     const errors = validate(values);
     const wrong = FIELD_ORDER.filter((f) => errors[f]);
@@ -164,26 +173,49 @@ export function CheckoutView({ locale, labels }: { locale: Locale; labels: Check
 
   return (
     <form onSubmit={submit} noValidate className="grid items-start gap-8 lg:grid-cols-[1fr_24rem]">
+      {/* Phone: the total is in view before the fields, the lines one tap away (the full overview follows the fields). */}
+      <details className="rounded-md bg-surface ring-1 ring-line lg:hidden">
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 font-medium tabular-nums">
+          {interpolate(labels.orderSummaryToggle, { total: formatMoney(quote.total) })}
+        </summary>
+        <ul className="flex flex-col gap-2 border-t border-line p-4 text-body-sm">
+          {quote.lines.map((l) =>
+            l.status === "unavailable" ? null : (
+              <li key={`${l.source}:${l.productId}`} className="flex justify-between gap-4 tabular-nums">
+                <span>{interpolate(labels.quantityOf, { quantity: l.quantity, name: l.product.name })}</span>
+                <span>{formatMoney(l.lineTotal)}</span>
+              </li>
+            ),
+          )}
+        </ul>
+      </details>
       <section aria-labelledby="checkout-details" className="flex flex-col gap-4 rounded-md bg-surface p-6 ring-1 ring-line">
         <h2 id="checkout-details" className="font-display text-h2">
           {labels.detailsTitle}
         </h2>
-        {errorList.length > 1 ? (
+        <p className="text-body-sm text-muted">{labels.allRequired}</p>
+        {showSummary ? (
           <div ref={summaryRef} tabIndex={-1} role="alert" className="flex flex-col gap-2 rounded-md bg-danger-soft p-4 text-danger">
-            <p className="font-medium">{interpolate(labels.errorSummary, { count: errorList.length })}</p>
+            <p className="font-medium">{errorList.length === 1 ? labels.errorSummaryOne : interpolate(labels.errorSummary, { count: errorList.length })}</p>
             <ul className="list-disc ps-5">
               {errorList.map((f) => (
                 <li key={f}>
-                  <a href={`#checkout-${f}`} className="underline underline-offset-4">
+                  {/* The anchor alone scrolls; focus has to move to the field too (WCAG 2.4.3). */}
+                  <a
+                    href={`#checkout-${f}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      const field = document.getElementById(`checkout-${f}`);
+                      field?.scrollIntoView({ block: "center" });
+                      field?.focus();
+                    }}
+                    className="underline underline-offset-4"
+                  >
                     {labels[f as keyof CustomerValues]}: {errorText(f, shownErrors[f]!, labels)}
                   </a>
                 </li>
               ))}
             </ul>
-          </div>
-        ) : errorList.length === 1 && showAll ? (
-          <div ref={summaryRef} tabIndex={-1} className="sr-only">
-            {labels.errorSummaryOne}
           </div>
         ) : null}
         <CustomerFields
@@ -294,20 +326,42 @@ export function CheckoutView({ locale, labels }: { locale: Locale; labels: Check
             ) : null}
           </div>
         ) : null}
+        {/* Before the button, not after: the 30 minutes start when it is pressed (D-22). No countdown (D-35). */}
+        <p id="checkout-hold-note" className="flex items-start gap-2 text-body-sm">
+          <InfoIcon className="mt-0.5 size-4 shrink-0" />
+          <span>{labels.holdNote}</span>
+        </p>
         <button
           type="submit"
           aria-disabled={sending !== "no" || busy ? true : undefined}
+          aria-describedby="checkout-hold-note"
           className={`min-h-12 w-full rounded-md px-6 text-body font-bold ${sending !== "no" || busy ? "cursor-wait bg-line text-foreground" : "bg-accent text-accent-contrast"}`}
         >
           {sending === "order" ? labels.submitting : sending === "payment" ? labels.toPayment : labels.submit}
         </button>
         <span className="sr-only" role="status">
-          {sending === "order" ? labels.submitting : sending === "payment" ? labels.toPayment : ""}
+          {sending === "order" ? labels.submitting : sending === "payment" ? labels.toPayment : busy ? labels.updating : ""}
         </span>
+        {busy && sending === "no" ? (
+          <p className="text-body-sm text-muted" aria-hidden="true">
+            {labels.updating}
+          </p>
+        ) : null}
         <Link href={cartHref} className="inline-flex min-h-11 items-center font-medium underline decoration-2 underline-offset-4">
           {labels.backToCart}
         </Link>
       </section>
     </form>
+  );
+}
+
+/** Same shape as the form and overview, so nothing jumps when they load (the cart's Loading, bigger). */
+function Skeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-live="polite" className="grid items-start gap-8 lg:grid-cols-[1fr_24rem]">
+      <span className="sr-only">{label}</span>
+      <div aria-hidden="true" className="h-96 animate-pulse rounded-md bg-surface ring-1 ring-line motion-reduce:animate-none" />
+      <div aria-hidden="true" className="h-72 animate-pulse rounded-md bg-surface ring-1 ring-line motion-reduce:animate-none" />
+    </div>
   );
 }

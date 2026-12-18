@@ -253,7 +253,7 @@ Bestanden in `public/brand/`:
 | Woordmerk | geen — getekend (paden) | | Alleen in het logo, nooit in de UI |
 | Koppen | Bricolage Grotesque | 700 (display, h1), 600 (h2) | `letter-spacing: -0.02em` (display), `-0.01em` (h1) |
 | Body | DM Sans | 400 | 16px op 24px regelhoogte |
-| Labels | DM Sans | 600 | 13px op 16px, `letter-spacing: 0.02em`, hoofdletters ("OP VOORRAAD") |
+| Labels | DM Sans | 600 | 14px op 16px (13px tot WZ-1; `docs/SCHERMEN.md` vraagt minimaal 14px), `letter-spacing: 0.02em`, hoofdletters ("OP VOORRAAD") |
 
 Terugval: `"Bricolage Grotesque", "DM Sans", system-ui, sans-serif` voor
 koppen; `"DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif` voor de
@@ -268,7 +268,7 @@ rest.
 | `h2` | 24 / 30 | 600 | sectiekoppen, paginatitels in het beheer |
 | `body` | 16 / 24 | 400 | standaardtekst, productomschrijving |
 | `body-sm` | 14 / 20 | 400 | meta-info, tabelcellen in het beheer |
-| `label` | 13 / 16 | 600 | badges, formulierlabels, filterchips |
+| `label` | 14 / 16 | 600 | badges, formulierlabels, filterchips |
 | `price` | 20 / 24 | 700 | prijzen op kaarten en productpagina's, met `tabular-nums` |
 
 Lopende tekst rond de 65 tekens breed. Langer leest slecht, en op een

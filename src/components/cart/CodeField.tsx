@@ -1,10 +1,11 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { CartQuote } from "@/lib/cart/quote";
 import { formatMoney } from "@/lib/money";
 import type { CodeRefusal } from "@/lib/pricing/codes";
 import { interpolate } from "@/lib/text";
+import { AlertIcon } from "../icons";
 import { codeActions } from "./store";
 
 export type CodeLabels = {
@@ -43,6 +44,16 @@ export function CodeField({ code, quote, busy, labels }: { code: string; quote: 
   const [text, setText] = useState("");
   const message = code && !busy ? codeMessage(quote, labels) : null;
   const button = "min-h-11 rounded-md px-4 font-medium";
+  const inputRef = useRef<HTMLInputElement>(null);
+  const removeRef = useRef<HTMLButtonElement>(null);
+  // Applying or removing swaps the form for the code view (or back), so the element that had focus
+  // disappears and focus would fall to <body> (WCAG 2.4.3). Say where it goes; the effect runs after the swap.
+  const refocus = useRef<"remove" | "input" | null>(null);
+  useEffect(() => {
+    if (refocus.current === "remove") removeRef.current?.focus();
+    else if (refocus.current === "input") inputRef.current?.focus();
+    refocus.current = null;
+  }, [code]);
 
   if (code) {
     return (
@@ -51,12 +62,25 @@ export function CodeField({ code, quote, busy, labels }: { code: string; quote: 
           <p className="font-medium tabular-nums">
             {labels.codeLabel}: {code}
           </p>
-          <button type="button" onClick={() => codeActions.clear()} className={`${button} underline underline-offset-4`}>
+          <button
+            ref={removeRef}
+            type="button"
+            onClick={() => {
+              refocus.current = "input";
+              codeActions.clear();
+            }}
+            className={`${button} underline underline-offset-4`}
+          >
             {labels.codeRemove}
           </button>
         </div>
-        <p role="status" className={`text-body-sm ${message?.tone === "error" ? "font-medium text-danger" : "text-muted"}`}>
-          {busy ? labels.codeChecking : (message?.text ?? "")}
+        {/* A refusal is read out at once (alert) and carries an icon, so it is not told by colour alone. */}
+        <p
+          role={message?.tone === "error" ? "alert" : "status"}
+          className={`flex items-start gap-2 text-body-sm ${message?.tone === "error" ? "font-medium text-danger" : "text-muted"}`}
+        >
+          {message?.tone === "error" ? <AlertIcon className="mt-0.5 size-4 shrink-0" /> : null}
+          <span>{busy ? labels.codeChecking : (message?.text ?? "")}</span>
         </p>
       </div>
     );
@@ -67,7 +91,10 @@ export function CodeField({ code, quote, busy, labels }: { code: string; quote: 
       className="flex flex-col gap-1 border-t border-line pt-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (text.trim()) codeActions.set(text);
+        if (text.trim()) {
+          refocus.current = "remove";
+          codeActions.set(text);
+        }
         setText("");
       }}
     >
@@ -76,6 +103,7 @@ export function CodeField({ code, quote, busy, labels }: { code: string; quote: 
       </label>
       <div className="flex gap-2">
         <input
+          ref={inputRef}
           id={`${id}-code`}
           value={text}
           onChange={(e) => setText(e.target.value)}

@@ -63,16 +63,28 @@ export function OrderActions({ token, locale, canPay, retry, canChange, customer
   const [values, setValues] = useState(customer);
   const [touched, setTouched] = useState<Partial<Record<CustomerField, boolean>>>({});
   const [serverErrors, setServerErrors] = useState<Partial<Record<CustomerField, FieldError>>>({});
-  const confirmRef = useRef<HTMLButtonElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const changeRef = useRef<HTMLButtonElement>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  // Where focus goes when the confirmation panel closes (it unmounts; focus would fall to <body>, WCAG 2.4.3).
+  const afterConfirm = useRef<"cancel" | "status" | null>(null);
 
   useEffect(() => {
-    if (confirming) confirmRef.current?.focus();
+    // The safe choice first: Enter right after opening must not cancel (P3-6).
+    if (confirming) keepRef.current?.focus();
+    else if (afterConfirm.current) {
+      (afterConfirm.current === "cancel" ? cancelRef : statusRef).current?.focus();
+      afterConfirm.current = null;
+    }
   }, [confirming]);
 
   const fail = (status: number, kind?: string) =>
     setMessage({ tone: "warn", text: kind === "window-closed" ? labels.windowClosed : status === 503 || status === 429 ? labels.notNow : labels.error });
 
+  // aria-disabled does not stop a click: a second press must not send a second request.
   async function pay() {
+    if (busy) return;
     setBusy(true);
     const r = await act({ token, locale, action: "pay" });
     if (r.kind === "pay" && r.url) return window.location.assign(r.url);
@@ -82,9 +94,11 @@ export function OrderActions({ token, locale, canPay, retry, canChange, customer
   }
 
   async function cancel() {
+    if (busy) return;
     setBusy(true);
     const r = await act({ token, locale, action: "cancel" });
     setBusy(false);
+    afterConfirm.current = r.kind === "done" ? "status" : "cancel";
     setConfirming(false);
     if (r.kind === "done") router.refresh();
     else fail(r.status, r.kind);
@@ -92,6 +106,7 @@ export function OrderActions({ token, locale, canPay, retry, canChange, customer
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     const errors = validate(values);
     if (Object.keys(errors).length) {
       setTouched(Object.fromEntries(Object.keys(errors).map((k) => [k, true])));
@@ -103,6 +118,8 @@ export function OrderActions({ token, locale, canPay, retry, canChange, customer
     if (r.kind === "done") {
       setEditing(false);
       setMessage({ tone: "ok", text: labels.saved });
+      // The form is gone: land on the confirmation, not on <body>.
+      requestAnimationFrame(() => statusRef.current?.focus());
       router.refresh();
     } else if (r.fields) setServerErrors(r.fields);
     else fail(r.status, r.kind);
@@ -123,10 +140,10 @@ export function OrderActions({ token, locale, canPay, retry, canChange, customer
         ) : null}
         {canChange && !confirming ? (
           <>
-            <button type="button" onClick={() => setEditing((v) => !v)} aria-expanded={editing} className={`${button} bg-surface ring-1 ring-border`}>
+            <button ref={changeRef} type="button" onClick={() => setEditing((v) => !v)} aria-expanded={editing} className={`${button} bg-surface ring-1 ring-border`}>
               {labels.change}
             </button>
-            <button type="button" onClick={() => setConfirming(true)} className={`${button} bg-surface text-danger ring-1 ring-border`}>
+            <button ref={cancelRef} type="button" onClick={() => setConfirming(true)} className={`${button} bg-surface text-danger ring-1 ring-border`}>
               {labels.cancel}
             </button>
           </>
@@ -140,10 +157,17 @@ export function OrderActions({ token, locale, canPay, retry, canChange, customer
           </p>
           <p>{interpolate(labels.cancelConfirmText, { amount: refundAmount })}</p>
           <div className="flex flex-wrap gap-3">
-            <button ref={confirmRef} type="button" onClick={cancel} aria-disabled={busy || undefined} className={`${button} bg-danger text-accent-contrast`}>
+            <button type="button" onClick={cancel} aria-disabled={busy || undefined} className={`${button} bg-danger text-accent-contrast`}>
               {busy ? labels.busy : labels.cancelYes}
             </button>
-            <button type="button" onClick={() => setConfirming(false)} className={`${button} bg-surface ring-1 ring-border`}>
+            <button
+              ref={keepRef}
+              type="button"
+              onClick={() => {
+                afterConfirm.current = "cancel";
+                setConfirming(false);
+              }}
+              className={`${button} bg-surface ring-1 ring-border`}>
               {labels.cancelNo}
             </button>
           </div>
@@ -164,14 +188,21 @@ export function OrderActions({ token, locale, canPay, retry, canChange, customer
             <button type="submit" aria-disabled={busy || undefined} className={`${button} bg-petrol text-on-petrol`}>
               {busy ? labels.busy : labels.save}
             </button>
-            <button type="button" onClick={() => setEditing(false)} className={`${button} bg-surface ring-1 ring-border`}>
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(false);
+                requestAnimationFrame(() => changeRef.current?.focus());
+              }}
+              className={`${button} bg-surface ring-1 ring-border`}
+            >
               {labels.close}
             </button>
           </div>
         </form>
       ) : null}
 
-      <p role="status" className={message?.tone === "warn" ? "text-warning" : "text-success"}>
+      <p ref={statusRef} tabIndex={-1} role="status" className={`focus:outline-none ${message?.tone === "warn" ? "text-warning" : "text-success"}`}>
         {message?.text ?? ""}
       </p>
     </div>

@@ -7,14 +7,22 @@ import { formatMoney } from "@/lib/money";
 import { CheckIcon, TruckIcon } from "../icons";
 import { ProductImage } from "./ProductImage";
 
-type Props = { product: Product; locale: Locale; m: Messages; priority?: boolean };
+type Props = {
+  product: Product;
+  locale: Locale;
+  m: Messages;
+  priority?: boolean;
+  /** Heading level of the card title: h2 under an h1 (category, search), h3 under an h2 section (WCAG 1.3.1). */
+  headingLevel?: "h2" | "h3";
+};
 
 /**
  * Every card carries the same: image, name, brand, stock, delivery time and
  * price (docs/SCHERMEN.md). No extra buttons — the whole card is one link.
  */
-export function ProductCard({ product, locale, m, priority }: Props) {
+export function ProductCard({ product, locale, m, priority, headingLevel = "h3" }: Props) {
   const href = localizePath(locale, `/product/${product.slug}`);
+  const Heading = headingLevel;
   return (
     <article className="group relative flex h-full flex-col gap-3 rounded-md bg-surface p-4 ring-1 ring-line transition-shadow hover:shadow-md">
       <ProductImage
@@ -26,11 +34,17 @@ export function ProductCard({ product, locale, m, priority }: Props) {
       />
       <div className="flex flex-1 flex-col gap-1">
         {product.brand ? <p className="text-label uppercase text-muted">{product.brand}</p> : null}
-        <h3 className="line-clamp-3 text-body font-medium">
-          <Link href={href} className="after:absolute after:inset-0 after:rounded-md focus-visible:outline-none">
+        <Heading className="line-clamp-3 text-body font-medium">
+          {/* The whole card is the link (after: overlay), so the ring sits on that overlay. The link's own ring is off
+              with "!": the global :focus-visible rule (globals.css) is outside Tailwind's layers and would win,
+              ringing only the name. Same pattern as Hero. */}
+          <Link
+            href={href}
+            className="after:absolute after:inset-0 after:rounded-md focus-visible:outline-none! focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--focus)] focus-visible:after:outline"
+          >
             {product.name}
           </Link>
-        </h3>
+        </Heading>
         <p className="mt-auto flex items-center gap-1.5 pt-2 text-body-sm text-in-stock">
           <CheckIcon className="size-4" />
           {m.product.inStock}

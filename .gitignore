@@ -19,6 +19,8 @@ dist/
 build/
 out/
 .next/
+.next-e2e/
+test-results/
 coverage/
 *.tsbuildinfo
 

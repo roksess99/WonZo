@@ -30,26 +30,25 @@ export function AddToCart({ productId, stock, cartHref, labels }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-3">
-        <QuantityStepper
-          id={`qty-${productId}`}
-          value={quantity}
-          max={Math.min(stock, MAX_QUANTITY)}
-          onChange={(n) => {
-            setQuantity(n);
-            setStatus({ kind: "idle" });
-          }}
-          labels={labels}
-          showLabel
-        />
-        <button
-          type="button"
-          onClick={add}
-          className="min-h-12 flex-1 rounded-md bg-accent px-6 text-body font-bold text-accent-contrast hover:brightness-95"
-        >
-          {labels.button}
-        </button>
-      </div>
+      {/* The action over the full width, the quantity under it (docs/SCHERMEN.md § Product). */}
+      <button
+        type="button"
+        onClick={add}
+        className="min-h-12 w-full rounded-md bg-accent px-6 text-body font-bold text-accent-contrast hover:brightness-95"
+      >
+        {labels.button}
+      </button>
+      <QuantityStepper
+        id={`qty-${productId}`}
+        value={quantity}
+        max={Math.min(stock, MAX_QUANTITY)}
+        onChange={(n) => {
+          setQuantity(n);
+          setStatus({ kind: "idle" });
+        }}
+        labels={labels}
+        showLabel
+      />
       <div role="status" className="text-body-sm">
         {status.kind === "added" ? (
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-success-soft p-3 text-success">

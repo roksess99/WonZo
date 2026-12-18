@@ -149,7 +149,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
                 <span className="text-h1 font-bold tabular-nums">{formatMoney(p.price)}</span>
                 <span className="text-body-sm text-muted">{m.product.inclVat}</span>
               </p>
-              <h2 id="sold-out" className="font-display text-h3 font-bold">
+              <h2 id="sold-out" className="font-display text-h2 font-bold">
                 {m.product.soldOut}
               </h2>
               <p className="max-w-prose">{m.product.soldOutText}</p>
@@ -209,6 +209,9 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
                   decrease: m.cart.decrease,
                   increase: m.cart.increase,
                   range: m.cart.range,
+                  // No bin on this page, so the shorter text.
+                  minReached: m.cart.minReachedProduct,
+                  maxReached: m.cart.maxReached,
                 }}
               />
               <p className="flex items-center gap-2 text-body-sm">
