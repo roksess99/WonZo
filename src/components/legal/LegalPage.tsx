@@ -38,9 +38,9 @@ export function LegalParagraph({ text, locale }: { text: string; locale: Locale 
 }
 
 /** Terms or privacy statement: title, date, the decisive language, numbered sections, and a way to print. */
-export function LegalPage({ locale, title, intro, sections }: { locale: Locale; title: string; intro: string; sections: LegalSection[] }) {
+export function LegalPage({ locale, title, intro, sections, updated = LEGAL_UPDATED }: { locale: Locale; title: string; intro: string; sections: LegalSection[]; updated?: Date }) {
   const l = getLegal(locale);
-  const date = new Intl.DateTimeFormat(locale === "nl" ? "nl-NL" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Amsterdam" }).format(LEGAL_UPDATED);
+  const date = new Intl.DateTimeFormat(locale === "nl" ? "nl-NL" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Amsterdam" }).format(updated);
   return (
     <Container className="flex max-w-3xl flex-col gap-8 py-10">
       <div className="flex flex-col gap-2">

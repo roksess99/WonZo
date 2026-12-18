@@ -1956,6 +1956,27 @@ GEDOCUMENTEERD (GitHub `LJPc-solutions/Nederlandse-adressen-en-postcodes`, gelez
 
 Nog open: of 60 per minuut voor de hele winkel genoeg is. Dat wordt gemeten na livegang.
 
+**Gebruiker (2026-12-18, GATE 1 van WZ-6, `docs/requirements/WZ-6_postcode-aanvullen.md`):**
+- De browser stuurt een POST naar de eigen route, niet een GET: zo komt het adres niet in een URL of in de logs.
+- Aanvullen gebeurt alleen als alle resultaten dezelfde straat en plaats hebben.
+- Wat de klant zelf typte, wordt nooit overschreven.
+- Grenzen: 30 aanvragen per 10 minuten per bezoeker en 50 per minuut voor de hele winkel. Na 3,5 s wordt het opgegeven, zonder nieuwe poging.
+- De server onthoudt een opgevraagd adres 24 uur in het geheugen, hoogstens 500 adressen, zonder iets dat naar een klant wijst.
+- Getest wordt met een nagebootste dienst. Daarnaast komt één handmatige controle met een paar echte aanvragen.
+
+**Lead na de review (2026-12-18), uitwerking binnen die antwoorden, te bevestigen:**
+- de grens voor de hele winkel is 20 per 30 s in plaats van 50 per minuut. De teller werkt met vaste vensters, dus een minuut kan drie vensters raken: met 50 per minuut kon dat 100 aanvragen worden, met 25 per 30 s nog 75. Met 20 per 30 s blijft het hoogstens 60, de grens van de dienst;
+- naar de dienst gaan alleen de cijfers van het huisnummer. Een toevoeging verandert straat en plaats niet, en het formaat dat de dienst voor een toevoeging verwacht, is niet gemeten;
+- een storing wordt niet de hele sessie onthouden: na 45 s mag dezelfde aanvraag opnieuw;
+- een 400 van de dienst geldt als storing, niet als "niet gevonden".
+
+Belangenafweging bij "gerechtvaardigd belang":
+- alleen postcode en huisnummer gaan naar de dienst;
+- het aanvullen is een hulp en geen voorwaarde om te bestellen;
+- de klant kan straat en plaats altijd zelf invullen.
+
+Verworpen: een GET met een cache in de browser, en het patroon van 8 s met 2 nieuwe pogingen (`docs/SUPPLIER_RESILIENCE.md`). Dat laatste is bedoeld voor de inkoop, niet voor een hulp bij het invullen.
+
 ---
 
 ## Beslislog

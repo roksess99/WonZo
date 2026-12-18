@@ -2,7 +2,7 @@
 
 - **Branch:** `feature/wz-5-seo-metadata-en-links`, basis `32fcbc7` (main)
 - **Datum:** 2026-12-18
-- **Status:** werkboom gereed, **niet gecommit**. GATE 2 wacht op de gebruiker. GATE 3 (commit en push) en GATE 4 (uitrol en controle) zijn open.
+- **Status:** gecommit en gepusht als `2b8b546` op `feature/wz-5-seo-metadata-en-links` (GATE 2 en 3, GO gebruiker 2026-12-18). GATE 4 (uitrol en controle) is open.
 - **Bronnen:** `WZ-5_seo-metadata-en-links.md` (plan, GATE 1 gegeven op 2026-12-18, met de uitbreiding T-8, T-9 en T-10 van de gebruiker van 2026-12-18), `WZ-5_testrapport.md` (baseline, SEO-check van de specialist en de na-meting), de statuslijst van de werkboom, en de feiten van de lead (review en verwerkte punten). `AGENTS.md` is door Next gegenereerd en hoort niet bij deze story.
 
 Claimlabels: `GEMETEN` met datum bij een meting. Wat niet gemeten is, staat als voorbehoud. Wat ontbreekt in de bronnen, staat als `[ONTBREEKT]`.
@@ -123,8 +123,8 @@ Overig:
 | Gate | Status |
 |---|---|
 | GATE 1 plan | Gegeven, GO gebruiker 2026-12-18 |
-| GATE 2 testresultaat | **Wacht op de gebruiker.** Testrapport § Na-meting: alle criteria gehaald, met de voorbehouden in § 6. |
-| GATE 3 commit en push | Open. Na expliciete GO. |
+| GATE 2 testresultaat | Gegeven, GO gebruiker 2026-12-18. De materiaalwoordenlijst is met die GO aanvaard. |
+| GATE 3 commit en push | Gegeven, GO gebruiker 2026-12-18: `2b8b546`. |
 | GATE 4 uitrol en live gecontroleerd | Open. Uitrol door de gebruiker. |
 
 **Controle na de uitrol (door de gebruiker, voor GATE 4):**

@@ -61,6 +61,11 @@ type Props = {
   labels: CustomerFieldLabels;
   onChange: (field: keyof CustomerValues, value: string) => void;
   onBlur: (field: keyof CustomerValues) => void;
+  /**
+   * The address lookup's message under the house number (D-41); "" says
+   * nothing. Left out, the form has no lookup and no status element.
+   */
+  addressNote?: string;
 };
 
 /**
@@ -68,7 +73,7 @@ type Props = {
  * for screen readers (docs/ACCESSIBILITY.md § Formulieren): label short, the
  * explanation as a description.
  */
-export function CustomerFields({ idPrefix, values, errors, labels, onChange, onBlur }: Props) {
+export function CustomerFields({ idPrefix, values, errors, labels, onChange, onBlur, addressNote }: Props) {
   const hints: Partial<Record<keyof CustomerValues, string>> = { email: labels.emailHint, phone: labels.phoneHint };
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -107,6 +112,13 @@ export function CustomerFields({ idPrefix, values, errors, labels, onChange, onB
             {error ? (
               <p id={`${id}-error`} className="text-body-sm text-danger">
                 {errorText(field, error, labels)}
+              </p>
+            ) : null}
+            {field === "houseNumber" && addressNote !== undefined ? (
+              // Always in the DOM, with room for three lines (320 px, 200% zoom), so a live message neither goes unheard nor moves the page
+              // (docs/ACCESSIBILITY.md). Neutral: help, not an error; no aria-invalid comes from here.
+              <p role="status" className="min-h-15 text-body-sm text-muted">
+                {addressNote}
               </p>
             ) : null}
           </div>

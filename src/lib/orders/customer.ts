@@ -40,8 +40,9 @@ const CONTROL = /[\u0000-\u001f\u007f]/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Digits with an optional leading +; spaces, dashes and brackets are dropped first.
 const PHONE = /^\+?\d{8,15}$/;
-const POSTCODE = /^([1-9]\d{3}) ?([A-Za-z]{2})$/;
-const HOUSE_NUMBER = /^\d{1,5}(\s?[A-Za-z0-9-]{1,10})?$/;
+// Exported so that the form, the server and the address lookup (src/lib/address) share one definition.
+export const POSTCODE = /^([1-9]\d{3}) ?([A-Za-z]{2})$/;
+export const HOUSE_NUMBER = /^\d{1,5}(\s?[A-Za-z0-9-]{1,10})?$/;
 
 export function parseCustomer(input: unknown): { ok: true; customer: CustomerDetails } | { ok: false; errors: Partial<Record<CustomerField, FieldError>> } {
   const raw = typeof input === "object" && input !== null && !Array.isArray(input) ? (input as Record<string, unknown>) : {};
