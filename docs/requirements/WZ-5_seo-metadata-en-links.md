@@ -37,6 +37,10 @@ te beslissen:
   - de keuze zit in een pure helper in `src/lib/catalog/`, zonder extra databasequery (de catalogus-cache);
   - geen woorden als "populair", geen nep-urgentie (D-35).
 - [ ] **T-7** Op de 404 staan in de DOM, ook na hydratatie, precies één `<title>` ("Pagina niet gevonden | WonZo") en één `<meta name="description">`. De e2e-grens gaat van `<= 2` naar `=== 1`. Lukt dat niet zonder dat de titel van de startpagina terugkomt, dan blijft de omweg staan, met de reden in het rapport.
+- [ ] **Uitbreiding (gebruiker, 2026-12-18), gevonden in de baseline:**
+  - **T-8:** geen dubbele merknaam in de `<title>`: niet "Zo werkt WonZo | WonZo" (NL en EN).
+  - **T-9:** de zoekpagina (met en zonder `q`) heeft een eigen meta description, niet die van de startpagina. Ze blijft `noindex`.
+  - **T-10:** de description van elke categorie en subcategorie, ook met " — pagina N", is hoogstens 155 tekens. `/en/home/storage` heeft er nu 154 zonder die toevoeging.
 - [ ] **Algemeen:**
   - de koppen zakken één niveau per keer (e2e);
   - axe heeft 0 overtredingen;

@@ -41,8 +41,9 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   const m = getMessages(lang);
   return {
     metadataBase: siteUrl,
-    title: { default: `${m.meta.siteName} — ${m.home.title}`, template: `%s | ${m.meta.siteName}` },
-    description: m.meta.description,
+    // Template only, no default title or description: every page sets its own (src/lib/seo.ts), and a default made the
+    // 404 carry a second title and description after hydration (WZ-5 T-7).
+    title: { default: "", template: `%s | ${m.meta.siteName}` },
   };
 }
 

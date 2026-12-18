@@ -172,6 +172,7 @@
   },
   "search": {
     "title": "Search",
+    "metaDescription": "Search WonZo's range: storage, home, garden, sport and pet items with price, delivery time and shipping costs.",
     "resultsFor": "Results for ‘{q}’",
     "noQueryTitle": "What are you looking for?",
     "noQueryText": "Type a word in the search box, for example ‘umbrella’ or ‘storage’.",
@@ -222,6 +223,7 @@
     "soldOut": "Temporarily sold out",
     "soldOutText": "This item is out of stock right now, so you cannot order it. When it is back in stock, you can buy it here straight away.",
     "soldOutMore": "See what is in stock in {category}",
+    "related": "More in {sub}",
     "metaLeadSoldOut": "{price} · temporarily sold out."
   },
   "cart": {

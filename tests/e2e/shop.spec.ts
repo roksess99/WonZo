@@ -82,15 +82,137 @@ test.describe("funnel: home to checkout", () => {
     await expect(page).toHaveTitle(/Pagina niet gevonden/);
     expect(await page.title()).not.toBe(home);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    // The first HTML (a crawler, no scripts) has one of each too.
+    const html = await (await page.request.get("/bestaat-niet-xyz")).text();
+    expect(html.match(/<title[ >]/g)?.length).toBe(1);
+    expect(html.match(/<meta name="description"/g)?.length).toBe(1);
     const en = await page.goto("/en/does-not-exist-xyz");
     expect(en?.status()).toBe(404);
     await expect(page).toHaveTitle(/Page not found/);
-    // The first <title> is ours; the layout's is added after hydration (src/app/[lang]/not-found.tsx).
-    expect(await page.locator("head title").count()).toBeLessThanOrEqual(2);
+    // WZ-5 T-7: one title and one description in the DOM, also after hydration (the layout has no default of its own).
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2500);
+    await expect(page.locator("head title")).toHaveCount(1);
+    await expect(page.locator('head meta[name="description"]')).toHaveCount(1);
+    expect(await page.title()).toBe("Page not found | WonZo");
+    await page.goto("/bestaat-niet-xyz");
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(2500);
+    await expect(page.locator("head title")).toHaveCount(1);
+    await expect(page.locator('head meta[name="description"]')).toHaveCount(1);
+    expect(await page.title()).toBe("Pagina niet gevonden | WonZo");
     // An unknown product is a real 404, not indexable.
     const product = await page.goto("/product/bestaat-niet-999999999");
     expect(product?.status()).toBe(404);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  });
+
+  test("a product page links to the others of its subcategory, and has no block without them (WZ-5 I-1)", async ({ page }) => {
+    // Opslag has three products in the mock: this one and two others.
+    await page.goto("/wonen/opslag-en-organisatie");
+    await page.locator("article a").first().click();
+    await page.waitForURL(/\/product\//);
+    const heading = page.getByRole("heading", { level: 2, name: "Meer in Opslag en organisatie" });
+    await expect(heading).toBeVisible();
+    // The subcategory's name leads to its page, the same address as in the breadcrumb (WZ-5 I-1b).
+    const link = heading.getByRole("link", { name: "Opslag en organisatie" });
+    await expect(link).toHaveAttribute("href", "/wonen/opslag-en-organisatie");
+    await expect(page.getByRole("navigation", { name: /kruimel|broodkruimel/i }).getByRole("link", { name: "Opslag en organisatie" })).toHaveAttribute("href", "/wonen/opslag-en-organisatie");
+    const block = page.locator("section[aria-labelledby='related']");
+    await expect(block.locator("article")).toHaveCount(2);
+    expect(await block.locator("article").count()).toBeLessThanOrEqual(4);
+    // The product itself is not among them.
+    const own = (await page.locator("main h1").innerText()).trim();
+    await expect(block.getByRole("heading", { level: 3, name: own })).toHaveCount(0);
+    // The block sits after the buy block: its button comes first in the page.
+    const order = await page.evaluate(() => {
+      const button = [...document.querySelectorAll("main button")].find((b) => /winkelwagen/i.test(b.textContent ?? ""));
+      const related = document.querySelector("section[aria-labelledby='related']");
+      return !!button && !!related && !!(button.compareDocumentPosition(related) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(order).toBe(true);
+    // Headings still step down one level at a time.
+    const levels = await page.locator("main h1, main h2, main h3").evaluateAll((els) => els.map((e) => Number(e.tagName[1])));
+    levels.forEach((level, i) => {
+      if (i > 0) expect(level - levels[i - 1]!, `heading ${i} of ${levels.join("")}`).toBeLessThanOrEqual(1);
+    });
+    // English too.
+    await page.goto("/en/home/storage");
+    await page.locator("article a").first().click();
+    await page.waitForURL(/\/product\//);
+    await expect(page.getByRole("heading", { level: 2, name: "More in Storage and organisation" })).toBeVisible();
+  });
+
+  test("a product alone in its subcategory has no 'more in' block (WZ-5 I-1)", async ({ page }) => {
+    // 1300124 is the only dog harness in the mock; /product/x-<id> redirects to the real address.
+    await page.goto("/product/x-1300124");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator("section[aria-labelledby='related']")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 2, name: /^Meer in / })).toHaveCount(0);
+  });
+
+  test("a product title in the head stays within 60 characters with the site name (WZ-5 T-3)", async ({ page }) => {
+    for (const path of ["/product/x-1300107", "/product/x-1300109", "/product/x-1300122", "/en/product/x-1300107"]) {
+      await page.goto(path);
+      const title = await page.title();
+      expect(title.length, title).toBeLessThanOrEqual(60);
+      expect(title).toMatch(/ \| WonZo$/);
+      // The h1 keeps the whole name.
+      const h1 = (await page.locator("main h1").innerText()).trim();
+      expect(h1.length).toBeGreaterThan(0);
+      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /.+/);
+      const og = (await page.locator('meta[property="og:title"]').getAttribute("content"))!;
+      expect(og.length).toBeLessThanOrEqual(52);
+    }
+    // The long name is whole on the page, shortened only in the tags.
+    await page.goto("/product/x-1300107");
+    expect((await page.locator("main h1").innerText()).length).toBeGreaterThan(100);
+  });
+
+  test("a product description is whole, with entities turned into characters (WZ-5 T-3)", async ({ page }) => {
+    await page.goto("/product/x-1300104");
+    const description = (await page.locator('meta[name="description"]').getAttribute("content"))!;
+    expect(description.length).toBeLessThanOrEqual(155);
+    expect(description).toContain("30 °C");
+    expect(description).not.toMatch(/&[a-z#0-9]+;/i);
+  });
+
+  test("the buying guide has Article markup that says what the page says (WZ-5 S-2)", async ({ page }) => {
+    for (const [path, lang] of [["/gids/opbergen-en-organiseren", "nl-NL"], ["/en/guide/storage-and-organising", "en-GB"]] as const) {
+      await page.goto(path);
+      const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+      const article = blocks.map((b) => JSON.parse(b) as Record<string, unknown>).find((d) => d["@type"] === "Article");
+      expect(article, path).toBeTruthy();
+      const h1 = (await page.locator("main h1").innerText()).trim();
+      expect(article).toMatchObject({
+        headline: h1,
+        inLanguage: lang,
+        datePublished: "2026-12-08",
+        dateModified: "2026-12-08",
+        author: { "@type": "Organization", "@id": expect.stringMatching(/\/#organization$/), name: "WonZo", url: expect.stringMatching(/^https?:\/\/[^/]+\/$/) },
+        publisher: { "@type": "Organization", "@id": expect.stringMatching(/\/#organization$/), name: "WonZo", url: expect.stringMatching(/^https?:\/\/[^/]+\/$/) },
+      });
+      // The date in the markup is the date the page shows.
+      await expect(page.locator("time")).toHaveAttribute("datetime", "2026-12-08");
+      expect(JSON.stringify(article)).not.toMatch(/rating/i);
+      await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "article");
+    }
+  });
+
+  test("every route has its own title and description, none falls back to a bare template (WZ-5 T-7)", async ({ page }) => {
+    const paths = [
+      "/", "/en", "/wonen", "/en/home", "/wonen/opslag-en-organisatie", "/product/x-1300101", "/en/product/x-1300101", "/gids/opbergen-en-organiseren",
+      "/zoeken", "/zoeken?q=a", "/winkelwagen", "/afrekenen", "/zo-werkt-wonzo", "/contact", "/privacy", "/algemene-voorwaarden", "/retour", "/herroepingsformulier", "/beoordelingen",
+    ];
+    for (const path of paths) {
+      await page.goto(path);
+      const title = await page.title();
+      expect(title.trim().length, path).toBeGreaterThan(2);
+      expect(title, path).not.toMatch(/^\s*\|/);
+      expect(title, path).not.toMatch(/\| WonZo \| WonZo$/);
+      await expect(page.locator('head meta[name="description"]'), path).toHaveCount(1);
+      expect(((await page.locator('head meta[name="description"]').getAttribute("content")) ?? "").length, path).toBeGreaterThan(20);
+    }
   });
 
   test("search, cart and checkout are noindex without canonical or language links (WZ-2 S-11)", async ({ page }) => {

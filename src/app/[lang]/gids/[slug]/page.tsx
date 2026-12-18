@@ -18,6 +18,8 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/gids/[slug
     { nl: localizePath("nl", guidePath(guide, "nl")), en: localizePath("en", guidePath(guide, "en")) },
     texts.metaTitle,
     texts.metaDescription,
+    undefined,
+    { ogType: "article" },
   );
 }
 

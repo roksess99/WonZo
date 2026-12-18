@@ -122,6 +122,33 @@ export function breadcrumbJsonLd(items: { href?: string; label: string }[], base
   };
 }
 
+/**
+ * An editorial page such as a buying guide (WZ-5 S-2): written and published
+ * by the shop itself, so author and publisher point at the organisation.
+ * `modified` must be the date the page shows. No rating of any kind (D-12).
+ */
+export function articleJsonLd(
+  a: { headline: string; description: string; url: string; inLanguage: string; published: string; modified: string },
+  base: URL,
+) {
+  // Inline with name and url, not only a reference: a reader of this one block (a validator, an AI answer) then
+  // still knows who wrote it. Same values as organizationJsonLd, so they cannot drift apart.
+  const shop = organizationJsonLd(base);
+  const organization = { "@type": "Organization", "@id": shop["@id"], name: shop.name, url: shop.url };
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: a.headline,
+    description: a.description,
+    mainEntityOfPage: a.url,
+    inLanguage: a.inLanguage,
+    datePublished: a.published,
+    dateModified: a.modified,
+    author: organization,
+    publisher: organization,
+  };
+}
+
 /** The site itself, on the home page of each language: its name, address and language, published by the shop. */
 export function websiteJsonLd(base: URL, homePath: string, name: string, description: string, inLanguage: string) {
   return {

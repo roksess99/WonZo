@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { assortment } from "@/lib/catalog/assortment";
 import type { Product } from "@/lib/catalog/types";
-import { dimensionsOf, guideSections, itemListJsonLd, type Guide, type GuideSectionKey } from "@/lib/guides";
+import { dimensionsOf, guidePath, guideSections, itemListJsonLd, type Guide, type GuideSectionKey } from "@/lib/guides";
 import type { Locale } from "@/lib/i18n/config";
 import { t, type Messages } from "@/lib/i18n/messages";
 import { localizePath } from "@/lib/i18n/paths";
@@ -10,7 +10,7 @@ import { formatMoney, formatMoneyShort } from "@/lib/money";
 import { shippingPolicy } from "@/lib/pricing/shipping";
 import { WITHDRAWAL_DAYS } from "@/lib/returns/amount";
 import { siteUrl } from "@/lib/seo";
-import { breadcrumbJsonLd, jsonLd } from "@/lib/structured-data";
+import { articleJsonLd, breadcrumbJsonLd, jsonLd } from "@/lib/structured-data";
 import { Breadcrumb, Container, StateMessage } from "../ui";
 import { ProductGrid, ProductGridSkeleton } from "./ProductGrid";
 
@@ -114,9 +114,16 @@ export function GuidePage({ locale, m, guide, catalog }: Props) {
     new Date(`${guide.updated}T12:00:00Z`),
   );
 
+  const url = new URL(localizePath(locale, guidePath(guide, locale)), siteUrl).toString();
+  const article = articleJsonLd(
+    { headline: texts.title, description: texts.metaDescription, url, inLanguage: locale === "nl" ? "nl-NL" : "en-GB", published: guide.published ?? guide.updated, modified: guide.updated },
+    siteUrl,
+  );
+
   return (
     <Container className="flex flex-col gap-10 py-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbJsonLd(crumbs, siteUrl)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(article) }} />
       <div className="flex flex-col gap-4">
         <Breadcrumb label={m.a11y.breadcrumb} items={crumbs} />
         <p className="text-label uppercase text-muted">{g.label}</p>

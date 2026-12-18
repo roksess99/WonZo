@@ -9,19 +9,22 @@ export function ProductGrid({
   locale,
   m,
   headingLevel = "h3",
+  eager = true,
 }: {
   products: Product[];
   locale: Locale;
   m: Messages;
   /** Level of the card titles; h2 when the grid sits directly under the page's h1. */
   headingLevel?: "h2" | "h3";
+  /** false: every photo lazy, for a grid that is not the first thing on the page (the related block under a product). */
+  eager?: boolean;
 }) {
   return (
     <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
       {products.map((p, i) => (
         <li key={p.id}>
           {/* Only the first row loads eagerly. */}
-          <ProductCard product={p} locale={locale} m={m} priority={i < 4} headingLevel={headingLevel} />
+          <ProductCard product={p} locale={locale} m={m} priority={eager && i < 4} headingLevel={headingLevel} />
         </li>
       ))}
     </ul>
