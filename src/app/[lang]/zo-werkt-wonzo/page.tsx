@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { CartIcon, CheckIcon, InfoIcon, ReturnIcon, ShieldIcon, TruckIcon } from "@/components/icons";
 import { Container } from "@/components/ui";
+import { checkoutAvailable } from "@/lib/checkout";
 import { SHIPS_FROM } from "@/lib/catalog/delivery";
 import { isLocale } from "@/lib/i18n/config";
 import { getMessages, t } from "@/lib/i18n/messages";
@@ -34,6 +35,8 @@ export default async function HowItWorks({ params }: PageProps<"/[lang]/zo-werkt
     { Icon: TruckIcon, title: h.deliveryTitle, text: h.deliveryText },
     { Icon: CartIcon, title: h.shippingTitle, text: t(h.shippingText, facts) },
     { Icon: CheckIcon, title: h.stockTitle, text: h.stockText },
+    // Only while checking out is on: no word about paying before the shop takes orders.
+    ...(checkoutAvailable() ? [{ Icon: CartIcon, title: h.payTitle, text: h.payText }] : []),
     { Icon: ReturnIcon, title: h.returnsTitle, text: t(h.returnsText, facts) },
   ];
   return (

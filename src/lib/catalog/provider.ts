@@ -72,27 +72,52 @@ function mockRecords(): SupplierRecord[] {
 /** How many times the "many" scenario repeats the fixtures: 9 products in Wonen become 90, i.e. two pages of 48. */
 const MANY_COPIES = 10;
 
+/** Product ids of the first buying guide (src/lib/guides): copies of the clothes organiser get them, so its tables show. */
+const MANY_GUIDE_IDS = [43496, 354305, 358403];
+/** The scenario's product with six photos (WZ-4 S-4): a copy of the shoe organiser. */
+const MANY_SIX_PHOTOS_OF = 1300103;
+const MANY_PHOTOS = ["shelf", "chair", "table", "mug", "basket", "mat"];
+
 /**
  * Scenario `CATALOG_MOCK_SCENARIO=many` (development and the browser tests only; unset it is never reached):
  * the same fixtures repeated under new ids, so a category has more than one page and the pagination can be
- * seen. Copies of one product differ in id, sku and name, and nothing else.
+ * seen. Copies of one product differ in id, sku and name, and nothing else. Besides (WZ-4), without changing
+ * how many products a category has: the copies of the first clothes organiser carry the ids of the buying
+ * guide (so its tables show), one copy of the shoe organiser has six photos, and the copies in Huis en koken
+ * get brands "Merk 1", "Merk 2" … in groups of growing size (more than eight brands, with different counts).
+ * The plain mock, which is also the fallback in production, is not touched.
  */
 function multiply(records: SupplierRecord[], copies: number): SupplierRecord[] {
   const out: SupplierRecord[] = [];
+  let homeCopies = 0;
   for (let k = 0; k < copies; k++) {
     const offset = k * 1_000_000;
     const suffix = k === 0 ? "" : ` ${k + 1}`;
     for (const r of records) {
+      const guideId = k >= 1 && k <= MANY_GUIDE_IDS.length && r.product.id === 1300101 ? MANY_GUIDE_IDS[k - 1] : undefined;
+      const shift = guideId !== undefined ? guideId - r.product.id : offset;
+      let brand = r.brand;
+      if (k > 0 && r.taxonomyPath[0] === "Huis en koken") {
+        // Group n holds n copies (1, 2, 3 …): the n-th triangular number is the first copy of group n + 1.
+        let group = 1;
+        while ((group * (group + 1)) / 2 <= homeCopies) group++;
+        brand = `Merk ${group}`;
+        homeCopies++;
+      }
+      const photos = k === 1 && r.product.id === MANY_SIX_PHOTOS_OF;
       out.push({
         ...r,
-        product: { ...r.product, id: r.product.id + offset, sku: `${r.product.sku}${suffix.trim()}` },
-        stock: r.stock && { ...r.stock, id: r.stock.id + offset },
+        brand,
+        product: { ...r.product, id: r.product.id + shift, sku: `${r.product.sku}${suffix.trim()}` },
+        stock: r.stock && { ...r.stock, id: r.stock.id + shift },
         info: {
-          nl: r.info.nl && { ...r.info.nl, id: r.info.nl.id + offset, name: `${r.info.nl.name}${suffix}` },
-          en: r.info.en && { ...r.info.en, id: r.info.en.id + offset, name: `${r.info.en.name}${suffix}` },
+          nl: r.info.nl && { ...r.info.nl, id: r.info.nl.id + shift, name: `${r.info.nl.name}${suffix}` },
+          en: r.info.en && { ...r.info.en, id: r.info.en.id + shift, name: `${r.info.en.name}${suffix}` },
         },
-        images: r.images && { ...r.images, id: r.images.id + offset },
-        compliance: r.compliance && { ...r.compliance, id: r.compliance.id + offset },
+        images: photos
+          ? { id: r.product.id + shift, images: MANY_PHOTOS.map((name, i) => ({ id: (r.product.id + shift) * 10 + i, isCover: i === 0, url: `/mock/${name}.svg`, position: i })) }
+          : r.images && { ...r.images, id: r.images.id + shift },
+        compliance: r.compliance && { ...r.compliance, id: r.compliance.id + shift },
       });
     }
   }

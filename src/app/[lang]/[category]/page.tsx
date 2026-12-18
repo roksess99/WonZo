@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { CategoryPage } from "@/components/catalog/CategoryPage";
 import { findCategoryBySlug } from "@/lib/catalog/assortment";
 import { categoryMetaDescription, categoryPageCount } from "@/lib/catalog/category-meta";
-import { parseListingQuery } from "@/lib/catalog/query";
+import { listingQueryProblems, parseListingQuery } from "@/lib/catalog/query";
 import { getCatalogOrUnavailable } from "@/lib/catalog/provider";
 import { isLocale } from "@/lib/i18n/config";
 import { getMessages, t } from "@/lib/i18n/messages";
@@ -34,5 +34,6 @@ export default async function Page({ params, searchParams }: PageProps<"/[lang]/
   // Validated before anything streams: an unknown slug is a real 404.
   const category = findCategoryBySlug(lang, slug);
   if (!category) notFound();
-  return <CategoryPage locale={lang} m={getMessages(lang)} category={category} query={parseListingQuery(await searchParams)} />;
+  const sp = await searchParams;
+  return <CategoryPage locale={lang} m={getMessages(lang)} category={category} query={parseListingQuery(sp)} problems={listingQueryProblems(sp)} />;
 }

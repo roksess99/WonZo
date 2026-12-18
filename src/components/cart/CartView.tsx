@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/money";
 import { interpolate } from "@/lib/text";
 import { ProductImage } from "../catalog/ProductImage";
 import { AlertIcon, InfoIcon, TrashIcon, TruckIcon } from "../icons";
+import { PaymentMethods, type PaymentLabels } from "../layout/PaymentMethods";
 import { StateMessage } from "../ui";
 import { CodeField, type CodeLabels } from "./CodeField";
 import { QuantityStepper, type StepperLabels } from "./QuantityStepper";
@@ -53,6 +54,7 @@ export type CartLabels = StepperLabels & CodeLabels & {
   resolveFirst: string;
   continueShopping: string;
   noImage: string;
+  payment: PaymentLabels;
 };
 
 const sameRef = (a: Pick<CartLine, "source" | "productId">, b: Pick<CartLine, "source" | "productId">) =>
@@ -187,6 +189,7 @@ export function CartView({ locale, labels, checkoutOn }: { locale: Locale; label
             </p>
           </>
         )}
+        {checkoutOn ? <PaymentMethods labels={labels.payment} /> : null}
         <Link href={shopHref} className="inline-flex min-h-11 items-center font-medium underline decoration-2 underline-offset-4">
           {labels.continueShopping}
         </Link>
@@ -238,7 +241,7 @@ function CartRow({ locale, line, quoted, labels }: { locale: Locale; line: CartL
           <ProductImage src={p.imageUrl ?? undefined} alt="" noImageText={labels.noImage} sizes="96px" />
         </Link>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <Link href={href} className="font-medium underline-offset-4 hover:underline">
+          <Link href={href} className="inline-flex min-h-6 items-center font-medium underline decoration-1 underline-offset-4 hover:decoration-2">
             {p.name}
           </Link>
           <p className="text-body-sm text-muted tabular-nums">{interpolate(labels.sku, { sku: p.sku })}</p>

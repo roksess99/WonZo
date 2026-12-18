@@ -76,7 +76,7 @@ Ernst: **hoog** (blokkeert een taak of een AA-criterium), **middel** (merkbaar v
 
 - **Gezien:** zie § 2.
 - **Voorstel:** WZ-1 en WZ-2 uitrollen (GATE 3 en 4 uit de rapporten), daarna de lijst in § 2 en § 7 van `WZ-2_report-out.md` nalopen. Los daarvan: controleren of Googlebot en bingbot nog 403 krijgen (D-39, eigenaarsactie).
-- **Impact:** C en S: `/wonen` is nu 1,3 MB HTML en een scrollpagina van 46.000 px op een telefoon (GEMETEN, mobiel). Een 404 met de titel van de startpagina is een soft-404-risico.
+- **Impact:** C en S: `/wonen` is nu 1,3 MB HTML en een scrollpagina van 46.000 px op een telefoon (GEMETEN 2026-12-14, mobiel). Een 404 met de titel van de startpagina is een soft-404-risico.
 
 ### UX-03 — Middel — Productpagina mobiel: de koopknop staat twee schermen onder de vouw
 
@@ -90,14 +90,14 @@ Ernst: **hoog** (blokkeert een taak of een AA-criterium), **middel** (merkbaar v
 
 ### UX-04 — Middel — Kop neemt op mobiel 36 % van het scherm
 
-- **Gezien (GEMETEN, live, 375×800):** infobalk (2 regels), logo-rij, rij met thema/taal/winkelwagen, zoekveld en categoriebalk: ongeveer 290 px voordat de pagina begint. De categoriebalk scrolt horizontaal en snijdt "Dieren" af ("Di").
+- **Gezien (GEMETEN 2026-12-14, live, 375×800):** infobalk (2 regels), logo-rij, rij met thema/taal/winkelwagen, zoekveld en categoriebalk: ongeveer 290 px voordat de pagina begint. De categoriebalk scrolt horizontaal en snijdt "Dieren" af ("Di").
 - **Repo (AANNAME):** `Header.tsx` zegt "two on a phone, so the bar stays one line", maar twee zinnen van ±220 en ±150 px passen niet naast elkaar op 343 px, dus ook daar breekt de balk waarschijnlijk. WZ-1 P2-8 is niet gemeten.
 - **Voorstel:** logo en de drie acties in één rij (volgt uit UX-01), zoekveld eronder, categoriebalk met een zichtbaar afgesneden item als hint (nu valt "Dieren" er half af; dat is goed) en op mobiel één USP in de infobalk ("14 dagen bedenktijd") of de twee in één regel in kleinere zin. Welke USP blijft, kiest de eigenaar (vraag O-3). Streef naar ongeveer 200 px.
 - **Impact:** C: meer inhoud boven de vouw op alle pagina's.
 
 ### UX-05 — Middel — Koopgids: prijs en afmetingen vallen op mobiel buiten beeld, zonder aanwijzing
 
-- **Gezien (GEMETEN, live, 375 px):** de tabel is `min-w-xl` (576 px) in een scrollgebied van 343 px. Je ziet alleen "Product" en een afgebroken "Afmeting…". De prijs en levertijd, juist wat je wilt vergelijken, staan achter horizontaal scrollen. Er is geen schaduw of tekst die dat zegt (`guide-mid.png`). Het gebied is wel focusbaar en heeft een naam (goed, 2.1.1).
+- **Gezien (GEMETEN 2026-12-14, live, 375 px):** de tabel is `min-w-xl` (576 px) in een scrollgebied van 343 px. Je ziet alleen "Product" en een afgebroken "Afmeting…". De prijs en levertijd, juist wat je wilt vergelijken, staan achter horizontaal scrollen. Er is geen schaduw of tekst die dat zegt (`guide-mid.png`). Het gebied is wel focusbaar en heeft een naam (goed, 2.1.1).
 - **WCAG:** 1.4.10 is hier niet geschonden (een tabel is een toegestane uitzondering), maar het is een bruikbaarheidsprobleem.
 - **Voorstel:** de eerste kolom plakkerig (`sticky start-0`) met achtergrond, een rand- of schaduwhint aan de rechterkant en een korte regel boven de tabel: "Schuif opzij voor afmetingen, prijs en levertijd." Of: prijs onder de productnaam op mobiel in dezelfde cel. Houd het een echte `table` (AEO, citeerbaar). Geen kaartweergave die de tabelsemantiek vervangt.
 - **Impact:** C en AEO: de gids is de pagina die D-38 als vergelijking bedoelt; de vergelijking is nu op een telefoon niet te zien.
@@ -110,39 +110,39 @@ Ernst: **hoog** (blokkeert een taak of een AA-criterium), **middel** (merkbaar v
 
 ### UX-07 — Middel — Merkfilter is een lange lijst zonder inkorting
 
-- **Gezien (GEMETEN, live):** op `/wonen` staan 36 merken als losse selectievakjes, op een telefoon een scrollmuur. Namen zoals "Dem" en "BRA" zeggen de klant niets; sommige merken passen niet bij "slim spul voor thuis" (Peppa Pig).
+- **Gezien (GEMETEN 2026-12-14, live):** op `/wonen` staan 36 merken als losse selectievakjes, op een telefoon een scrollmuur. Namen zoals "Dem" en "BRA" zeggen de klant niets; sommige merken passen niet bij "slim spul voor thuis" (Peppa Pig).
 - **Voorstel:** de eerste 8 merken op aantal, de rest achter een `details` "Toon alle merken (28)". Gekozen merken blijven altijd zichtbaar bovenaan. Het assortiment zelf is een keuze van de eigenaar (D-02), geen UX-besluit.
 - **Impact:** C. S: geen.
 
 ### UX-08 — Middel — Donker thema: gekozen staat en gevulde knoppen hebben ±1,6 tot 1,8:1 tegen de pagina
 
-- **Gezien (GEMETEN, `sub-filters-dark.png`):** de gekozen categoriepil "Opslag en organisatie" is een petrol vlak (`#0e4d4a`) op de donkere achtergrond. BEREKEND: 1,81:1 tegen `#1d1a17`, 1,60:1 tegen het vlak `#28241f`. Hetzelfde geldt voor de huidige pagina in `Pagination.tsx` (`bg-petrol … ring-petrol`) en het petrol zoek- en "Toepassen"-vlak. De witte tekst in het vlak is wel goed leesbaar (9,64:1), dus de knoppen zijn bruikbaar. Het gaat om de **gekozen staat**, die alleen door de vulling verschilt van de ongekozen pil.
+- **Gezien (GEMETEN 2026-12-14, `sub-filters-dark.png`):** de gekozen categoriepil "Opslag en organisatie" is een petrol vlak (`#0e4d4a`) op de donkere achtergrond. BEREKEND: 1,81:1 tegen `#1d1a17`, 1,60:1 tegen het vlak `#28241f`. Hetzelfde geldt voor de huidige pagina in `Pagination.tsx` (`bg-petrol … ring-petrol`) en het petrol zoek- en "Toepassen"-vlak. De witte tekst in het vlak is wel goed leesbaar (9,64:1), dus de knoppen zijn bruikbaar. Het gaat om de **gekozen staat**, die alleen door de vulling verschilt van de ongekozen pil.
 - **WCAG:** 1.4.11 Non-text contrast (3:1) voor de indicator van een staat; 1.4.1 (staat alleen door kleur).
 - **Voorstel:** in het donker een lichte rand van 2 px in `--foreground` op de gekozen pil, het huidige paginanummer en de gekozen sorteerkeuze, of een vinkje-icoon voor de tekst op de gekozen pil. Alleen `globals.css` en één variant in `ui.tsx` of de pil; geen nieuwe kleur (D-33 blijft OPEN; dit is een kleine correctie, geen nieuwe kleurkeuze). Voeg de regel toe aan `tests/unit/theme.test.ts`.
 - **Impact:** toegankelijkheid; geen effect op S.
 
 ### UX-09 — Middel — Vertrouwen: geen betaalmethodes in beeld voor de laatste stap
 
-- **Gezien:** op mobiel verbergt de kop de derde belofte ("Betalen met iDEAL", `hidden sm:inline-flex`). Op productpagina en winkelwagen staat geen betaalmethode. Pas op afrekenen staat de tekst "Daarna betaal je bij Mollie met iDEAL, Apple Pay, Google Pay of creditcard". `docs/SCHERMEN.md` § Vertrouwen punt 3 vraagt "de logo's erbij". Er zijn geen logo's in `public/brand`.
+- **Gezien:** op mobiel verbergt de kop de derde belofte ("Betalen met iDEAL", `hidden sm:inline-flex`). Op productpagina en winkelwagen staat geen betaalmethode. Pas op afrekenen staat de tekst "Daarna betaal je bij Mollie met iDEAL, Apple Pay, Google Pay of creditcard". punt 3 van § Vertrouwen in `docs/SCHERMEN.md` vraagt "de logo's erbij". Er zijn geen logo's in `public/brand`.
 - **Voorstel:** een rij betaalmethodes onder de knop "Afrekenen" in de winkelwagen en in de voettekst. Eerst als **tekst met icoon** ("iDEAL · Apple Pay · Google Pay · creditcard"), logo's alleen na toestemming van de eigenaar (merkregels van de uitgevers, bestandsbeheer, alt-tekst). Toon dezelfde belofte ook op mobiel in de voettekst. Vermeld het in de koopgids niet.
 - **Impact:** C: iDEAL is het sterkste vertrouwenssignaal in NL (D-05, `docs/ONDERZOEK.md`). S/AEO: een zin "Betalen kan met iDEAL, Apple Pay, Google Pay en creditcard" is te citeren; zet hem ook in `/zo-werkt-wonzo` als hij er niet staat (niet nagelezen).
 
 ### UX-10 — Middel — Productnamen en inleidingen uit de leverancierscatalogus lezen niet als winkel
 
-- **Gezien (GEMETEN, sitemap live):** `koffer-63789`, `koffer-63790`, `koffer-63791` (drie producten met dezelfde naam; het was eerder een papieren opbergzak, D-07), `boeketten-gift-decor-140721/140722`, `ophangdecoratie-vis-143354`, `raad-van-bestuur-pincello-big-s3602308-huis-pijlen-13-5-x-25-141928` (een nietszeggende, lange naam), en merkkoppen in de naam naast het merk dat al boven de titel staat ("Kledingvouwer InnovaGoods").
+- **Gezien (GEMETEN 2026-12-14, sitemap live):** `koffer-63789`, `koffer-63790`, `koffer-63791` (drie producten met dezelfde naam; het was eerder een papieren opbergzak, D-07), `boeketten-gift-decor-140721/140722`, `ophangdecoratie-vis-143354`, `raad-van-bestuur-pincello-big-s3602308-huis-pijlen-13-5-x-25-141928` (een nietszeggende, lange naam), en merkkoppen in de naam naast het merk dat al boven de titel staat ("Kledingvouwer InnovaGoods").
 - **Voorstel:** dit is geen code, het is redactie. D-07 heeft het scherm al (`/beheer/productteksten`, naam en inleiding per taal). Voorstel: de top 30 meest bekeken of op voorraad diepste producten eerst; kaarten op de startpagina en in de koopgids als eerste. Een klein hulpmiddel in het paneel ("producten zonder eigen naam of inleiding, op voorraad gesorteerd") hoort in een volgende story.
 - **Impact:** C en S/AEO: productnaam is de h1, de titel en de eerste regel in een citaat. Dat 91 % geen eigen inleiding had, staat al in WZ-2 § 6.
 
 ### UX-11 — Laag — Startpagina heeft twee zoekvelden met dezelfde naam
 
-- **Gezien (GEMETEN, `home-m-light.png`, `home-d-light.png`):** zowel de kop als de hero heeft `form role="search"` met dezelfde label "Waar ben je naar op zoek?" De twee staan op 375 px binnen 450 px van elkaar. Screenreaders melden twee even benoemde zoek-landmarks.
+- **Gezien (GEMETEN 2026-12-14, `home-m-light.png`, `home-d-light.png`):** zowel de kop als de hero heeft `form role="search"` met dezelfde label "Waar ben je naar op zoek?" De twee staan op 375 px binnen 450 px van elkaar. Screenreaders melden twee even benoemde zoek-landmarks.
 - **WCAG:** 1.3.1 best practice (unieke landmarknaam); geen AA-fout.
 - **Voorstel:** op de startpagina geeft de hero zijn eigen naam ("Zoek in de winkel"), of het zoekveld in de kop verdwijnt op de startpagina onder `md` (de hero doet dan het werk, zoals `Hero.tsx` bedoelt). Keuze: vraag O-4.
 - **Impact:** C: minder herhaling bovenaan. S: geen.
 
 ### UX-12 — Laag — Winkelwagenregel: de productnaam lijkt geen link
 
-- **Gezien (GEMETEN, `cart375.png`, live):** de naam is vet zwart zonder onderstreping; de foto is ongeveer 48 px.
+- **Gezien (GEMETEN 2026-12-14, `cart375.png`, live):** de naam is vet zwart zonder onderstreping; de foto is ongeveer 48 px.
 - **Repo (code, `CartView.tsx`):** de naam is wel een `Link`, met onderstreping alleen bij hover (`hover:underline`); de foto is `w-20` (80 px) en bewust uit de tabvolgorde gehaald. De foto-maat is dus al opgelost; de live site is ouder.
 - **WCAG:** 1.4.1 (een link die alleen bij hover als link te herkennen is, op een touchscreen nooit). Geen harde overtreding, want de naam staat niet in lopende tekst, maar het is een gemiste aanwijzing.
 - **Voorstel:** onderstreping in rust (`underline decoration-1 underline-offset-4`), zoals de links elders in de winkel. Doel minstens 44 px hoog (regelhoogte plus `py`).
@@ -150,7 +150,7 @@ Ernst: **hoog** (blokkeert een taak of een AA-criterium), **middel** (merkbaar v
 
 ### UX-13 — Laag — Productnaam op de kaart wordt na 3 regels afgekapt met "…"
 
-- **Gezien (GEMETEN, `sub-cards.png`):** "Kledingorganizer Plusrobe voor 40 kledingstukken …", "Droogrek op wielen Dolver met …". Het kenmerk dat het artikel onderscheidt, valt weg.
+- **Gezien (GEMETEN 2026-12-14, `sub-cards.png`):** "Kledingorganizer Plusrobe voor 40 kledingstukken …", "Droogrek op wielen Dolver met …". Het kenmerk dat het artikel onderscheidt, valt weg.
 - **Voorstel:** `line-clamp-3` houden (rastergelijkheid), maar de eerste regel van de naam voor merk en type laten staan, en de brand al boven de naam: redactioneel (UX-10). De volledige naam staat in de HTML (geen S-verlies). Lage prioriteit.
 
 ### UX-14 — Laag — Prijsfilter: ongeldige invoer wordt stil genegeerd
@@ -160,17 +160,17 @@ Ernst: **hoog** (blokkeert een taak of een AA-criterium), **middel** (merkbaar v
 
 ### UX-15 — Laag — 404: titel van de startpagina en dubbele `<title>` (restpunt WZ-2)
 
-- **Gezien (GEMETEN, live):** status 404, `noindex`, maar titel "WonZo — Slim spul voor thuis". WZ-2 repareert de titel; het restpunt "twee `<title>` na hydratatie" staat daar open (`WZ-2_report-out.md` § 5).
+- **Gezien (GEMETEN 2026-12-14, live):** status 404, `noindex`, maar titel "WonZo — Slim spul voor thuis". WZ-2 repareert de titel; het restpunt "twee `<title>` na hydratatie" staat daar open (`WZ-2_report-out.md` § 5).
 - **Voorstel:** na de uitrol controleren; de dubbele tags opruimen als de lead dat besluit. Geen nieuwe actie in dit document.
 
 ### UX-16 — Laag — Foto's op de startpagina en de categorietegels
 
-- **Gezien (GEMETEN):** de categorietegels gebruiken één product (een kruidenrek voor "Wonen", een parasol voor "Tuin"). Dat zegt weinig over de categorie.
+- **Gezien (GEMETEN 2026-12-14):** de categorietegels gebruiken één product (een kruidenrek voor "Wonen", een parasol voor "Tuin"). Dat zegt weinig over de categorie.
 - **Voorstel:** een tegel met een eigen beeld of een samengesteld beeld van twee of drie producten; of de tegels met alleen naam en een korte zin ("Opslag, meubels, decoratie"). Keuze van de eigenaar (O-6), want het is merkbeeld.
 
 ### UX-17 — Laag — Klikdoelen
 
-- **Gezien (GEMETEN):** op de koopgids zijn de productlinks in de tabel 18 px hoog (WCAG 2.5.8 vraagt 24 px, tenzij er ruimte rond het doel is: de rijen hebben ±65 px tussenruimte, dus het criterium wordt gehaald via de spatiëring). De link "Nixlo" in de voettekst is 31×18 px, maar staat in een zin ("Website door Nixlo") en valt onder de uitzondering voor inline links. Geen overtreding.
+- **Gezien (GEMETEN 2026-12-14):** op de koopgids zijn de productlinks in de tabel 18 px hoog (WCAG 2.5.8 vraagt 24 px, tenzij er ruimte rond het doel is: de rijen hebben ±65 px tussenruimte, dus het criterium wordt gehaald via de spatiëring). De link "Nixlo" in de voettekst is 31×18 px, maar staat in een zin ("Website door Nixlo") en valt onder de uitzondering voor inline links. Geen overtreding.
 - **Voorstel:** alleen opletten bij een nieuw ontwerp van de tabel (UX-05): houd de regelhoogte van de link op 24 px of meer.
 
 ## 6. Geprioriteerd
@@ -217,23 +217,23 @@ Ernst: **hoog** (blokkeert een taak of een AA-criterium), **middel** (merkbaar v
 | Punt | Status | Basis |
 |---|---|---|
 | Contrast licht en donker (tekst, UI) | Voldoet, met één uitzondering: gekozen staat in het donker (UX-08) | BEREKEND uit tokens, axe 0 overtredingen |
-| Toetsenbord, volgorde, focus zichtbaar | Voldoet op de startpagina (live, licht) | GEMETEN, 9 stappen |
+| Toetsenbord, volgorde, focus zichtbaar | Voldoet op de startpagina (live, licht) | GEMETEN 2026-12-14, 9 stappen |
 | Focus in donker | Aangenomen goed (14,84:1) | AANNAME, niet in beeld gezien |
-| Skip-link, landmarks, kopstructuur | Voldoet; twee zoek-landmarks met dezelfde naam op start (UX-11) | GEMETEN |
-| Formulieren: labels, autocomplete | Voldoet op afrekenen (e-mail, tel, naam, postcode, straat, plaats hebben een label en `autocomplete`; huisnummer `off`) | GEMETEN live |
+| Skip-link, landmarks, kopstructuur | Voldoet; twee zoek-landmarks met dezelfde naam op start (UX-11) | GEMETEN 2026-12-14 |
+| Formulieren: labels, autocomplete | Voldoet op afrekenen (e-mail, tel, naam, postcode, straat, plaats hebben een label en `autocomplete`; huisnummer `off`) | GEMETEN 2026-12-14 live |
 | Foutmeldingen en foutsamenvatting | Gebouwd in WZ-1, niet live gezien | AANNAME |
-| Reflow 320 px | **Faalt met een artikel in de wagen** (UX-01); leeg voldoet | GEMETEN live |
-| Doelgrootte 2.5.8 | Voldoet; zie UX-17 | GEMETEN |
+| Reflow 320 px | **Faalt met een artikel in de wagen** (UX-01); leeg voldoet | GEMETEN 2026-12-14 live |
+| Doelgrootte 2.5.8 | Voldoet; zie UX-17 | GEMETEN 2026-12-14 |
 | `prefers-reduced-motion` | Niet getest | Niet geverifieerd |
 | Zoom 200 % | Niet getest | Niet geverifieerd |
 | Schermlezer (NVDA, VoiceOver) | Niet getest | Niet geverifieerd |
-| `lang` op `<html>` | `nl` op de Nederlandse, `en` op de Engelse startpagina | GEMETEN |
-| Alt-teksten | Geen `img` zonder `alt` op de gemeten pagina's | GEMETEN |
+| `lang` op `<html>` | `nl` op de Nederlandse, `en` op de Engelse startpagina | GEMETEN 2026-12-14 |
+| Alt-teksten | Geen `img` zonder `alt` op de gemeten pagina's | GEMETEN 2026-12-14 |
 
 ## 9. SEO, AEO en GEO: wat mijn voorstellen raken
 
 - **Geen voorstel verwijdert tekst uit de eerste HTML.** UX-03 verplaatst de inleiding in de DOM, maar houdt hem onder de h1 en vóór de beschrijving; test na afloop `curl`-vergelijking van de tekst vóór en na.
-- **Kopstructuur:** niet wijzigen; alle voorstellen laten h1 en h2 zoals ze zijn. Live (GEMETEN) hebben categorie en subcategorie 1 h1, 4 h2, 224 of 32 h3; na WZ-2 zijn dat er weinig h2 en kaarten als h3.
+- **Kopstructuur:** niet wijzigen; alle voorstellen laten h1 en h2 zoals ze zijn. Live (GEMETEN 2026-12-14) hebben categorie en subcategorie 1 h1, 4 h2, 224 of 32 h3; na WZ-2 zijn dat er weinig h2 en kaarten als h3.
 - **Interne links:** UX-12 verandert alleen de weergave van een bestaande link; neutraal. UX-07 en UX-06 houden filter- en sorteervarianten `noindex,follow` (D-40).
 - **AEO/GEO:** een betaalmethodezin (UX-09) en een scrollhint (UX-05) zijn te citeren tekst. Productnamen en -inleidingen (UX-10) zijn de grootste winst voor citeerbaarheid. De koopgids staat goed: `caption`, tabel, drie `ItemList`'s, datum "Bijgewerkt op".
 - **Markering:** de live product- en categoriepagina's hebben `Product`/`BreadcrumbList`/`OnlineStore`; de startpagina `WebSite` en `OnlineStore`. Rich Results Test is niet gedraaid (zie WZ-2 § 5).

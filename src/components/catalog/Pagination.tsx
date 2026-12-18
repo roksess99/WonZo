@@ -8,8 +8,8 @@ import { t, type Messages } from "@/lib/i18n/messages";
  */
 export function Pagination({ label, page, pageCount, href, m }: { label: string; page: number; pageCount: number; href: (page: number) => string; m: Messages }) {
   const L = m.listing;
-  const base = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 ring-1";
-  const link = `${base} bg-surface ring-line hover:ring-border`;
+  const base = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3";
+  const link = `${base} bg-surface ring-1 ring-line hover:ring-border`;
   return (
     <nav aria-label={label} className="flex flex-col items-center gap-3">
       <p className="text-body-sm text-muted">{t(L.pageOf, { page, pages: pageCount })}</p>
@@ -32,7 +32,7 @@ export function Pagination({ label, page, pageCount, href, m }: { label: string;
                 href={href(n)}
                 aria-current={n === page ? "page" : undefined}
                 aria-label={t(L.goToPage, { page: n })}
-                className={`${base} tabular-nums ${n === page ? "bg-petrol text-on-petrol ring-petrol" : "bg-surface ring-line hover:ring-border"}`}
+                className={`${base} tabular-nums ${n === page ? "bg-petrol text-on-petrol ring-2 ring-[color:light-dark(var(--petrol),var(--foreground))]" : "bg-surface ring-1 ring-line hover:ring-border"}`}
               >
                 {n}
               </Link>
