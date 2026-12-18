@@ -15,7 +15,7 @@ import { WITHDRAWAL_DAYS } from "@/lib/returns/amount";
  * /zo-werkt-wonzo ("Bijgewerkt op"). One constant, like LEGAL_UPDATED: a date
  * written by hand per page would drift.
  */
-export const FACTS_UPDATED = new Date("2026-12-12T12:00:00Z");
+export const FACTS_UPDATED = new Date("2026-12-18T12:00:00Z");
 
 /** "Thaliastraat 267, 6846 XX Arnhem" → its parts; null when the address has another shape (then it is left out, not guessed). */
 export function postalAddress(address: string | null): { streetAddress: string; postalCode: string; addressLocality: string } | null {

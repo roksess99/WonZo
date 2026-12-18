@@ -78,7 +78,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <main id="inhoud" tabIndex={-1} className="flex-1 focus:outline-none">
           {children}
         </main>
-        <Footer locale={lang} m={m} />
+        <Footer locale={lang} m={m} showPayment={checkoutAvailable()} />
         <PageViewCounter />
         {/* Who sells, for search engines and AI answers; our own company details only (src/lib/structured-data.ts). */}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(organizationJsonLd(siteUrl)) }} />

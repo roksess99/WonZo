@@ -117,7 +117,7 @@ export async function loadOwnNames(db: Queryable): Promise<OwnNames> {
  * introduction — the supplier's text is still there.
  */
 export async function getProductIntro(locale: Locale, source: string, productId: string): Promise<string | null> {
-  if (!hasDatabase) return null;
+  if (!hasDatabase) return mockIntro(locale, productId);
   try {
     const texts = await loadProductTexts(getPool(), source, productId);
     return texts[locale] || null;
@@ -126,6 +126,22 @@ export async function getProductIntro(locale: Locale, source: string, productId:
     if (code !== "ER_NO_SUCH_TABLE") console.error("[catalog] product text", code ?? (err instanceof Error ? err.name : "unknown"));
     return null;
   }
+}
+
+/** The one product of the browser-test scenario "many" that has an own introduction (a copy of the shoe organiser, see provider.ts). */
+const MANY_INTRO_ID = "2300103";
+const MANY_INTRO: Record<Locale, string> = {
+  nl: "Eigen inleiding van de winkel.\n\nTweede alinea van de inleiding.",
+  en: "The shop's own introduction.\n\nSecond paragraph of the introduction.",
+};
+
+/**
+ * Without a database there are no own texts, except in the test scenario "many" (CATALOG_MOCK_SCENARIO, only in the
+ * browser tests): there one product has an introduction, so the order of the product page can be tested.
+ * The plain mock and the database route are unchanged.
+ */
+function mockIntro(locale: Locale, productId: string): string | null {
+  return process.env.CATALOG_MOCK_SCENARIO === "many" && productId === MANY_INTRO_ID ? MANY_INTRO[locale] : null;
 }
 
 export type SaveTextsResult = { ok: true; changed: boolean; version: number } | { ok: false; error: "too-long" | "name" | "changed" };

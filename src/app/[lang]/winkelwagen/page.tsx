@@ -41,6 +41,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/winkelwage
           delivery: m.product.delivery,
           holdNote: interpolate(m.cart.holdNote, { minutes: SNAPSHOT_VALID_MINUTES }),
           noImage: m.product.noImage,
+          payment: m.payment,
         }}
       />
     </Container>

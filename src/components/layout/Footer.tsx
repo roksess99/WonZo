@@ -5,12 +5,14 @@ import type { Locale } from "@/lib/i18n/config";
 import { t, type Messages } from "@/lib/i18n/messages";
 import { localizePath } from "@/lib/i18n/paths";
 import { Container } from "../ui";
+import { PaymentMethods } from "./PaymentMethods";
 
 /** The name in the credit line: the same in every language. */
 const CREDIT_NAME = "Nixlo";
 
 /** Company details visible on every page (docs/SCHERMEN.md § Vertrouwen; ACM). */
-export function Footer({ locale, m }: { locale: Locale; m: Messages }) {
+/** `showPayment`: only while checking out is on, so the shop does not promise a way to pay it cannot offer (read on the server, in the layout). */
+export function Footer({ locale, m, showPayment = false }: { locale: Locale; m: Messages; showPayment?: boolean }) {
   const missing = <em className="not-italic underline decoration-dotted">{m.contact.missing}</em>;
   const [creditBefore = "", creditAfter = ""] = m.credit.text.split("{name}");
   return (
@@ -78,6 +80,12 @@ export function Footer({ locale, m }: { locale: Locale; m: Messages }) {
           </address>
         </section>
       </Container>
+      {/* The ways to pay: the logos keep their own colours on the petrol footer (no tile, no border). */}
+      {showPayment ? (
+        <Container className="border-t border-on-petrol/20 py-4">
+          <PaymentMethods labels={m.payment} />
+        </Container>
+      ) : null}
       {/* Credit to the web designer (Nixlo): one quiet line under the columns. Only "Nixlo" is the link,
           in a new tab so the visitor keeps the shop open. Underlined in the sentence, not by colour alone
           (WCAG 1.4.1); the focus ring is the light one of the petrol footer (.on-petrol). */}

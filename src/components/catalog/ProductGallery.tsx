@@ -51,15 +51,18 @@ export function ProductGallery({ urls, name, labels }: Props) {
   if (!current) return <ProductImage src={undefined} alt={name} noImageText={labels.noImage} sizes="(min-width: 768px) 50vw, 100vw" />;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-3">
       <button ref={openerRef} type="button" onClick={() => setOpen(true)} aria-label={`${labels.enlarge}: ${name}`} className="cursor-zoom-in rounded-md">
         <ProductImage src={current} alt={name} noImageText={labels.noImage} priority={index === 0} sizes="(min-width: 768px) 50vw, 100vw" />
       </button>
 
       {total > 1 ? (
-        <ul aria-label={interpolate(labels.list, { name })} className="flex flex-wrap gap-2">
+        // One row that scrolls sideways on a phone (WZ-4 S-4): six photos no longer take two rows. The padding keeps the
+        // 2 px ring of the chosen one from being cut off by the scroll area (scroll-px keeps the snap from eating it); from md the thumbnails wrap as before.
+        // No tabIndex: the thumbnails are buttons, so the keyboard reaches each and the browser scrolls it into view.
+        <ul aria-label={interpolate(labels.list, { name })} className="flex snap-x scroll-px-1 gap-2 overflow-x-auto p-1 md:flex-wrap md:overflow-visible md:p-0">
           {urls.map((url, i) => (
-            <li key={url}>
+            <li key={url} className="shrink-0 snap-start">
               <button
                 type="button"
                 onClick={() => setIndex(i)}

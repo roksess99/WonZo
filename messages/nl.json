@@ -162,6 +162,12 @@
     "pageNext": "Volgende",
     "pageOf": "Pagina {page} van {pages}",
     "goToPage": "Ga naar pagina {page}",
+    "sortApply": "Sorteer",
+    "moreBrands": "Toon nog {count} merken",
+    "priceHint": "Hele euro's, bijvoorbeeld 25",
+    "priceIgnoredMin": "Bij \"Vanaf\" staat geen heel bedrag in euro's. Dat veld is niet gebruikt.",
+    "priceIgnoredMax": "Bij \"Tot en met\" staat geen heel bedrag in euro's. Dat veld is niet gebruikt.",
+    "priceRange": "\"Vanaf\" ({min}) is hoger dan \"Tot en met\" ({max}). Daardoor past er geen product.",
     "pageSuffix": "pagina {page}"
   },
   "search": {
@@ -413,7 +419,15 @@
     "stockText": "Dan kun je het niet bestellen. Het verdwijnt uit de categorieën en de zoekresultaten, en op de productpagina staat \"Tijdelijk uitverkocht\".",
     "returnsTitle": "Kan ik retourneren?",
     "returnsText": "Ja. Je hebt {days} dagen bedenktijd na ontvangst. Hoe je een product terugstuurt, lees je op de retourpagina.",
+    "payTitle": "Hoe kan ik betalen?",
+    "payText": "Je betaalt bij WonZo met iDEAL, Apple Pay, Google Pay of creditcard. Je kiest op de betaalpagina van Mollie; je kaartgegevens komen nooit bij ons.",
     "updated": "Bijgewerkt op {date}"
+  },
+  "payment": {
+    "methods": "Betalen kan met iDEAL, Apple Pay, Google Pay of creditcard",
+    "ideal": "iDEAL | Wero",
+    "applePay": "Apple Pay",
+    "googlePay": "Google Pay"
   },
   "guides": {
     "homeTitle": "Hulp bij kiezen",
@@ -422,6 +436,7 @@
     "updated": "Bijgewerkt op {date}",
     "inShort": "In het kort",
     "tipsTitle": "Waar let je op?",
+    "scrollHint": "Schuif opzij voor afmetingen, prijs en levertijd",
     "compareCaption": "{title}: de artikelen naast elkaar",
     "colProduct": "Product",
     "colDimensions": "Afmetingen",

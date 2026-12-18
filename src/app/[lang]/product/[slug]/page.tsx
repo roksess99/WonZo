@@ -125,23 +125,15 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbJsonLd(crumbs, siteUrl)) }} />
       <Breadcrumb label={m.a11y.breadcrumb} items={crumbs} />
 
-      <div className="grid gap-8 md:grid-cols-2">
+      {/* minmax(0,1fr): without it a long word in the name (e.g. "schoenenorganizer") set the column width and the page scrolled sideways at 320px (WCAG 1.4.10, measured 2026-12-18). */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-2">
         <ProductGallery urls={p.imageUrls} name={p.name} labels={{ ...m.product.gallery, noImage: m.product.noImage }} />
 
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-1">
             {p.brand ? <p className="text-label uppercase text-muted">{p.brand}</p> : null}
-            <h1 className="font-display text-h1 font-bold">{p.name}</h1>
+            <h1 className="font-display text-h1 font-bold break-words hyphens-auto">{p.name}</h1>
           </div>
-          {/* The shop's own words, open on the page (the supplier's text folds away below). Plain text, a blank line a new paragraph. */}
-          {intro
-            ? intro.split("\n\n").map((para, i) => (
-                <p key={i} className="max-w-prose whitespace-pre-line">
-                  {para}
-                </p>
-              ))
-            : null}
-
           {p.availability === "out_of_stock" ? (
             // Sold out (D-02 rule 5): the price of now, no delivery time and no button — there is nothing to order.
             <section aria-labelledby="sold-out" className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
@@ -220,6 +212,17 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/product
               </p>
             </section>
           )}
+          {/* The shop's own words, open on the page (the supplier's text folds away below). Plain text, a blank line a new paragraph.
+              After the buy block on every width (WZ-4 G-1): on a phone the price and the button come first; the text stays in the first HTML. */}
+          {intro ? (
+            <div data-testid="product-intro" className="flex flex-col gap-5">
+              {intro.split("\n\n").map((para, i) => (
+                <p key={i} className="max-w-prose whitespace-pre-line">
+                  {para}
+                </p>
+              ))}
+            </div>
+          ) : null}
           {guide ? (
             <p className="max-w-prose">
               {m.guides[guide.key].productTeaser}{" "}

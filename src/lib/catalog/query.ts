@@ -125,3 +125,25 @@ export function parseListingQuery(params: Record<string, string | string[] | und
     page: page !== undefined && page >= 1 ? page : undefined,
   };
 }
+
+export type ListingQueryProblem = "min" | "max" | "range";
+
+/**
+ * What `parseListingQuery` quietly ignored in the price fields, so the page can say so (WZ-4 UX-14):
+ * "min" or "max" was typed but is not a whole number of euros (the filter then does not apply), and
+ * "range" when both are fine but the minimum is above the maximum (nothing can match). An empty field is
+ * no problem: the filter form sends every field, also the ones nobody filled in. Separate from
+ * `ListingQuery`, which is used everywhere and compared whole in tests.
+ */
+export function listingQueryProblems(params: Record<string, string | string[] | undefined>): ListingQueryProblem[] {
+  const typed = (k: string) => {
+    const v = params[k];
+    return (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
+  };
+  const problems: ListingQueryProblem[] = [];
+  const { minPrice, maxPrice } = parseListingQuery(params);
+  if (typed("min") !== "" && minPrice === undefined) problems.push("min");
+  if (typed("max") !== "" && maxPrice === undefined) problems.push("max");
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) problems.push("range");
+  return problems;
+}

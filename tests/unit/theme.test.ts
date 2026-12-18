@@ -82,6 +82,20 @@ describe("contrast in both themes (WCAG 2.2 AA)", () => {
   });
 });
 
+describe("the current pill and page (WZ-4 UX-08)", () => {
+  it("dark: the 2 px ring in --foreground is at least 3:1 against the page, the card and the petrol fill of the pill (WCAG 1.4.11)", () => {
+    const t = tokens("dark");
+    expect(contrast(t.foreground!, t.background!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(t.foreground!, t.surface!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(t.foreground!, t.petrol!)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("light: the ring is the petrol of the fill itself, so the pill looks as before; the text on it keeps 4.5:1", () => {
+    const t = tokens("light");
+    expect(contrast(t["on-petrol"]!, t.petrol!)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe("the visitor's choice", () => {
   it("only light or dark is taken from storage; anything else leaves it to the device", () => {
     expect(parseThemeChoice("dark")).toBe("dark");

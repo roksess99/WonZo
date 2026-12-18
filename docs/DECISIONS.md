@@ -52,7 +52,7 @@ D-01 leverancier ────────┬─► D-02 assortiment, D-04 inkoop
 D-01 + D-05 + D-18 ──────► D-10 privacy en cookies
 D-01 + D-06 ─────────────► D-31 catalogus synchroniseren
 
-Zonder afhankelijkheid (open): D-11, D-12, D-15, D-20, D-21, D-23, D-24, D-29, D-33, D-34, D-37, D-38, D-39, D-40
+Zonder afhankelijkheid (open): D-11, D-12, D-15, D-20, D-21, D-23, D-24, D-29, D-33, D-34, D-37, D-38, D-39, D-40, D-41
 ```
 
 ---
@@ -1906,10 +1906,49 @@ unit-tests, de omvang van `/wonen` met 285 artikelen is niet opnieuw gemeten.
 
 ---
 
+## D-41 · Adres aanvullen op postcode en huisnummer
+
+- **Status:** OPEN
+- **Depends on:** —
+
+**Gebruiker (2026-12-18):** het afrekenformulier vult straat en plaats aan
+met de API van **gratis-postcodedata.nl**.
+
+GEDOCUMENTEERD (gratis-postcodedata.nl en de OpenAPI-beschrijving 2.1.0,
+gelezen 2026-12-18):
+- `GET /api/postcode/{postcode}/{huisnummer}`, zonder sleutel en zonder account;
+- 60 verzoeken per minuut per IP-adres, en een 429 als dat op is;
+- 404 als het adres niet bestaat;
+- Nederland en België;
+- gebouwd door LJPc, "100 % gratis en open source", met de dataset op GitHub.
+
+**Niet gevonden:**
+- voorwaarden of licentie (of commercieel gebruik mag);
+- een privacyverklaring en wat de dienst logt;
+- de databron (BAG?);
+- CORS-headers;
+- een SLA.
+
+**Uitwerking (Claude, te bevestigen in de story WZ-6):**
+- Het verzoek gaat via de eigen server, niet vanuit de browser. Zo ziet de dienst het IP-adres van de klant niet, en blijft de CSP gelijk.
+- Alleen postcode en huisnummer gaan erheen.
+- Alleen adressen in Nederland (D-14).
+- De velden blijven altijd met de hand in te vullen: valt de dienst uit (429, 503, timeout), dan kan de klant gewoon verder.
+- Postcode en huisnummer vormen samen een adres, dus een persoonsgegeven: er komt een regel in `docs/PRIVACY.md` § Ontvangers.
+
+**Te beantwoorden:**
+- de licentie of voorwaarden van de dienst (GitHub nalezen);
+- of de grens van 60 per minuut, die voor de hele winkel geldt omdat alles via één server-IP loopt, genoeg is;
+- akkoord van de eigenaar op een ontvanger zonder privacyverklaring.
+
+---
+
 ## Beslislog
 
 | Datum | Beslissing | Wijziging |
 |---|---|---|
+| 2026-12-18 | D-05, D-33 | WZ-4 (lead, na de review): de betaalmethodes (logo's en tekst) staan alleen als afrekenen aanstaat (`checkoutAvailable()`); bij "uit" zou het een belofte zijn die de knop ontkent. Merkfilter: "Toon nog n merken". Google Pay in een vak van 72 px, zodat het zichtbaar even hoog is als de andere logo's (bestand onbewerkt) |
+| 2026-12-18 | D-33, D-38, D-41 | Gebruiker (GATE 1 van WZ-4 en WZ-5): betaalmethodes met de officiële logo's (iDEAL \| Wero, Apple Pay, Google Pay), creditcard als tekst; koopblok vóór de eigen inleiding (G-1); in het donkere thema een rand van 2 px op de gekozen pil en de huidige pagina, zonder nieuwe kleur (D-33, de kleuren blijven ter goedkeuring); de gids heeft als publicatie- en wijzigingsdatum 2026-12-08 en de organisatie als auteur (D-38). Nieuw: D-41, adres aanvullen met gratis-postcodedata.nl (WZ-6) |
 | 2026-12-12 | D-40 | Gebruiker (WZ-2): categorieën in pagina's van 48 (`?pagina=N`); geen FAQPage-markup; rechtsvorm "eenmanszaak" in de bedrijfsgegevens, geen telefoon of `sameAs`; AI-crawlers blijven toegestaan |
 | 2026-12-12 | D-17 | Gebruiker (WZ-1): Playwright en `@axe-core/playwright` toevoegen; ook voor WZ-1: kleinste tekst 14 px (BRAND volgt SCHERMEN), slanke kop op afrekenen, koopblok met knop over de volle breedte, merk blijft op de productkaart (SCHERMEN aangepast), 30-minutenmelding bij de betaalknop zonder afteller |
 | 2026-12-08 | D-02 | Gebruiker: een artikel dat alleen op voorraad afvalt, houdt zijn pagina als "tijdelijk uitverkocht" (zonder knop, `OutOfStock`) tot 30 dagen na het laatste moment dat het te koop was, daarna 404 (migratie 0016). Gebouwd; de 30 dagen te bevestigen |

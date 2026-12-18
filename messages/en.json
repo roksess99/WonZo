@@ -162,6 +162,12 @@
     "pageNext": "Next",
     "pageOf": "Page {page} of {pages}",
     "goToPage": "Go to page {page}",
+    "sortApply": "Sort",
+    "moreBrands": "Show {count} more brands",
+    "priceHint": "Whole euros, for example 25",
+    "priceIgnoredMin": "\"From\" is not a whole amount in euros. That field was not used.",
+    "priceIgnoredMax": "\"Up to\" is not a whole amount in euros. That field was not used.",
+    "priceRange": "\"From\" ({min}) is higher than \"Up to\" ({max}). That is why no product fits.",
     "pageSuffix": "page {page}"
   },
   "search": {
@@ -413,7 +419,15 @@
     "stockText": "Then you cannot order it. It disappears from the categories and search results, and the product page says \"Temporarily sold out\".",
     "returnsTitle": "Can I return something?",
     "returnsText": "Yes. You have {days} days to change your mind after receiving your order. How to send a product back is explained on the returns page.",
+    "payTitle": "How can I pay?",
+    "payText": "You pay at WonZo with iDEAL, Apple Pay, Google Pay or credit card. You choose on the payment page of Mollie; your card details never reach us.",
     "updated": "Last updated {date}"
+  },
+  "payment": {
+    "methods": "Pay with iDEAL, Apple Pay, Google Pay or credit card",
+    "ideal": "iDEAL | Wero",
+    "applePay": "Apple Pay",
+    "googlePay": "Google Pay"
   },
   "guides": {
     "homeTitle": "Help choosing",
@@ -422,6 +436,7 @@
     "updated": "Updated on {date}",
     "inShort": "In short",
     "tipsTitle": "What to look for",
+    "scrollHint": "Scroll sideways for dimensions, price and delivery",
     "compareCaption": "{title}: the products side by side",
     "colProduct": "Product",
     "colDimensions": "Dimensions",

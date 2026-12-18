@@ -59,13 +59,16 @@ async function SectionProducts({ locale, m, guide, catalog: pending, sectionKey,
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd(itemListJsonLd(title, rows.map(({ p, href }) => ({ name: p.name, href })), siteUrl)) }}
       />
-      {/* Scrolls sideways on a phone; focusable so a keyboard can scroll it too (WCAG 2.1.1). */}
+      {/* The hint is for the widths where the table scrolls; from md it fits and the line would only be noise. */}
+      <p className="text-body-sm text-muted md:hidden">{g.scrollHint}</p>
+      {/* Scrolls sideways on a phone; focusable so a keyboard can scroll it too (WCAG 2.1.1). The first column
+          stays in view (sticky, start-0) with a line on its edge, so the rest visibly runs on beneath it. */}
       <div role="region" aria-label={caption} tabIndex={0} className="overflow-x-auto rounded-md ring-1 ring-line">
         <table className="w-full min-w-xl text-start text-body-sm">
           <caption className="sr-only">{caption}</caption>
           <thead className="bg-surface">
             <tr>
-              <th scope="col" className="p-3 text-start font-medium">{g.colProduct}</th>
+              <th scope="col" className="sticky start-0 z-10 w-32 min-w-32 max-w-32 break-words bg-surface p-3 text-start font-medium shadow-[inset_-1px_0_0_var(--border)] sm:w-auto sm:min-w-0 sm:max-w-56">{g.colProduct}</th>
               <th scope="col" className="p-3 text-start font-medium">{g.colDimensions}</th>
               <th scope="col" className="p-3 text-end font-medium">{g.colPrice}</th>
               <th scope="col" className="p-3 text-start font-medium">{g.colDelivery}</th>
@@ -74,8 +77,8 @@ async function SectionProducts({ locale, m, guide, catalog: pending, sectionKey,
           <tbody>
             {rows.map(({ p, href }) => (
               <tr key={p.id} className="border-t border-line">
-                <th scope="row" className="p-3 text-start font-normal">
-                  <Link href={href} className="underline decoration-1 underline-offset-4 hover:decoration-2">
+                <th scope="row" className="sticky start-0 z-10 w-32 min-w-32 max-w-32 break-words bg-background p-3 text-start font-normal shadow-[inset_-1px_0_0_var(--border)] sm:w-auto sm:min-w-0 sm:max-w-56">
+                  <Link href={href} className="inline-flex min-h-6 items-center underline decoration-1 underline-offset-4 hover:decoration-2">
                     {p.name}
                   </Link>
                 </th>
