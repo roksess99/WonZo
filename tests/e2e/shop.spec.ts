@@ -159,6 +159,29 @@ test.describe("reflow at 320px (WCAG 1.4.10)", () => {
   });
 });
 
+// UX-01 (WZ-3): with an item in the cart the count made the header row 404px wide on every phone (measured live
+// 2026-12-14). The test above runs with an empty cart and missed it, so here the cart is filled first.
+test.describe("reflow with a filled cart (WCAG 1.4.10, UX-01)", () => {
+  for (const width of [320, 360, 375]) {
+    test.describe(`${width}px`, () => {
+      test.use({ viewport: { width, height: 800 } });
+      test("the header fits on shop and checkout pages", async ({ page }) => {
+        await openFirstProduct(page);
+        await page.getByRole("button", { name: "In winkelwagen" }).click();
+        await expect(page.getByRole("status").filter({ hasText: "Toegevoegd aan je winkelwagen" })).toBeVisible();
+        for (const path of ["/", "/wonen", "/winkelwagen", "/afrekenen"]) {
+          await page.goto(path);
+          await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+          expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(width);
+        }
+        // The count is still there, and still read out.
+        await page.goto("/");
+        await expect(page.getByRole("link", { name: /Winkelwagen.*aantal artikelen: 1/ })).toBeVisible();
+      });
+    });
+  }
+});
+
 test.describe("axe: WCAG 2.x A and AA", () => {
   const pages: [string, string][] = [
     ["home", "/"],

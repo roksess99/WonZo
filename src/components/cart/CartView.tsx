@@ -104,7 +104,7 @@ export function CartView({ locale, labels, checkoutOn }: { locale: Locale; label
   const hasProblems = shown.some(({ quoted }) => quoted.status !== "ok");
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[1fr_22rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <ul aria-label={labels.itemsLabel} aria-busy={busy} className="flex flex-col divide-y divide-line rounded-md bg-surface ring-1 ring-line">
         {shown.map(({ line, quoted }) => (
           <CartRow key={`${line.source}:${line.productId}`} locale={locale} line={line} quoted={quoted} labels={labels} />

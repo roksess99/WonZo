@@ -16,7 +16,7 @@ export function LanguageSwitch({ locale, label, title }: { locale: Locale; label
       hrefLang={other}
       lang={other}
       aria-label={title}
-      className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 hover:bg-background"
+      className="inline-flex min-h-11 items-center gap-2 rounded-md px-2 hover:bg-background sm:px-3"
     >
       <GlobeIcon />
       <span>{label}</span>
