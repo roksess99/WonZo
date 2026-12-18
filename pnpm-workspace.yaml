@@ -18,3 +18,8 @@ verifyDepsBeforeRun: false
 # versions; remove once vitest itself resolves a fixed vite.
 overrides:
   "vite@<8.3.3": "8.3.8"
+  # semver 6 comes in through @babel/core (styled-jsx in next, and
+  # eslint-plugin-react-hooks); `pnpm update semver` left 6.3.1, which has
+  # the range-parsing ReDoS (GHSA-rfgr-cjwv-66j6, fixed in 6.3.2; Hostinger
+  # and pnpm audit, 2026-12-18). Remove once @babel/core resolves 6.3.2 itself.
+  "semver@>=6.0.0 <6.3.2": "6.3.2"
