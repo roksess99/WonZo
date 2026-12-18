@@ -66,7 +66,37 @@ function mockRecords(): SupplierRecord[] {
       brand: product.manufacturer !== null ? (brands.get(product.manufacturer) ?? null) : null,
     });
   }
-  return records;
+  return mockScenario() === "many" ? multiply(records, MANY_COPIES) : records;
+}
+
+/** How many times the "many" scenario repeats the fixtures: 9 products in Wonen become 90, i.e. two pages of 48. */
+const MANY_COPIES = 10;
+
+/**
+ * Scenario `CATALOG_MOCK_SCENARIO=many` (development and the browser tests only; unset it is never reached):
+ * the same fixtures repeated under new ids, so a category has more than one page and the pagination can be
+ * seen. Copies of one product differ in id, sku and name, and nothing else.
+ */
+function multiply(records: SupplierRecord[], copies: number): SupplierRecord[] {
+  const out: SupplierRecord[] = [];
+  for (let k = 0; k < copies; k++) {
+    const offset = k * 1_000_000;
+    const suffix = k === 0 ? "" : ` ${k + 1}`;
+    for (const r of records) {
+      out.push({
+        ...r,
+        product: { ...r.product, id: r.product.id + offset, sku: `${r.product.sku}${suffix.trim()}` },
+        stock: r.stock && { ...r.stock, id: r.stock.id + offset },
+        info: {
+          nl: r.info.nl && { ...r.info.nl, id: r.info.nl.id + offset, name: `${r.info.nl.name}${suffix}` },
+          en: r.info.en && { ...r.info.en, id: r.info.en.id + offset, name: `${r.info.en.name}${suffix}` },
+        },
+        images: r.images && { ...r.images, id: r.images.id + offset },
+        compliance: r.compliance && { ...r.compliance, id: r.compliance.id + offset },
+      });
+    }
+  }
+  return out;
 }
 
 export type CatalogSource = "mock" | "database";

@@ -6,17 +6,31 @@
 
 import type { Product, SoldOutProduct } from "@/lib/catalog/types";
 import { company } from "@/lib/company";
+import { companyDefinition, postalAddress } from "@/lib/company-facts";
 import { toDecimalString } from "@/lib/money";
 import { shippingFor } from "@/lib/pricing/shipping";
 import { WITHDRAWAL_DAYS } from "@/lib/returns/amount";
 
-/** "Thaliastraat 267, 6846 XX Arnhem" → its parts; null when the address has another shape (then it is left out, not guessed). */
-export function postalAddress(address: string | null): { streetAddress: string; postalCode: string; addressLocality: string } | null {
-  const m = /^(.+?),\s*(\d{4}\s?[A-Z]{2})\s+(.+)$/.exec(address?.trim() ?? "");
-  return m ? { streetAddress: m[1]!, postalCode: m[2]!, addressLocality: m[3]! } : null;
+export { postalAddress };
+
+/**
+ * The 14-day withdrawal window, once: the product's offer and the shop's own
+ * markup both use it, so they cannot differ (WZ-2 S-05).
+ */
+export function returnPolicyJsonLd() {
+  return {
+    "@type": "MerchantReturnPolicy",
+    applicableCountry: "NL",
+    returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+    merchantReturnDays: WITHDRAWAL_DAYS,
+    returnMethod: "https://schema.org/ReturnByMail",
+  };
 }
 
-/** Who sells: on every page, so search engines and AI answers know the shop as one company (D-35: company details). */
+/**
+ * Who sells: on every page, so search engines and AI answers know the shop as one company (D-35: company details).
+ * Only confirmed fields: no sameAs and no telephone, because the owner has none to give (2026-12-12).
+ */
 export function organizationJsonLd(base: URL) {
   const address = postalAddress(company.address);
   return {
@@ -28,10 +42,20 @@ export function organizationJsonLd(base: URL) {
     url: new URL("/", base).toString(),
     logo: new URL("/brand/png/wonzo-mark-512px.png", base).toString(),
     email: company.email,
+    // The same definition as on /zo-werkt-wonzo, in the shop's default language.
+    description: companyDefinition("nl"),
     ...(company.vat ? { vatID: company.vat } : {}),
     identifier: { "@type": "PropertyValue", propertyID: "KvK", value: company.kvk },
     ...(address ? { address: { "@type": "PostalAddress", ...address, addressCountry: "NL" } } : {}),
     areaServed: { "@type": "Country", name: "NL" },
+    hasMerchantReturnPolicy: returnPolicyJsonLd(),
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer service",
+      email: company.email,
+      url: new URL("/contact", base).toString(),
+      availableLanguage: ["nl", "en"],
+    },
   };
 }
 
@@ -75,13 +99,7 @@ export function productJsonLd(p: Product | SoldOutProduct, url: string, base: UR
               },
             }),
       },
-      hasMerchantReturnPolicy: {
-        "@type": "MerchantReturnPolicy",
-        applicableCountry: "NL",
-        returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
-        merchantReturnDays: WITHDRAWAL_DAYS,
-        returnMethod: "https://schema.org/ReturnByMail",
-      },
+      hasMerchantReturnPolicy: returnPolicyJsonLd(),
     },
   };
 }

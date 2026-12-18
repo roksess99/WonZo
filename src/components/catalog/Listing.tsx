@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { applyQuery, brandFacet, type ListingQuery, type SortOption } from "@/lib/catalog/query";
+import { applyQuery, brandFacet, paginate, type ListingQuery, type SortOption } from "@/lib/catalog/query";
 import type { Product } from "@/lib/catalog/types";
 import type { Locale } from "@/lib/i18n/config";
 import { t, type Messages } from "@/lib/i18n/messages";
 import { localizePath } from "@/lib/i18n/paths";
 import { CloseIcon } from "../icons";
 import { StateMessage } from "../ui";
+import { Pagination } from "./Pagination";
 import { ProductGrid } from "./ProductGrid";
 
 type Props = {
@@ -21,13 +22,15 @@ type Props = {
 };
 
 function urlWith(path: string, query: ListingQuery, change: Partial<ListingQuery>): string {
-  const q = { ...query, ...change };
+  // Changing a filter or the sort starts again at page 1: only an explicit `page` in `change` keeps one.
+  const q = { ...query, page: undefined, ...change };
   const params = new URLSearchParams();
   if (q.q) params.set("q", q.q);
   for (const b of q.brands ?? []) params.append("brand", b);
   if (q.minPrice !== undefined) params.set("min", String(q.minPrice));
   if (q.maxPrice !== undefined) params.set("max", String(q.maxPrice));
   if (q.sort && q.sort !== "recommended") params.set("sort", q.sort);
+  if (q.page !== undefined && q.page > 1) params.set("pagina", String(q.page));
   const s = params.toString();
   return s ? `${path}?${s}` : path;
 }
@@ -38,6 +41,7 @@ function urlWith(path: string, query: ListingQuery, change: Partial<ListingQuery
  */
 export function Listing({ locale, m, path, products, query, emptyBaseText }: Props) {
   const results = applyQuery(products, query);
+  const paged = paginate(results, query.page);
   const brands = brandFacet(products);
   const L = m.listing;
 
@@ -140,7 +144,7 @@ export function Listing({ locale, m, path, products, query, emptyBaseText }: Pro
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="font-medium" role="status">
-            {results.length === 1 ? L.resultsOne : t(L.results, { count: results.length })}
+            {results.length === 1 ? L.resultsOne : paged.pageCount > 1 && !paged.outOfRange ? t(L.resultsPaged, { count: results.length, page: paged.page, pages: paged.pageCount }) : t(L.results, { count: results.length })}
           </p>
           {chips.length ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -167,9 +171,17 @@ export function Listing({ locale, m, path, products, query, emptyBaseText }: Pro
           <StateMessage title={L.emptyTitle} text={emptyBaseText} action={{ href: localizePath(locale, "/"), label: L.emptyAllAction }} />
         ) : results.length === 0 ? (
           <StateMessage title={L.emptyTitle} text={L.emptyText} action={{ href: urlWith(path, { q: query.q }, {}), label: L.reset }} />
+        ) : paged.outOfRange ? (
+          // Beyond the last page: an invitation back to the list, not an error (a 404 cannot be sent from inside the stream).
+          <StateMessage title={L.pageOutTitle} text={L.pageOutText} action={{ href: urlWith(path, query, { page: paged.pageCount }), label: L.pageOutAction }} />
         ) : (
-          /* Listing always sits directly under the page's h1, so the cards are h2 (no jump h1 -> h3). */
-          <ProductGrid products={results} locale={locale} m={m} headingLevel="h2" />
+          <>
+            {/* The page's h1 and the h2 above this list come first, so the cards are h3 (the ProductGrid default). */}
+            <ProductGrid products={paged.items} locale={locale} m={m} />
+            {paged.pageCount > 1 ? (
+              <Pagination label={L.pagination} page={paged.page} pageCount={paged.pageCount} href={(n) => urlWith(path, query, { page: n })} m={m} />
+            ) : null}
+          </>
         )}
       </div>
     </div>

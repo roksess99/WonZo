@@ -15,7 +15,50 @@ export type ListingQuery = {
   minPrice?: number;
   maxPrice?: number;
   sort?: SortOption;
+  /** Page of the list, from 1; absent means page 1. */
+  page?: number;
 };
+
+/** Products per page (D-40): divisible by 2, 3 and 4, so the grid never ends on a half row. */
+export const PAGE_SIZE = 48;
+
+/** True when the query narrows or reorders the list: such a variant is not for the search index (src/lib/seo.ts). */
+export function hasListingFilters(query: ListingQuery): boolean {
+  return !!(query.q || query.brands?.length || query.minPrice !== undefined || query.maxPrice !== undefined || (query.sort && query.sort !== "recommended"));
+}
+
+export type Paged<T> = {
+  items: T[];
+  /** The page asked for (at least 1). */
+  page: number;
+  pageCount: number;
+  total: number;
+  /** Beyond the last page: no items, and the page shows a way back instead of an error. */
+  outOfRange: boolean;
+};
+
+/** The window of page `page`. An empty list has one (empty) page; a page past the end is flagged, not clamped. */
+export function paginate<T>(list: T[], page = 1, size = PAGE_SIZE): Paged<T> {
+  const current = Number.isInteger(page) && page >= 1 ? page : 1;
+  const pageCount = Math.max(1, Math.ceil(list.length / size));
+  return { items: list.slice((current - 1) * size, current * size), page: current, pageCount, total: list.length, outOfRange: current > pageCount };
+}
+
+/**
+ * The page numbers to link to: first, last and the neighbours of the current page, with
+ * a gap marker where numbers are left out. Pure, so it is tested without a browser.
+ */
+export function pageWindow(page: number, pageCount: number): (number | "gap")[] {
+  const wanted = new Set([1, pageCount, page - 1, page, page + 1].filter((n) => n >= 1 && n <= pageCount));
+  const sorted = [...wanted].sort((a, b) => a - b);
+  const out: (number | "gap")[] = [];
+  for (const n of sorted) {
+    const last = out[out.length - 1];
+    if (typeof last === "number" && n - last > 1) out.push("gap");
+    out.push(n);
+  }
+  return out;
+}
 
 export function search(products: Product[], q: string): Product[] {
   const terms = normalizeForSearch(q).split(/\s+/).filter(Boolean);
@@ -71,11 +114,14 @@ export function parseListingQuery(params: Record<string, string | string[] | und
     return Number(v);
   };
   const sort = one("sort");
+  // "pagina": 0, negative, not a number or absurdly large is ignored (page 1), never trusted.
+  const page = int("pagina");
   return {
     q: one("q")?.slice(0, 100).trim() || undefined,
     brands: many("brand"),
     minPrice: int("min"),
     maxPrice: int("max"),
     sort: sortOptions.includes(sort as SortOption) ? (sort as SortOption) : undefined,
+    page: page !== undefined && page >= 1 ? page : undefined,
   };
 }

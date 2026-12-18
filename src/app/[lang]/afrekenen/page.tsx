@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/afrekenen"
   if (!isLocale(lang)) return {};
   const m = getMessages(lang);
   // Per visitor: nothing to index.
-  return { ...pageMetadata(lang, { nl: "/afrekenen", en: "/en/checkout" }, m.checkout.title, m.checkout.metaDescription), robots: { index: false } };
+  return pageMetadata(lang, { nl: "/afrekenen", en: "/en/checkout" }, m.checkout.title, m.checkout.metaDescription, undefined, { noindex: true });
 }
 
 /**
