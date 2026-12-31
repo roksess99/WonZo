@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Card, EmptyState, Notice, PageHeader, Tabs } from "@/components/admin/ui";
 import { requirePage } from "@/lib/admin/access";
 import { adminMessages } from "@/lib/admin/messages";
 import { getPool, hasDatabase } from "@/lib/db";
@@ -36,35 +36,22 @@ export default async function StatsPage({ searchParams }: PageProps<"/beheer/sta
 
   return (
     <>
-      <h1 className="font-display text-h1 font-bold">{m.title}</h1>
-      <p className="max-w-prose text-muted">{m.intro}</p>
-      <nav aria-label={m.periods} className="flex gap-6">
-        {PERIODS.map((p) => (
-          <Link key={p} href={`/beheer/statistieken?dagen=${p}`} aria-current={p === days ? "page" : undefined} className={p === days ? "font-bold underline" : "underline-offset-4 hover:underline"}>
-            {interpolate(m.period, { days: p })}
-          </Link>
-        ))}
-      </nav>
+      <PageHeader title={m.title} intro={m.intro} />
+      <Tabs label={m.periods} items={PERIODS.map((p) => ({ key: p, href: `/beheer/statistieken?dagen=${p}`, label: interpolate(m.period, { days: p }), current: p === days }))} />
       {stats === null ? (
-        <p role="alert" className="font-medium text-danger">
-          {adminMessages().dashboard.loadError}
-        </p>
+        <Notice tone="danger">
+          <p className="font-medium">{adminMessages().dashboard.loadError}</p>
+        </Notice>
       ) : (
         <>
           <p className="text-h2 font-display tabular-nums">{interpolate(m.total, { count: nf.format(stats.total), days })}</p>
           {funnel ? (
-            <section aria-labelledby="funnel" className="flex max-w-xl flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
-              <h2 id="funnel" className="font-display text-h2">
-                {m.funnelTitle}
-              </h2>
+            <Card titleId="funnel" title={m.funnelTitle} className="max-w-xl">
               <FunnelList f={funnel} days={days} m={m} />
-            </section>
+            </Card>
           ) : null}
-          <div className="grid items-start gap-6 lg:grid-cols-2">
-            <section aria-labelledby="pages" className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
-              <h2 id="pages" className="font-display text-h2">
-                {m.pagesTitle}
-              </h2>
+          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
+            <Card titleId="pages" title={m.pagesTitle}>
               {stats.pages.length ? (
                 <table className="w-full border-collapse text-start tabular-nums">
                   <thead className="text-body-sm text-muted">
@@ -83,13 +70,10 @@ export default async function StatsPage({ searchParams }: PageProps<"/beheer/sta
                   </tbody>
                 </table>
               ) : (
-                <p className="text-muted">{m.empty}</p>
+                <EmptyState>{m.empty}</EmptyState>
               )}
-            </section>
-            <section aria-labelledby="per-day" className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
-              <h2 id="per-day" className="font-display text-h2">
-                {m.perDayTitle}
-              </h2>
+            </Card>
+            <Card titleId="per-day" title={m.perDayTitle}>
               <table className="w-full border-collapse text-start tabular-nums">
                 <thead className="text-body-sm text-muted">
                   <tr className="border-b border-line">
@@ -106,7 +90,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/beheer/sta
                   ))}
                 </tbody>
               </table>
-            </section>
+            </Card>
           </div>
         </>
       )}

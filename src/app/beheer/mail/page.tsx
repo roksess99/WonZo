@@ -1,3 +1,4 @@
+import { Card, PageHeader, Tabs } from "@/components/admin/ui";
 import { requirePage } from "@/lib/admin/access";
 import { adminMessages } from "@/lib/admin/messages";
 import { company } from "@/lib/company";
@@ -61,37 +62,19 @@ export default async function MailPreviewPage({ searchParams }: PageProps<"/behe
 
   return (
     <>
-      <h1 className="font-display text-h1 font-bold">{m.title}</h1>
-      <p className="max-w-prose text-muted">{m.intro}</p>
-      <nav aria-label={m.examples}>
-        <ul className="flex flex-wrap gap-2">
-          {EXAMPLES.map((e) => (
-            <li key={e.id}>
-              <a
-                href={`/beheer/mail?voorbeeld=${e.id}`}
-                aria-current={e.id === example.id ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center rounded-md px-4 font-medium ring-1 ring-line ${e.id === example.id ? "bg-petrol text-on-petrol" : "bg-surface"}`}
-              >
-                {e.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <PageHeader title={m.title} intro={m.intro} />
+      <Tabs reload label={m.examples} items={EXAMPLES.map((e) => ({ key: e.id, href: `/beheer/mail?voorbeeld=${e.id}`, label: e.label, current: e.id === example.id }))} />
       {mails.map((x) => (
-        <section key={x.id} aria-labelledby={`mail-${x.id}`} className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
-          <h2 id={`mail-${x.id}`} className="font-display text-h2">
-            {x.label}
-          </h2>
-          <p>
+        <Card key={x.id} titleId={`mail-${x.id}`} title={x.label}>
+          <p className="break-words">
             <span className="text-muted">{m.subject}:</span> <strong>{x.mail.subject}</strong>
           </p>
           <iframe title={`${x.label} — HTML`} srcDoc={x.mail.html} sandbox="" className="h-[36rem] w-full rounded-md bg-background ring-1 ring-line" />
           <details>
-            <summary className="cursor-pointer font-medium">{m.textVersion}</summary>
-            <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md bg-background p-4 text-body-sm">{x.mail.text}</pre>
+            <summary className="min-h-11 cursor-pointer py-2.5 font-medium">{m.textVersion}</summary>
+            <pre className="mt-2 rounded-md bg-background p-4 text-body-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{x.mail.text}</pre>
           </details>
-        </section>
+        </Card>
       ))}
     </>
   );

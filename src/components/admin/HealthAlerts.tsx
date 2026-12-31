@@ -4,10 +4,11 @@ import type { MailHealth } from "@/lib/mail";
 import type { PaymentHealth } from "@/lib/payments/health";
 import { refundClock, refundDeadline } from "@/lib/returns/amount";
 import { interpolate } from "@/lib/text";
-import { AlertIcon, InfoIcon } from "../icons";
+import Link from "next/link";
 import { shortDate } from "./format";
+import { linkClass, Notice as NoticeBox } from "./ui";
 
-type Notice = { tone: "danger" | "info"; title: string; text?: string };
+type Notice = { tone: "danger" | "info"; title: string; text?: string; returns?: boolean };
 
 /** How purchasing at the supplier stands (SUPPLIER_ORDERING), with the purchase orders that wait. */
 export type OrderingStatus = { mode: "off" | "sandbox" | "live" | "bad-config"; waiting: number };
@@ -78,21 +79,22 @@ function supplierNotices(h: SupplierHealth, m: AdminMessages["health"]): Notice[
 }
 
 /**
- * Red at the top for everyone, whatever their role: a shop where nobody can
- * pay is not a question of permissions (docs/BEHEER.md § Een werkende
- * sleutel is geen werkende kassa).
- */
-/**
  * Returns that wait, for everyone (the law has a clock on them, docs/RETOUREN.md):
  * red once the first deadline is near or past.
  */
 function returnNotices(r: { count: number; earliestRequestedAt: Date | null } | null, now: Date, m: AdminMessages["health"]): Notice[] {
   if (!r || !r.count || !r.earliestRequestedAt) return [];
   const clock = refundClock(r.earliestRequestedAt, now);
-  const title = interpolate(r.count === 1 ? m.returnsWaitingOne : m.returnsWaiting, { count: r.count, date: shortDate(refundDeadline(r.earliestRequestedAt)) });
-  return [{ tone: clock === "ok" ? "info" : "danger", title, text: m.returnsWaitingText }];
+  const one = r.count === 1;
+  const title = interpolate(clock === "late" ? (one ? m.returnsLateOne : m.returnsLate) : one ? m.returnsWaitingOne : m.returnsWaiting, { count: r.count, date: shortDate(refundDeadline(r.earliestRequestedAt)) });
+  return [{ tone: clock === "ok" ? "info" : "danger", title, text: m.returnsWaitingText, returns: true }];
 }
 
+/**
+ * Red at the top for everyone, whatever their role: a shop where nobody can
+ * pay is not a question of permissions (docs/BEHEER.md § Een werkende
+ * sleutel is geen werkende kassa).
+ */
 export function HealthAlerts({
   payment,
   supplier,
@@ -101,6 +103,8 @@ export function HealthAlerts({
   returns,
   now,
   m,
+  tone,
+  returnsLink,
 }: {
   payment: PaymentHealth;
   supplier: SupplierHealth;
@@ -109,28 +113,29 @@ export function HealthAlerts({
   returns: { count: number; earliestRequestedAt: Date | null } | null;
   now: Date;
   m: AdminMessages["health"];
+  /** The overview shows the red ones above the work and the rest below it. */
+  tone: Notice["tone"];
+  /** Only for whoever may open the returns. */
+  returnsLink: { href: string; label: string } | null;
 }) {
-  // Red first, whatever the order of the checks.
-  const notices = [...paymentNotices(payment, m), ...supplierNotices(supplier, m), ...returnNotices(returns, now, m), ...mailNotices(mail, m), ...orderingNotices(ordering, m)].sort((a, b) => (a.tone === b.tone ? 0 : a.tone === "danger" ? -1 : 1));
+  const notices = [...paymentNotices(payment, m), ...supplierNotices(supplier, m), ...returnNotices(returns, now, m), ...mailNotices(mail, m), ...orderingNotices(ordering, m)].filter((n) => n.tone === tone);
   if (!notices.length) return null;
   return (
     <ul className="flex flex-col gap-3">
-      {notices.map((n) => {
-        const Icon = n.tone === "danger" ? AlertIcon : InfoIcon;
-        return (
-          <li
-            key={n.title}
-            role={n.tone === "danger" ? "alert" : "status"}
-            className={`flex gap-3 rounded-md border-l-4 p-4 ${n.tone === "danger" ? "border-danger bg-danger-soft" : "border-petrol bg-surface ring-1 ring-line"}`}
-          >
-            <Icon className={`mt-0.5 size-5 shrink-0 ${n.tone === "danger" ? "text-danger" : ""}`} />
-            <div className="flex flex-col gap-1">
-              <p className="font-bold">{n.title}</p>
-              {n.text ? <p className="text-body-sm">{n.text}</p> : null}
-            </div>
-          </li>
-        );
-      })}
+      {notices.map((n) => (
+        <li key={n.title}>
+          <NoticeBox tone={n.tone} title={n.title}>
+            {n.text ? <p className="text-body-sm">{n.text}</p> : null}
+            {n.returns && returnsLink ? (
+              <p>
+                <Link href={returnsLink.href} className={`${linkClass} font-medium decoration-2`}>
+                  {returnsLink.label}
+                </Link>
+              </p>
+            ) : null}
+          </NoticeBox>
+        </li>
+      ))}
     </ul>
   );
 }

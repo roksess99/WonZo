@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { searchInvoicesAction, type InvoiceSearchState } from "@/app/beheer/facturen/actions";
 import type { AdminMessages } from "@/lib/admin/messages";
+import { Button, hintClass, inputClass } from "./ui";
 import { InvoiceTable } from "./InvoiceTable";
 
 /** By invoice number, order number, name, e-mail address or amount (docs/BEHEER.md § Facturen). */
@@ -13,11 +14,14 @@ export function InvoiceSearch({ m, busy, denied, showOrders }: { m: AdminMessage
   const message = state.kind === "invalid" ? m.searchInvalid : state.kind === "denied" ? denied : state.kind === "results" && !state.rows.length ? m.searchNone : null;
   return (
     <div className="flex flex-col gap-3">
-      <form action={action} className="flex flex-wrap items-end gap-3">
-        <div className="flex min-w-64 flex-1 flex-col gap-1">
-          <label htmlFor="factuur-zoek" className="font-medium">
-            {m.searchLabel}
-          </label>
+      <form action={action} className="flex flex-col gap-1">
+        <label htmlFor="factuur-zoek" className="font-medium">
+          {m.searchLabel}
+        </label>
+        <p id="factuur-zoek-hint" className={hintClass}>
+          {m.searchHint}
+        </p>
+        <div className="flex flex-col gap-2 sm:flex-row">
           <input
             id="factuur-zoek"
             name="zoek"
@@ -26,15 +30,12 @@ export function InvoiceSearch({ m, busy, denied, showOrders }: { m: AdminMessage
             value={term}
             onChange={(e) => setTerm(e.target.value)}
             aria-describedby="factuur-zoek-hint factuur-zoek-status"
-            className="min-h-11 rounded-md border border-border bg-surface px-3 text-foreground"
+            className={`${inputClass} sm:flex-1`}
           />
-          <p id="factuur-zoek-hint" className="text-body-sm text-muted">
-            {m.searchHint}
-          </p>
+          <Button type="submit" aria-disabled={pending}>
+            {pending ? busy : m.searchButton}
+          </Button>
         </div>
-        <button type="submit" aria-disabled={pending} className="mb-7 min-h-11 rounded-md bg-accent px-5 font-bold text-accent-contrast hover:brightness-95">
-          {pending ? busy : m.searchButton}
-        </button>
       </form>
       <p id="factuur-zoek-status" role="status" className="text-body-sm">
         {message}

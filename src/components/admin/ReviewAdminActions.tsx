@@ -3,6 +3,7 @@
 import { useActionState, useId, useState } from "react";
 import { hideAction, replyAction, showAction, type ReviewActionState } from "@/app/beheer/beoordelingen/actions";
 import type { AdminMessages } from "@/lib/admin/messages";
+import { actionRow, Button, confirmClass, ConfirmText, FormStatus, hintClass, inputClass, returnFocus } from "./ui";
 
 type Labels = AdminMessages["reviews"];
 
@@ -34,16 +35,15 @@ export function ReviewAdminActions({ reviewId, reply, hidden, m, labels }: { rev
   const [open, setOpen] = useState<"reply" | "visibility" | null>(null);
   const [replyState, reply$, replying] = useActionState<ReviewActionState, FormData>(replyAction, { ok: null });
   const [visState, vis$, switching] = useActionState<ReviewActionState, FormData>(hidden ? showAction : hideAction, { ok: null });
-  const button = "min-h-11 rounded-md px-4 font-medium";
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={() => setOpen(open === "reply" ? null : "reply")} aria-expanded={open === "reply"} className={`${button} bg-surface ring-1 ring-border`}>
+      <div className={actionRow}>
+        <Button type="button" onClick={() => setOpen(open === "reply" ? null : "reply")} aria-expanded={open === "reply"}>
           {m.reply}
-        </button>
-        <button type="button" onClick={() => setOpen(open === "visibility" ? null : "visibility")} aria-expanded={open === "visibility"} className={`${button} bg-surface ring-1 ring-border ${hidden ? "" : "text-danger"}`}>
+        </Button>
+        <Button id={`${id}-visibility`} type="button" variant={hidden ? "secondary" : "danger"} onClick={() => setOpen(open === "visibility" ? null : "visibility")} aria-expanded={open === "visibility"}>
           {hidden ? m.show : m.hide}
-        </button>
+        </Button>
       </div>
       {open === "reply" ? (
         <form action={reply$} className="flex flex-col gap-2">
@@ -51,39 +51,35 @@ export function ReviewAdminActions({ reviewId, reply, hidden, m, labels }: { rev
           <label htmlFor={`${id}-reply`} className="font-medium">
             {m.replyLabel}
           </label>
-          <textarea id={`${id}-reply`} name="reply" value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={2000} aria-describedby={`${id}-reply-hint`} className="rounded-md border border-border bg-surface px-3 py-2 text-foreground" />
-          <p id={`${id}-reply-hint`} className="text-body-sm text-muted">
+          <textarea id={`${id}-reply`} name="reply" value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={2000} aria-describedby={`${id}-reply-hint`} className={inputClass} />
+          <p id={`${id}-reply-hint`} className={hintClass}>
             {m.replyHint}
           </p>
           <div>
-            <button type="submit" aria-disabled={replying} onClick={(e) => replying && e.preventDefault()} className={`${button} bg-accent font-bold text-accent-contrast`}>
+            <Button type="submit" variant="primary" aria-disabled={replying} onClick={(e) => replying && e.preventDefault()}>
               {replying ? labels.busy : m.replySave}
-            </button>
+            </Button>
           </div>
-          <p role="status" className={`text-body-sm ${errorText(replyState, m) ? "font-medium text-danger" : "text-success"}`}>
-            {errorText(replyState, m) ?? (replyState.ok ? m.done : "")}
-          </p>
+          <FormStatus error={errorText(replyState, m)} done={replyState.ok ? m.done : ""} />
         </form>
       ) : null}
       {open === "visibility" ? (
-        <form action={vis$} className="flex flex-col gap-2 rounded-md border-l-4 border-warning bg-warning-soft p-4">
+        <form action={vis$} className={confirmClass}>
           <input type="hidden" name="reviewId" value={reviewId} />
-          <p className="font-medium">{hidden ? m.showText : m.hideText}</p>
+          <ConfirmText>{hidden ? m.showText : m.hideText}</ConfirmText>
           <label htmlFor={`${id}-reason`} className="font-medium">
             {labels.reasonLabel}
           </label>
-          <textarea id={`${id}-reason`} name="reason" value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} maxLength={200} rows={2} className="rounded-md border border-border bg-surface px-3 py-2 text-foreground" />
-          <div className="flex flex-wrap gap-3">
-            <button type="submit" aria-disabled={switching} onClick={(e) => switching && e.preventDefault()} className={`${button} font-bold ${hidden ? "bg-accent text-accent-contrast" : "bg-danger text-on-petrol"}`}>
+          <textarea id={`${id}-reason`} name="reason" value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} maxLength={200} rows={2} className={inputClass} />
+          <div className={actionRow}>
+            <Button type="submit" variant={hidden ? "primary" : "dangerSolid"} aria-disabled={switching} onClick={(e) => switching && e.preventDefault()}>
               {switching ? labels.busy : hidden ? m.showConfirm : m.hideConfirm}
-            </button>
-            <button type="button" onClick={() => setOpen(null)} className={`${button} underline underline-offset-4`}>
+            </Button>
+            <Button type="button" variant="link" onClick={() => returnFocus(`${id}-visibility`, () => setOpen(null))}>
               {labels.back}
-            </button>
+            </Button>
           </div>
-          <p role="status" className={`text-body-sm ${errorText(visState, m) ? "font-medium text-danger" : "text-success"}`}>
-            {errorText(visState, m) ?? (visState.ok ? m.done : "")}
-          </p>
+          <FormStatus error={errorText(visState, m)} done={visState.ok ? m.done : ""} />
         </form>
       ) : null}
     </div>

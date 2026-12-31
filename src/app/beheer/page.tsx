@@ -3,6 +3,7 @@ import { AttentionList } from "@/components/admin/AttentionList";
 import { time } from "@/components/admin/format";
 import { HealthAlerts, type OrderingStatus } from "@/components/admin/HealthAlerts";
 import { OrderTable } from "@/components/admin/OrderTable";
+import { Card, EmptyState, linkClass, Notice, PageHeader } from "@/components/admin/ui";
 import { requirePage } from "@/lib/admin/access";
 import { adminMessages } from "@/lib/admin/messages";
 import { attentionItems, latestOrders, orderSummary, ORDER_GROUPS, waitingPurchases, type OrderGroup } from "@/lib/admin/orders";
@@ -50,9 +51,9 @@ function orderingModeOrBad(): OrderingStatus["mode"] {
 /** A block whose source failed says so: a caught error must not look like an empty state (docs/BEHEER.md). */
 function LoadError({ text }: { text: string }) {
   return (
-    <p role="alert" className="text-body-sm font-medium text-danger">
-      {text}
-    </p>
+    <Notice tone="danger">
+      <p className="text-body-sm font-medium">{text}</p>
+    </Notice>
   );
 }
 
@@ -91,38 +92,38 @@ export default async function Dashboard({ searchParams }: PageProps<"/beheer">) 
     reviews ? lowReviewsWithoutReply(getPool()).catch(logged("reviews", null)) : null,
   ]);
   const ordering: OrderingStatus = { mode: orderingModeOrBad(), waiting };
+  const returnsLink = can(admin.role, "retouren") ? { href: "/beheer/retouren", label: m.dashboard.toReturns } : null;
+  const health = { payment, supplier, ordering, mail, returns, now, m: m.health, returnsLink };
 
   return (
     <>
-      <h1 className="font-display text-h1 font-bold">{m.dashboard.title}</h1>
+      <PageHeader title={m.dashboard.title} />
       {isPermission(denied) ? (
-        <div role="status" className="rounded-md border-l-4 border-warning bg-warning-soft p-4">
-          <p className="font-bold">{m.noAccess.title}</p>
+        <Notice tone="warn" title={m.noAccess.title}>
           <p className="text-body-sm">{interpolate(m.noAccess.text, { permission: m.permissions[denied] })}</p>
-        </div>
+        </Notice>
       ) : null}
-      <HealthAlerts payment={payment} supplier={supplier} ordering={ordering} mail={mail} returns={returns} now={now} m={m.health} />
+      {/* What is broken, then the work, then what is good to know. */}
+      <HealthAlerts tone="danger" {...health} />
+      {orders ? (
+        <Card titleId="attention" title={attention ? interpolate(m.dashboard.attentionCount, { count: attention.length }) : m.dashboard.attentionTitle}>
+          {attention ? <AttentionList items={attention} m={m} now={now} orderingOff={ordering.mode === "off" || ordering.mode === "bad-config"} /> : <LoadError text={m.dashboard.loadError} />}
+        </Card>
+      ) : null}
+      {/* Outside the block for orders: these are for every role. */}
+      <HealthAlerts tone="info" {...health} />
 
       {orders ? (
         <>
-          <section aria-labelledby="attention" className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
-            <h2 id="attention" className="font-display text-h2">
-              {m.dashboard.attentionTitle}
-            </h2>
-            {attention ? <AttentionList items={attention} m={m} /> : <LoadError text={m.dashboard.loadError} />}
-          </section>
-
-          <div className="grid gap-4 md:grid-cols-3">
-            <section aria-labelledby="orders-tile" className="flex flex-col gap-2 rounded-md bg-surface p-6 ring-1 ring-line">
-              <h2 id="orders-tile" className="font-display text-h2">
-                {m.dashboard.ordersTitle}
-              </h2>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <Card titleId="orders-tile" title={m.dashboard.ordersTitle} gap="gap-2" className="md:col-span-2 xl:col-span-1">
               {summary ? (
-                <ul className="flex flex-col gap-1 tabular-nums">
+                <ul className="grid grid-cols-2 gap-2">
                   {(Object.keys(ORDER_GROUPS) as OrderGroup[]).map((g) => (
-                    <li key={g}>
-                      <Link href={`/beheer/bestellingen?lijst=${g}`} className="underline-offset-4 hover:underline">
-                        {interpolate(m.dashboard.groupCount, { count: summary.counts[g], group: m.groups[g] })}
+                    <li key={g} className="flex">
+                      <Link href={`/beheer/bestellingen?lijst=${g}`} className="flex min-h-11 w-full flex-col rounded-md p-2 break-words ring-1 ring-line hover:bg-background">
+                        <span className="text-h2 font-bold tabular-nums">{summary.counts[g]}</span>{" "}
+                        <span className="text-body-sm">{m.groups[g]}</span>
                       </Link>
                     </li>
                   ))}
@@ -130,11 +131,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/beheer">) 
               ) : (
                 <LoadError text={m.dashboard.loadError} />
               )}
-            </section>
-            <section aria-labelledby="month-tile" className="flex flex-col gap-2 rounded-md bg-surface p-6 ring-1 ring-line">
-              <h2 id="month-tile" className="font-display text-h2">
-                {m.dashboard.monthTitle}
-              </h2>
+            </Card>
+            <Card titleId="month-tile" title={m.dashboard.monthTitle} gap="gap-2">
               {summary ? (
                 <>
                   <p className="text-h1 font-bold tabular-nums">{formatMoney(summary.paidThisMonth.total)}</p>
@@ -145,11 +143,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/beheer">) 
               ) : (
                 <LoadError text={m.dashboard.loadError} />
               )}
-            </section>
-            <section aria-labelledby="balance-tile" className="flex flex-col gap-2 rounded-md bg-surface p-6 ring-1 ring-line">
-              <h2 id="balance-tile" className="font-display text-h2">
-                {m.dashboard.balanceTitle}
-              </h2>
+            </Card>
+            <Card titleId="balance-tile" title={m.dashboard.balanceTitle} gap="gap-2">
               {supplier.state === "no-key" ? (
                 <p className="text-muted">{m.dashboard.balanceNoKey}</p>
               ) : balance ? (
@@ -161,55 +156,46 @@ export default async function Dashboard({ searchParams }: PageProps<"/beheer">) 
               ) : (
                 <p className="text-body-sm text-muted">{m.dashboard.balanceNone}</p>
               )}
-            </section>
+            </Card>
           </div>
 
-          <section aria-labelledby="latest" className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
-            <h2 id="latest" className="font-display text-h2">
-              {m.dashboard.latestTitle}
-            </h2>
+          <Card titleId="latest" title={m.dashboard.latestTitle}>
             {!latest ? (
               <LoadError text={m.dashboard.loadError} />
             ) : latest.length ? (
               <OrderTable rows={latest} m={m} caption={m.dashboard.latestTitle} />
             ) : (
-              <p className="text-muted">{m.dashboard.noOrders}</p>
+              <EmptyState>{m.dashboard.noOrders}</EmptyState>
             )}
             <p>
-              <Link href="/beheer/bestellingen" className="font-medium underline decoration-2 underline-offset-4">
+              <Link href="/beheer/bestellingen" className={`${linkClass} font-medium decoration-2`}>
                 {m.dashboard.allOrders}
               </Link>
             </p>
-          </section>
+          </Card>
         </>
       ) : null}
 
       {reviews ? (
         // docs/BEHEER.md § Dashboard: a low score should be answered.
-        <section aria-labelledby="reviews-tile" className={`flex flex-col gap-2 rounded-md bg-surface p-6 ring-1 ring-line ${lowReviews ? "border-l-4 border-warning" : ""}`}>
-          <h2 id="reviews-tile" className="font-display text-h2">
-            {m.dashboard.reviewsTitle}
-          </h2>
+        <Card titleId="reviews-tile" title={m.dashboard.reviewsTitle} gap="gap-2" className={lowReviews ? "border-l-4 border-warning" : ""}>
           {lowReviews === null ? (
             <LoadError text={m.dashboard.loadError} />
           ) : (
             <p>{lowReviews ? (lowReviews === 1 ? m.dashboard.reviewsLowOne : interpolate(m.dashboard.reviewsLow, { count: lowReviews })) : m.dashboard.reviewsNone}</p>
           )}
           <p>
-            <Link href={lowReviews ? "/beheer/beoordelingen?lijst=laag" : "/beheer/beoordelingen"} className="font-medium underline decoration-2 underline-offset-4">
+            <Link href={lowReviews ? "/beheer/beoordelingen?lijst=laag" : "/beheer/beoordelingen"} className={`${linkClass} font-medium decoration-2`}>
               {m.dashboard.reviewsLink}
             </Link>
           </p>
-        </section>
+        </Card>
       ) : null}
 
       {invoices || visits ? (
         <div className="grid gap-4 md:grid-cols-2">
           {invoices ? (
-            <section aria-labelledby="invoices-tile" className="flex flex-col gap-2 rounded-md bg-surface p-6 ring-1 ring-line">
-              <h2 id="invoices-tile" className="font-display text-h2">
-                {m.dashboard.invoicesTitle}
-              </h2>
+            <Card titleId="invoices-tile" title={m.dashboard.invoicesTitle} gap="gap-2">
               {totals ? (
                 <>
                   <ul className="flex flex-col gap-1 tabular-nums">
@@ -221,10 +207,10 @@ export default async function Dashboard({ searchParams }: PageProps<"/beheer">) 
                     ))}
                   </ul>
                   {totals.months.length ? (
-                    <ul className="flex flex-col gap-1 border-t border-line pt-2 text-body-sm tabular-nums">
+                    <ul className="flex flex-col border-t border-line pt-2 text-body-sm tabular-nums">
                       {totals.months.map((mo) => (
-                        <li key={mo.month} className="flex justify-between gap-4">
-                          <Link href={`/beheer/facturen?jaar=${totals.year}&maand=${mo.month}`} className="underline-offset-4 hover:underline">
+                        <li key={mo.month} className="flex items-center justify-between gap-4">
+                          <Link href={`/beheer/facturen?jaar=${totals.year}&maand=${mo.month}`} className={linkClass}>
                             {interpolate(m.dashboard.invoicesMonth, { month: monthName(mo.month), count: mo.documents })}
                           </Link>
                           <span>{formatMoney(mo.total)}</span>
@@ -232,20 +218,17 @@ export default async function Dashboard({ searchParams }: PageProps<"/beheer">) 
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-muted">{m.dashboard.invoicesNone}</p>
+                    <EmptyState>{m.dashboard.invoicesNone}</EmptyState>
                   )}
                   <p className="text-body-sm text-muted">{m.dashboard.invoicesNote}</p>
                 </>
               ) : (
                 <LoadError text={m.dashboard.loadError} />
               )}
-            </section>
+            </Card>
           ) : null}
           {visits ? (
-            <section aria-labelledby="visits-tile" className="flex flex-col gap-2 rounded-md bg-surface p-6 ring-1 ring-line">
-              <h2 id="visits-tile" className="font-display text-h2">
-                {m.dashboard.visitsTitle}
-              </h2>
+            <Card titleId="visits-tile" title={m.dashboard.visitsTitle} gap="gap-2">
               {week && funnel ? (
                 <>
                   <p className="tabular-nums">
@@ -253,7 +236,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/beheer">) 
                   </p>
                   <FunnelList f={funnel} days={30} m={m.stats} />
                   <p>
-                    <Link href="/beheer/statistieken" className="font-medium underline decoration-2 underline-offset-4">
+                    <Link href="/beheer/statistieken" className={`${linkClass} font-medium decoration-2`}>
                       {m.dashboard.visitsMore}
                     </Link>
                   </p>
@@ -261,7 +244,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/beheer">) 
               ) : (
                 <LoadError text={m.dashboard.loadError} />
               )}
-            </section>
+            </Card>
           ) : null}
         </div>
       ) : null}

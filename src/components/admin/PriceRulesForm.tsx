@@ -7,6 +7,7 @@ import { parseEuro, parsePercent } from "@/lib/pricing/input";
 import { formatMoney } from "@/lib/money";
 import { MAX_MARKUP_BP, maxDiscountBp, priceProduct, type PriceInput } from "@/lib/pricing/rules";
 import { interpolate } from "@/lib/text";
+import { actionRow, Button, confirmClass, ConfirmText, controlClass, FormStatus, hintClass, returnFocus, stack } from "./ui";
 
 type Labels = AdminMessages["prices"];
 /** `example`: one real product of the group, to show what a change does to it (docs/BEHEER.md § Prijzen). Owner only. */
@@ -94,20 +95,19 @@ export function PriceRulesForm({ version, defaultMarkup, paymentCost, groups, m,
     if (bp === undefined) return "";
     return bp === null ? m.roomAdvised : interpolate(m.room, { percent: pct(maxDiscountBp(bp)) });
   };
-  const button = "min-h-11 rounded-md px-4 font-medium";
-  const input = "rounded-md border border-border bg-surface px-3 py-2 text-foreground tabular-nums";
+  const input = `${controlClass} tabular-nums`;
   const message = local ?? errorText(state, m, groups);
 
   return (
     <div className="flex flex-col gap-6">
-      <fieldset disabled={step === "review"} className="flex flex-col gap-6">
+      <fieldset disabled={step === "review"} className="flex min-w-0 flex-col gap-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
             <label htmlFor={`${id}-def`} className="font-medium">
               {m.defaultLabel}
             </label>
-            <input id={`${id}-def`} inputMode="decimal" value={def} onChange={(e) => setDef(e.target.value)} aria-describedby={`${id}-def-hint`} className={`${input} max-w-40`} />
-            <p id={`${id}-def-hint`} className="text-body-sm text-muted">
+            <input id={`${id}-def`} inputMode="decimal" value={def} onChange={(e) => setDef(e.target.value)} aria-describedby={`${id}-def-hint`} className={`${input} w-full max-w-40`} />
+            <p id={`${id}-def-hint`} className={hintClass}>
               {m.defaultHint}
             </p>
           </div>
@@ -115,61 +115,70 @@ export function PriceRulesForm({ version, defaultMarkup, paymentCost, groups, m,
             <label htmlFor={`${id}-pay`} className="font-medium">
               {m.paymentLabel}
             </label>
-            <input id={`${id}-pay`} inputMode="decimal" value={pay} onChange={(e) => setPay(e.target.value)} aria-describedby={`${id}-pay-hint`} className={`${input} max-w-40`} />
-            <p id={`${id}-pay-hint`} className="text-body-sm text-muted">
+            <input id={`${id}-pay`} inputMode="decimal" value={pay} onChange={(e) => setPay(e.target.value)} aria-describedby={`${id}-pay-hint`} className={`${input} w-full max-w-40`} />
+            <p id={`${id}-pay-hint`} className={hintClass}>
               {m.paymentHint}
             </p>
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <h2 className="font-display text-h2 font-bold">{m.groupsTitle}</h2>
+          <h2 className="font-display text-h2 font-semibold">{m.groupsTitle}</h2>
           <p id={`${id}-groups-hint`} className="max-w-prose text-body-sm text-muted">
             {m.groupsHint}
           </p>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[32rem] text-start">
-              <thead>
-                <tr className="border-b border-line text-body-sm text-muted">
-                  <th scope="col" className="py-2 pe-4 text-start font-medium">{m.colGroup}</th>
-                  <th scope="col" className="py-2 pe-4 text-start font-medium">{m.colMarkup}</th>
-                  <th scope="col" className="py-2 pe-4 text-start font-medium">{m.colRoom}</th>
-                  <th scope="col" className="py-2 text-end font-medium">{m.colProducts}</th>
+          <table role="table" className={stack.table}>
+            <thead role="rowgroup" className={stack.head}>
+              <tr role="row" className="border-b border-line text-body-sm text-muted">
+                <th role="columnheader" scope="col" className="py-2 pe-4 text-start font-medium">{m.colGroup}</th>
+                <th role="columnheader" scope="col" className="py-2 pe-4 text-start font-medium">{m.colMarkup}</th>
+                <th role="columnheader" scope="col" className="py-2 pe-4 text-start font-medium">{m.colRoom}</th>
+                <th role="columnheader" scope="col" className="py-2 text-end font-medium">{m.colProducts}</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup" className={stack.body}>
+              {groups.map((g) => (
+                <tr role="row" key={g.key} className={stack.row}>
+                  <th role="rowheader" scope="row" className={`${stack.cell} text-start font-medium md:font-normal`}>
+                    <label htmlFor={`${id}-${g.key}`}>{g.label}</label>
+                    <span className="ms-2 text-body-sm font-normal text-muted tabular-nums md:hidden">
+                      {m.colProducts}: {g.products}
+                    </span>
+                  </th>
+                  <td role="cell" className={stack.cell}>
+                    <span aria-hidden="true" className={`${stack.label} block`}>
+                      {m.colMarkup}
+                    </span>
+                    <input id={`${id}-${g.key}`} inputMode="decimal" value={per[g.key] ?? ""} placeholder={def.trim()} onChange={(e) => setPer({ ...per, [g.key]: e.target.value })} aria-describedby={`${id}-groups-hint`} className={`${input} w-full md:w-28`} />
+                  </td>
+                  <td role="cell" className={`${stack.cell} text-body-sm tabular-nums`}>
+                    <span className={stack.label}>{m.colRoom}: </span>
+                    {room(per[g.key] ?? "")}
+                  </td>
+                  <td role="cell" className="hidden tabular-nums md:table-cell md:py-2 md:text-end md:align-middle">
+                    {g.products}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {groups.map((g) => (
-                  <tr key={g.key} className="border-b border-line last:border-b-0">
-                    <th scope="row" className="py-2 pe-4 text-start font-normal">
-                      <label htmlFor={`${id}-${g.key}`}>{g.label}</label>
-                    </th>
-                    <td className="py-2 pe-4">
-                      <input id={`${id}-${g.key}`} inputMode="decimal" value={per[g.key] ?? ""} placeholder={def.trim()} onChange={(e) => setPer({ ...per, [g.key]: e.target.value })} aria-describedby={`${id}-groups-hint`} className={`${input} w-28`} />
-                    </td>
-                    <td className="py-2 pe-4 text-body-sm tabular-nums">{room(per[g.key] ?? "")}</td>
-                    <td className="py-2 text-end tabular-nums">{g.products}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
       </fieldset>
 
       {step === "edit" ? (
-        <div>
-          <button type="button" onClick={review} className={`${button} bg-petrol font-bold text-on-petrol`}>
+        <div key="edit">
+          <Button id={`${id}-review`} type="button" variant="petrol" onClick={review}>
             {m.review}
-          </button>
+          </Button>
         </div>
       ) : (
-        <form action={save} className="flex flex-col gap-3 rounded-md border-l-4 border-warning bg-warning-soft p-4">
+        <form key="review" action={save} className={`${confirmClass} break-words`}>
           <input type="hidden" name="version" value={version} />
           <input type="hidden" name="defaultMarkup" value={def} />
           <input type="hidden" name="paymentCost" value={pay} />
           {groups.map((g) => (
             <input key={g.key} type="hidden" name={`markup:${g.key}`} value={per[g.key] ?? ""} />
           ))}
-          <p className="font-medium">{m.reviewTitle}</p>
+          <ConfirmText>{m.reviewTitle}</ConfirmText>
           {changes.length ? (
             <>
               <p>{m.reviewText}</p>
@@ -192,21 +201,19 @@ export function PriceRulesForm({ version, defaultMarkup, paymentCost, groups, m,
           ) : (
             <p>{m.noChanges}</p>
           )}
-          <div className="flex flex-wrap gap-3">
+          <div className={actionRow}>
             {changes.length ? (
-              <button type="submit" aria-disabled={saving} onClick={(e) => saving && e.preventDefault()} className={`${button} bg-accent font-bold text-accent-contrast`}>
+              <Button type="submit" variant="primary" aria-disabled={saving} onClick={(e) => saving && e.preventDefault()}>
                 {saving ? busy : m.save}
-              </button>
+              </Button>
             ) : null}
-            <button type="button" onClick={() => setStep("edit")} className={`${button} underline underline-offset-4`}>
+            <Button type="button" variant="link" onClick={() => returnFocus(`${id}-review`, () => setStep("edit"))}>
               {m.back}
-            </button>
+            </Button>
           </div>
         </form>
       )}
-      <p role="status" className={`text-body-sm ${message ? "font-medium text-danger" : "text-success"}`}>
-        {message ?? (state.ok ? (state.changed ? m.done : m.unchanged) : "")}
-      </p>
+      <FormStatus error={message} done={state.ok ? (state.changed ? m.done : m.unchanged) : ""} />
     </div>
   );
 }

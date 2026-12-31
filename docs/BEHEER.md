@@ -68,6 +68,11 @@ betekent dan de boekhouding is erger dan geen tegel.
 **Een lege nieuwe winkel heeft lege tegels.** Zorg dat die er dan niet uitzien
 als een fout: "nog geen bestellingen" is een zin, geen streepje.
 
+**Volgorde op het scherm (WZ-7):** rode waarschuwingen; "Vraagt aandacht" met
+het aantal en per regel de knop "Bekijk" met het ordernummer (een retour
+verloopt zichtbaar); dan de informatieve meldingen (voor elke rol), de tegels,
+de laatste bestellingen, beoordelingen, facturen en bezoek.
+
 ---
 
 ## Bestellingen — de werkvoorraad
@@ -108,6 +113,14 @@ gelukt is, en zo niet, waarom.
   ingekocht.
 - De betaalstatus, met het kenmerk van de betaaldienst erbij voor als er iets
   nagezocht moet worden.
+
+**Volgorde (WZ-7):** kop; wat er stilstaat en waarom, met de knoppen eronder;
+een open retour (aangemeld, ontvangen of in terugbetaling); inkoop bij de
+leverancier; artikelen; adres (mailen en bellen met één tik); betalingen;
+factuur; pakketten; retouren als er geen open is; geschiedenis en logboek
+ingeklapt. Een fout of bedrag staat nooit in een uitklapper. De uitkomst van
+een handeling blijft onderaan het scherm staan, ook als de knoppen na het
+verversen weg zijn.
 
 ---
 
@@ -294,6 +307,15 @@ staat erbij.
 
 ---
 
+## Menu (WZ-7)
+
+Vijf groepen: Overzicht; Verkoop (bestellingen, retouren, facturen); Winkel
+(prijzen, kortingen, productteksten, beoordelingen); Cijfers (statistieken,
+logboek); Instellingen (beheerders, voorbeeldmails, mijn account, uitloggen).
+Wie een recht niet heeft, ziet de link niet (`src/components/admin/nav.ts`);
+elke pagina controleert het recht zelf. Vanaf 1024 px staat het menu links,
+daaronder achter de knop "Menu".
+
 ## Hoe een beheerscherm eruitziet
 
 Dit is bewust anders dan de winkel. De winkel verleidt, het paneel werkt.
@@ -328,7 +350,9 @@ Dit is bewust anders dan de winkel. De winkel verleidt, het paneel werkt.
 De eigenaar krijgt de bestelmelding op zijn telefoon en kijkt daar als eerste.
 Minstens moeten werken: de bestelling bekijken, zien of de inkoop gelukt is,
 en een retour afhandelen. Een tabel die op een telefoon uit beeld loopt is daar
-onbruikbaar — laat kolommen vallen in plaats van horizontaal te scrollen.
+onbruikbaar — laat kolommen vallen of zet een rij als blok onder elkaar, in
+plaats van horizontaal te scrollen. Dat geldt vanaf 320 px breed; knoppen,
+velden en losse links zijn minstens 44 px hoog.
 
 ---
 

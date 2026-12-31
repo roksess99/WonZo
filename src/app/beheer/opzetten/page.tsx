@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { Notice, PageHeader } from "@/components/admin/ui";
 import { setupOpen, setupToken } from "@/lib/admin/auth";
 import { newEnrolment } from "@/lib/admin/enrol";
 import { adminMessages } from "@/lib/admin/messages";
@@ -23,14 +24,14 @@ export default async function SetupPage() {
   const enrolment = setupToken() ? newEnrolment("setup", "eigenaar") : null;
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-      <h1 className="font-display text-h1 font-bold">{m.title}</h1>
+      <PageHeader title={m.title} />
       <p>{m.intro}</p>
       {enrolment ? (
         <NewAccountForm mode="setup" enrolment={enrolment} m={am.credentials} setup={m} submit={m.submit} doneTitle={m.doneTitle} />
       ) : (
-        <p role="status" className="rounded-md border-l-4 border-warning bg-warning-soft p-4">
-          {m.missingToken}
-        </p>
+        <Notice tone="warn">
+          <p>{m.missingToken}</p>
+        </Notice>
       )}
     </div>
   );

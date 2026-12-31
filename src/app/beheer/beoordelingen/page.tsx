@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { shortDate } from "@/components/admin/format";
 import { ReviewAdminActions } from "@/components/admin/ReviewAdminActions";
+import { Card, EmptyState, linkClass, Notice, PageHeader, Tabs } from "@/components/admin/ui";
 import { Stars } from "@/components/reviews/ReviewList";
 import { requirePage } from "@/lib/admin/access";
 import { adminMessages } from "@/lib/admin/messages";
@@ -38,31 +39,27 @@ export default async function ReviewsAdminPage({ searchParams }: PageProps<"/beh
 
   return (
     <>
-      <h1 className="font-display text-h1 font-bold">{m.title}</h1>
-      <p className="max-w-prose text-muted">{m.intro}</p>
-      <nav aria-label={m.title} className="flex flex-wrap gap-6">
-        {(Object.keys(TABS) as (keyof typeof TABS)[]).map((k) => (
-          <Link key={k} href={k === "alle" ? "/beheer/beoordelingen" : `/beheer/beoordelingen?lijst=${k}`} aria-current={k === tab ? "page" : undefined} className={k === tab ? "font-bold underline" : "underline-offset-4 hover:underline"}>
-            {labels[TABS[k]]}
-          </Link>
-        ))}
-      </nav>
+      <PageHeader title={m.title} intro={m.intro} />
+      <Tabs
+        label={m.title}
+        items={(Object.keys(TABS) as (keyof typeof TABS)[]).map((k) => ({ key: k, href: k === "alle" ? "/beheer/beoordelingen" : `/beheer/beoordelingen?lijst=${k}`, label: labels[TABS[k]], current: k === tab }))}
+      />
       {rows === null ? (
-        <p role="alert" className="font-medium text-danger">
-          {am.dashboard.loadError}
-        </p>
+        <Notice tone="danger">
+          <p className="font-medium">{am.dashboard.loadError}</p>
+        </Notice>
       ) : (
-        <section aria-label={labels[TABS[tab]]} className="flex flex-col gap-4 rounded-md bg-surface p-6 ring-1 ring-line">
+        <Card aria-label={labels[TABS[tab]]} gap="gap-4">
           {rows.length ? (
             rows.map((r) => (
-              <article key={r.id} className="flex flex-col gap-2 border-b border-line pb-4 last:border-b-0 last:pb-0">
+              <article key={r.id} className="flex min-w-0 flex-col gap-2 border-b border-line pb-4 break-words last:border-b-0 last:pb-0">
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <Stars rating={r.rating} label={interpolate(m.rating, { rating: r.rating })} />
                   <span className="font-medium">{r.subject === "shop" ? m.subjectShop : interpolate(m.subjectProduct, { name: r.productName ?? "" })}</span>
                   <span className="text-body-sm text-muted">
                     {shortDate(r.createdAt)} · {r.name ?? m.anonymous} ·{" "}
                     {showOrders ? (
-                      <Link href={`/beheer/bestellingen/${r.orderId}`} className="underline-offset-4 hover:underline">
+                      <Link href={`/beheer/bestellingen/${r.orderId}`} className={linkClass}>
                         {interpolate(m.order, { reference: r.orderReference })}
                       </Link>
                     ) : (
@@ -82,19 +79,16 @@ export default async function ReviewsAdminPage({ searchParams }: PageProps<"/beh
               </article>
             ))
           ) : (
-            <p className="text-muted">{m.empty}</p>
+            <EmptyState>{m.empty}</EmptyState>
           )}
-        </section>
+        </Card>
       )}
-      <section aria-labelledby="upcoming" className="flex flex-col gap-2 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h2 id="upcoming" className="font-display text-h2">
-          {m.upcomingTitle}
-        </h2>
+      <Card titleId="upcoming" title={m.upcomingTitle} gap="gap-2">
         <p className="text-body-sm text-muted">{m.upcomingText}</p>
         {upcoming === null ? (
-          <p role="alert" className="font-medium text-danger">
-            {am.dashboard.loadError}
-          </p>
+          <Notice tone="danger">
+            <p className="font-medium">{am.dashboard.loadError}</p>
+          </Notice>
         ) : upcoming.length ? (
           <ul className="flex flex-col gap-1 tabular-nums">
             {upcoming.map((u) => (
@@ -102,9 +96,9 @@ export default async function ReviewsAdminPage({ searchParams }: PageProps<"/beh
             ))}
           </ul>
         ) : (
-          <p className="text-muted">{m.upcomingNone}</p>
+          <EmptyState>{m.upcomingNone}</EmptyState>
         )}
-      </section>
+      </Card>
     </>
   );
 }

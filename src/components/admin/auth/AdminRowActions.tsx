@@ -5,7 +5,8 @@ import { disableAction, enableAction, resendAction, resetAction, roleAction, typ
 import type { AdminMessages } from "@/lib/admin/messages";
 import { ROLES, type Role } from "@/lib/admin/permissions";
 import { interpolate } from "@/lib/text";
-import { dangerButton, plainButton, primaryButton } from "./fields";
+import { useBeginOutcome } from "../outcome";
+import { actionRow, Button, confirmClass, ConfirmText, controlClass, FormStatus, returnFocus } from "../ui";
 
 type Labels = AdminMessages["admins"];
 
@@ -16,6 +17,7 @@ export function manageError(s: ManageState, m: Labels): string | null {
 /** One change with its own confirmation, saying what will happen to whom (docs/BEHEER.md § Hoe een beheerscherm eruitziet). */
 function Confirmed({
   adminId,
+  name,
   action,
   label,
   text,
@@ -26,6 +28,7 @@ function Confirmed({
   extra,
 }: {
   adminId: number;
+  name: string;
   action: (s: ManageState, f: FormData) => Promise<ManageState>;
   label: string;
   text: string;
@@ -36,32 +39,38 @@ function Confirmed({
   extra?: { name: string; value: string };
 }) {
   const [open, setOpen] = useState(false);
-  const [state, act, busy] = useActionState<ManageState, FormData>(action, { ok: null });
+  const id = useId();
+  const begin = useBeginOutcome();
+  // Disabling or enabling swaps the buttons: the page keeps the answer.
+  const [state, act, busy] = useActionState<ManageState, FormData>(async (previous, form) => {
+    const report = begin(name);
+    const next = await action(previous, form);
+    if (next.ok) report({ tone: "good", text: done });
+    return next;
+  }, { ok: null });
   const error = manageError(state, m);
   return (
     <div className="flex flex-col gap-2">
       {!open ? (
-        <button type="button" onClick={() => setOpen(true)} className={`${plainButton} ${danger ? "text-danger" : ""}`}>
+        <Button id={`${id}-open`} type="button" variant={danger ? "danger" : "secondary"} onClick={() => setOpen(true)}>
           {label}
-        </button>
+        </Button>
       ) : (
-        <form action={act} className={`flex flex-col gap-2 rounded-md p-3 ${danger ? "border-l-4 border-warning bg-warning-soft" : "bg-background"}`}>
+        <form action={act} className={danger ? confirmClass : "flex flex-col gap-3 rounded-md bg-background p-4"}>
           <input type="hidden" name="adminId" value={adminId} />
           {extra ? <input type="hidden" name={extra.name} value={extra.value} /> : null}
-          <p className="font-medium">{text}</p>
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" aria-disabled={busy} onClick={(e) => busy && e.preventDefault()} className={danger ? dangerButton : primaryButton}>
+          <ConfirmText>{text}</ConfirmText>
+          <div className={actionRow}>
+            <Button type="submit" variant={danger ? "dangerSolid" : "primary"} aria-disabled={busy} onClick={(e) => busy && e.preventDefault()}>
               {confirm}
-            </button>
-            <button type="button" onClick={() => setOpen(false)} className="min-h-11 px-3 underline underline-offset-4">
+            </Button>
+            <Button type="button" variant="link" onClick={() => returnFocus(`${id}-open`, () => setOpen(false))}>
               {m.cancel}
-            </button>
+            </Button>
           </div>
         </form>
       )}
-      <p role="status" className={`text-body-sm ${error ? "font-medium text-danger" : "text-success"}`}>
-        {error ?? (state.ok ? done : "")}
-      </p>
+      <FormStatus error={error} done="" />
     </div>
   );
 }
@@ -79,7 +88,7 @@ export function AdminRowActions({ admin, m, roles }: { admin: { id: number; name
             <label htmlFor={`${id}-role`} className="text-body-sm font-medium">
               {interpolate(m.roleLabel, { name: admin.name })}
             </label>
-            <select id={`${id}-role`} value={role} onChange={(e) => setRole(e.target.value as Role)} className="min-h-11 rounded-md border border-border bg-surface px-3 text-foreground">
+            <select id={`${id}-role`} value={role} onChange={(e) => setRole(e.target.value as Role)} className={controlClass}>
               {ROLES.map((r) => (
                 <option key={r} value={r} className="bg-surface text-foreground">
                   {roles[r]}
@@ -87,16 +96,16 @@ export function AdminRowActions({ admin, m, roles }: { admin: { id: number; name
               ))}
             </select>
           </div>
-          {role !== admin.role ? <Confirmed adminId={admin.id} action={roleAction} label={m.roleSave} text={interpolate(m.roleText, v)} confirm={m.roleConfirm} done={m.roleDone} m={m} extra={{ name: "role", value: role }} /> : null}
+          {role !== admin.role ? <Confirmed adminId={admin.id} name={admin.name} action={roleAction} label={m.roleSave} text={interpolate(m.roleText, v)} confirm={m.roleConfirm} done={m.roleDone} m={m} extra={{ name: "role", value: role }} /> : null}
         </div>
       ) : null}
-      <div className="flex flex-wrap gap-3">
-        {admin.status === "invited" ? <Confirmed adminId={admin.id} action={resendAction} label={m.resend} text={interpolate(m.resendText, v)} confirm={m.resend} done={m.resendDone} m={m} /> : null}
-        {admin.status === "active" ? <Confirmed adminId={admin.id} action={resetAction} label={m.reset} text={interpolate(m.resetText, v)} confirm={m.resetConfirm} done={m.resetDone} danger m={m} /> : null}
+      <div className={actionRow}>
+        {admin.status === "invited" ? <Confirmed adminId={admin.id} name={admin.name} action={resendAction} label={m.resend} text={interpolate(m.resendText, v)} confirm={m.resend} done={m.resendDone} m={m} /> : null}
+        {admin.status === "active" ? <Confirmed adminId={admin.id} name={admin.name} action={resetAction} label={m.reset} text={interpolate(m.resetText, v)} confirm={m.resetConfirm} done={m.resetDone} danger m={m} /> : null}
         {admin.status === "disabled" ? (
-          <Confirmed adminId={admin.id} action={enableAction} label={m.enable} text={interpolate(m.enableText, v)} confirm={m.enable} done={m.enableDone} m={m} />
+          <Confirmed adminId={admin.id} name={admin.name} action={enableAction} label={m.enable} text={interpolate(m.enableText, v)} confirm={m.enable} done={m.enableDone} m={m} />
         ) : (
-          <Confirmed adminId={admin.id} action={disableAction} label={m.disable} text={interpolate(m.disableText, v)} confirm={m.disableConfirm} done={m.disableDone} danger m={m} />
+          <Confirmed adminId={admin.id} name={admin.name} action={disableAction} label={m.disable} text={interpolate(m.disableText, v)} confirm={m.disableConfirm} done={m.disableDone} danger m={m} />
         )}
       </div>
     </div>

@@ -3,6 +3,7 @@ import type { AdminMessages } from "@/lib/admin/messages";
 import type { InvoiceListRow } from "@/lib/invoices";
 import { formatMoney } from "@/lib/money";
 import { dateTime } from "./format";
+import { linkClass } from "./ui";
 
 /** Invoices and credit notes as a table; on a phone each row reads as a block (docs/BEHEER.md § Op een telefoon). */
 export function InvoiceTable({ rows, m, showOrders, caption }: { rows: readonly InvoiceListRow[]; m: AdminMessages["invoices"]; showOrders: boolean; caption: string }) {
@@ -20,17 +21,17 @@ export function InvoiceTable({ rows, m, showOrders, caption }: { rows: readonly 
       </thead>
       <tbody>
         {rows.map((r) => (
-          <tr key={r.id} className="flex flex-wrap gap-x-4 border-b border-line py-3 sm:table-row sm:py-0">
-            <td className="py-0 font-medium sm:py-2 sm:pe-4">
+          <tr key={r.id} className="flex flex-wrap items-center gap-x-4 border-b border-line py-2 sm:table-row sm:py-0">
+            <td className="py-0 font-medium whitespace-nowrap sm:py-2 sm:pe-4">
               {/* A PDF from a route handler, not a page: a plain link. */}
-              <a href={`/beheer/facturen/${r.id}/pdf`} className="underline decoration-2 underline-offset-4">
+              <a href={`/beheer/facturen/${r.id}/pdf`} className={`${linkClass} decoration-2`}>
                 {r.number}
               </a>
               {r.kind === "credit" ? <span className="ms-2 text-body-sm text-muted">{m.credit}</span> : null}
             </td>
-            <td className="py-0 sm:py-2 sm:pe-4">
+            <td className="py-0 whitespace-nowrap sm:py-2 sm:pe-4">
               {showOrders ? (
-                <Link href={`/beheer/bestellingen/${r.orderId}`} className="underline-offset-4 hover:underline">
+                <Link href={`/beheer/bestellingen/${r.orderId}`} className={linkClass}>
                   {r.reference}
                 </Link>
               ) : (

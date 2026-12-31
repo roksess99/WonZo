@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ProductTextForm } from "@/components/admin/ProductTextForm";
+import { Button, buttonClass, Card, cardClass, EmptyState, hintClass, inputClass, linkClass, Notice, PageHeader, stack, StatusBadge } from "@/components/admin/ui";
 import { requirePage } from "@/lib/admin/access";
 import { adminMessages } from "@/lib/admin/messages";
 import { getCatalog, getPricedProduct, type PricedProduct } from "@/lib/catalog/provider";
@@ -33,10 +34,10 @@ export default async function ProductTextsPage({ searchParams }: PageProps<"/beh
 
   const loadError = (
     <>
-      <h1 className="font-display text-h1 font-bold">{m.title}</h1>
-      <p role="alert" className="font-medium text-danger">
-        {am.dashboard.loadError}
-      </p>
+      <PageHeader title={m.title} />
+      <Notice tone="danger">
+        <p className="font-medium">{am.dashboard.loadError}</p>
+      </Notice>
     </>
   );
   if (!hasDatabase) return loadError;
@@ -54,25 +55,27 @@ export default async function ProductTextsPage({ searchParams }: PageProps<"/beh
     if (!loaded) return loadError;
     return (
       <>
-        <p>
-          <Link href="/beheer/productteksten" className="inline-flex min-h-11 items-center underline underline-offset-4">
-            {m.back}
-          </Link>
-        </p>
         {loaded === "missing" ? (
-          <p role="alert" className="font-medium text-danger">
-            {m.notFound}
-          </p>
+          <>
+            <p>
+              <Link href="/beheer/productteksten" className={linkClass}>
+                {m.back}
+              </Link>
+            </p>
+            <Notice tone="danger">
+              <p className="font-medium">{m.notFound}</p>
+            </Notice>
+          </>
         ) : (
           <>
-            <h1 className="font-display text-h1 font-bold">{interpolate(m.editTitle, { name: loaded.nl.name })}</h1>
-            <p className="text-body-sm text-muted tabular-nums">
+            <PageHeader title={interpolate(m.editTitle, { name: loaded.nl.name })} back={{ href: "/beheer/productteksten", label: m.back }} />
+            <p className="text-body-sm break-words text-muted tabular-nums">
               {loaded.nl.sku} ·{" "}
-              <a href={localizePath("nl", `/product/${loaded.nl.slug}`)} className="underline underline-offset-4">
+              <a href={localizePath("nl", `/product/${loaded.nl.slug}`)} className={linkClass}>
                 {m.viewShop}
               </a>
             </p>
-            <section aria-label={m.title} className="rounded-md bg-surface p-6 ring-1 ring-line">
+            <Card aria-label={m.title}>
               <ProductTextForm
                 productId={loaded.nl.id}
                 version={loaded.texts.version}
@@ -85,18 +88,15 @@ export default async function ProductTextsPage({ searchParams }: PageProps<"/beh
                 m={m}
                 busy={am.actions.busy}
               />
-            </section>
-            <section aria-labelledby="supplier-text" className="flex flex-col gap-2 rounded-md bg-surface p-6 ring-1 ring-line">
-              <h2 id="supplier-text" className="font-display text-h2 font-bold">
-                {m.supplierTitle}
-              </h2>
+            </Card>
+            <Card titleId="supplier-text" title={m.supplierTitle} gap="gap-2">
               {/* Supplier text as plain text, never as HTML (.claude/rules/beveiliging.md § XSS). */}
               {loaded.nl.description.slice(0, 3).map((para, i) => (
-                <p key={i} className="max-w-prose whitespace-pre-line text-body-sm text-muted">
+                <p key={i} className="max-w-prose text-body-sm break-words whitespace-pre-line text-muted">
                   {para}
                 </p>
               ))}
-            </section>
+            </Card>
           </>
         )}
       </>
@@ -119,70 +119,66 @@ export default async function ProductTextsPage({ searchParams }: PageProps<"/beh
 
   return (
     <>
-      <h1 className="font-display text-h1 font-bold">{m.title}</h1>
-      <p className="max-w-prose text-muted">{m.intro}</p>
+      <PageHeader title={m.title} intro={m.intro} />
       {/* A GET form: searching changes nothing, and the address can be shared or reloaded. */}
-      <form method="get" className="flex flex-wrap items-end gap-3 rounded-md bg-surface p-4 ring-1 ring-line">
+      <form method="get" className={`${cardClass} gap-3`}>
         <div className="flex flex-col gap-1">
           <label htmlFor="texts-search" className="font-medium">
             {m.searchLabel}
           </label>
-          <input
-            id="texts-search"
-            name="zoek"
-            defaultValue={query}
-            aria-describedby="texts-search-hint"
-            className="min-h-11 rounded-sm border border-border bg-background px-3 text-foreground"
-          />
-          <span id="texts-search-hint" className="text-body-sm text-muted">
+          <span id="texts-search-hint" className={hintClass}>
             {m.searchHint}
           </span>
+          <input id="texts-search" name="zoek" defaultValue={query} aria-describedby="texts-search-hint" className={inputClass} />
         </div>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 sm:max-w-xs">
           <label htmlFor="texts-filter" className="font-medium">
             {m.filterLabel}
           </label>
-          <select id="texts-filter" name="toon" defaultValue={filter} className="min-h-11 rounded-sm border border-border bg-background px-3 text-foreground">
-            <option value="alle" className="bg-background text-foreground">{m.filterAll}</option>
-            <option value="zonder" className="bg-background text-foreground">{m.filterWithout}</option>
-            <option value="met" className="bg-background text-foreground">{m.filterWith}</option>
+          <select id="texts-filter" name="toon" defaultValue={filter} className={inputClass}>
+            <option value="alle" className="bg-surface text-foreground">{m.filterAll}</option>
+            <option value="zonder" className="bg-surface text-foreground">{m.filterWithout}</option>
+            <option value="met" className="bg-surface text-foreground">{m.filterWith}</option>
           </select>
         </div>
-        <button type="submit" className="min-h-11 rounded-md bg-petrol px-4 font-medium text-on-petrol">
-          {m.search}
-        </button>
+        <div>
+          <Button type="submit" variant="petrol">
+            {m.search}
+          </Button>
+        </div>
       </form>
       <p role="status" className="text-body-sm text-muted">
         {interpolate(m.results, { shown: Math.min(found.length, LIST_MAX), count: found.length })}
         {found.length > LIST_MAX ? ` ${m.resultsMore}` : ""}
       </p>
       {found.length ? (
-        <div className="overflow-x-auto rounded-md bg-surface ring-1 ring-line">
-          <table className="w-full min-w-[32rem]">
-            <thead>
-              <tr className="border-b border-line text-body-sm text-muted">
-                <th scope="col" className="px-4 py-2 text-start font-medium">{m.colProduct}</th>
-                <th scope="col" className="px-4 py-2 text-start font-medium">{m.colTexts}</th>
-                <th scope="col" className="px-4 py-2 text-end font-medium">
+        <Card aria-label={m.colProduct}>
+          <table role="table" className={stack.table}>
+            <thead role="rowgroup" className={stack.head}>
+              <tr role="row" className="border-b border-line text-body-sm text-muted">
+                <th role="columnheader" scope="col" className="py-2 pe-4 text-start font-medium">{m.colProduct}</th>
+                <th role="columnheader" scope="col" className="py-2 pe-4 text-start font-medium">{m.colTexts}</th>
+                <th role="columnheader" scope="col" className="py-2 text-end font-medium">
                   <span className="sr-only">{m.edit}</span>
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup" className={stack.body}>
               {found.slice(0, LIST_MAX).map((p) => {
                 const present = withText.get(`${p.source}:${p.id}`);
                 const langs = present?.intro ?? [];
                 return (
-                  <tr key={p.id} className="border-b border-line last:border-b-0">
-                    <td className="px-4 py-2">
+                  <tr role="row" key={p.id} className={stack.row}>
+                    <td role="cell" className={`${stack.cell} break-words`}>
                       {p.name} <span className="text-body-sm text-muted tabular-nums">{p.sku}</span>
                     </td>
-                    <td className="px-4 py-2 text-body-sm">
-                      {langs.length ? langs.map((l) => (l === "nl" ? m.hasNl : m.hasEn)).join(" · ") : <span className="text-muted">{m.missing}</span>}
+                    <td role="cell" className={`${stack.cell} text-body-sm`}>
+                      <span className={stack.label}>{m.colTexts}: </span>
+                      <StatusBadge tone={langs.length ? "good" : "neutral"}>{langs.length ? langs.map((l) => (l === "nl" ? m.hasNl : m.hasEn)).join(" · ") : m.missing}</StatusBadge>
                       {present?.name ? <span className="text-muted"> · {m.hasName}</span> : null}
                     </td>
-                    <td className="px-4 py-2 text-end">
-                      <Link href={`/beheer/productteksten?artikel=${p.id}`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+                    <td role="cell" className={`${stack.cell} md:pe-0 md:text-end`}>
+                      <Link href={`/beheer/productteksten?artikel=${p.id}`} className={buttonClass("secondary")}>
                         {m.edit}
                         <span className="sr-only">: {p.name}</span>
                       </Link>
@@ -192,9 +188,9 @@ export default async function ProductTextsPage({ searchParams }: PageProps<"/beh
               })}
             </tbody>
           </table>
-        </div>
+        </Card>
       ) : (
-        <p>{m.none}</p>
+        <EmptyState>{m.none}</EmptyState>
       )}
     </>
   );
