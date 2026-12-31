@@ -61,12 +61,21 @@ export default async function AuditPage({ searchParams }: PageProps<"/beheer/log
                     <tr key={r.id} className="flex flex-wrap gap-x-4 border-b border-line py-3 align-top sm:table-row sm:py-0">
                       <td className="py-0 tabular-nums text-muted sm:py-2 sm:pe-4">{dateTime(r.at)}</td>
                       <td className="py-0 sm:py-2 sm:pe-4">{r.actorName ?? auditActor(all, r.actor)}</td>
-                      <td className="w-full py-0 sm:w-auto sm:py-2 sm:pe-4">
-                        <span className="font-medium">{auditAction(all, r.action)}</span>
-                        {r.reason ? <span className="block text-body-sm">{interpolate(m.reason, { reason: r.reason })}</span> : null}
-                        {change ? <span className="block break-all text-body-sm text-muted">{change}</span> : null}
+                      {/* On a phone this cell has no box of its own, so "Details" can share the line with "Waarop". */}
+                      <td className="contents sm:table-cell sm:py-2 sm:pe-4">
+                        <span className="w-full font-medium">{auditAction(all, r.action)}</span>
+                        {r.reason ? <span className="block w-full text-body-sm">{interpolate(m.reason, { reason: r.reason })}</span> : null}
+                        {change ? (
+                          <details className="order-last self-center open:w-full sm:order-none">
+                            <summary className="min-h-11 cursor-pointer py-2.5 text-body-sm">
+                              {m.details}
+                              <span className="sr-only">: {auditAction(all, r.action)}</span>
+                            </summary>
+                            <span className="block break-all text-body-sm text-muted">{change}</span>
+                          </details>
+                        ) : null}
                       </td>
-                      <td className="min-w-0 py-0 break-all sm:py-2">
+                      <td className="min-w-0 self-center py-0 break-all sm:py-2">
                         {r.objectType === "order" && r.orderReference ? (
                           showOrders ? (
                             <Link href={`/beheer/bestellingen/${r.objectId}`} className={linkClass}>
@@ -75,6 +84,8 @@ export default async function AuditPage({ searchParams }: PageProps<"/beheer/log
                           ) : (
                             r.orderReference
                           )
+                        ) : r.objectType === "prices" ? (
+                          m.objects.prices // There is one set of prices: its id says nothing.
                         ) : (
                           `${(m.objects as Record<string, string>)[r.objectType] ?? r.objectType} ${r.objectId}`
                         )}

@@ -1,4 +1,4 @@
-import { Card, PageHeader, Tabs } from "@/components/admin/ui";
+import { cardClass, PageHeader, Tabs } from "@/components/admin/ui";
 import { requirePage } from "@/lib/admin/access";
 import { adminMessages } from "@/lib/admin/messages";
 import { company } from "@/lib/company";
@@ -64,17 +64,22 @@ export default async function MailPreviewPage({ searchParams }: PageProps<"/behe
     <>
       <PageHeader title={m.title} intro={m.intro} />
       <Tabs reload label={m.examples} items={EXAMPLES.map((e) => ({ key: e.id, href: `/beheer/mail?voorbeeld=${e.id}`, label: e.label, current: e.id === example.id }))} />
-      {mails.map((x) => (
-        <Card key={x.id} titleId={`mail-${x.id}`} title={x.label}>
-          <p className="break-words">
-            <span className="text-muted">{m.subject}:</span> <strong>{x.mail.subject}</strong>
-          </p>
-          <iframe title={`${x.label} — HTML`} srcDoc={x.mail.html} sandbox="" className="h-[36rem] w-full rounded-md bg-background ring-1 ring-line" />
-          <details>
-            <summary className="min-h-11 cursor-pointer py-2.5 font-medium">{m.textVersion}</summary>
-            <pre className="mt-2 rounded-md bg-background p-4 text-body-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{x.mail.text}</pre>
-          </details>
-        </Card>
+      {mails.map((x, i) => (
+        <details key={x.id} open={i === 0} className={cardClass}>
+          <summary className="min-h-11 cursor-pointer break-words">
+            <h2 className="inline font-display text-body font-bold">{x.label}</h2>
+            <span className="block text-body-sm">
+              <span className="text-muted">{m.subject}:</span> {x.mail.subject}
+            </span>
+          </summary>
+          <div className="mt-3 flex flex-col gap-3">
+            <iframe title={`${x.label} — HTML`} srcDoc={x.mail.html} sandbox="" className="h-[28rem] w-full rounded-md bg-background ring-1 ring-line sm:h-[36rem]" />
+            <details>
+              <summary className="min-h-11 cursor-pointer py-2.5 font-medium">{m.textVersion}</summary>
+              <pre className="mt-2 rounded-md bg-background p-4 text-body-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{x.mail.text}</pre>
+            </details>
+          </div>
+        </details>
       ))}
     </>
   );

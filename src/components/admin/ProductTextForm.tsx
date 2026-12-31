@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { saveProductTextsAction, type ProductTextsState } from "@/app/beheer/productteksten/actions";
 import type { AdminMessages } from "@/lib/admin/messages";
 import { interpolate } from "@/lib/text";
-import { Button, FormStatus, hintClass, inputClass } from "./ui";
+import { Button, Disclosure, FormStatus, hintClass, inputClass } from "./ui";
 
 type Labels = AdminMessages["texts"];
 
@@ -54,13 +54,32 @@ export function ProductTextForm({
 }) {
   const [texts, setTexts] = useState({ nl, en });
   const [names, setNames] = useState(ownNames);
-  const [state, save, saving] = useActionState<ProductTextsState, FormData>(saveProductTextsAction, { ok: null });
+  // "Engels" starts closed when there is nothing English; the fields are sent either way. After that the
+  // browser owns it: we only ever open it, so it never closes by itself while typing.
+  const [enInitiallyOpen] = useState(() => Boolean(en || ownNames.en));
+  const enBlock = useRef<HTMLDetailsElement>(null);
+  const openEnglish = () => {
+    if (enBlock.current) enBlock.current.open = true;
+  };
+  const [state, save, saving] = useActionState<ProductTextsState, FormData>(async (previous, form) => {
+    const next = await saveProductTextsAction(previous, form);
+    // A refusal can be about an English field: then it must be in sight.
+    if (next.ok === false && (form.get("en") || form.get("nameEn"))) openEnglish();
+    return next;
+  }, { ok: null });
   const current = state.ok === true ? state.version : version;
   const error = errorText(state, m, max, nameMax);
 
   return (
     // While saving, a second click does nothing: it would arrive on the old version and read as "changed elsewhere".
-    <form action={save} onSubmit={(e) => saving && e.preventDefault()} className="flex flex-col gap-5">
+    <form
+      action={save}
+      onSubmit={(e) => {
+        if (saving) e.preventDefault();
+        else if (texts.en || names.en) openEnglish();
+      }}
+      className="flex flex-col gap-5"
+    >
       <input type="hidden" name="productId" value={productId} />
       <input type="hidden" name="version" value={current} />
       {(["nl", "en"] as const).map((lang) => {
@@ -69,9 +88,9 @@ export function ProductTextForm({
         const nameField = lang === "nl" ? "nameNl" : "nameEn";
         const length = [...texts[lang]].length;
         const nameLength = [...names[lang]].length;
-        return (
-          <fieldset key={lang} className="flex min-w-0 flex-col gap-3">
-            <legend className="font-display text-body font-bold">{lang === "nl" ? m.nlLegend : m.enLegend}</legend>
+        const fields = (
+          <fieldset className="flex min-w-0 flex-col gap-3">
+            <legend className={lang === "nl" ? "font-display text-body font-bold" : "sr-only"}>{lang === "nl" ? m.nlLegend : m.enLegend}</legend>
             <div className="flex flex-col gap-1">
               <label htmlFor={nameId} className="font-medium">
                 {m.nameLabel}
@@ -109,14 +128,29 @@ export function ProductTextForm({
               aria-invalid={length > max || undefined}
               className={`${inputClass} max-w-prose`}
             />
-            <span id={`${id}-hint`} className={hintClass}>
-              {interpolate(m.fieldHint, { max })}
-            </span>
             <span id={`${id}-count`} className={`text-body-sm tabular-nums ${length > max ? "font-medium text-danger" : "text-muted"}`}>
               {interpolate(m.counter, { count: length, max })}
             </span>
+            <span id={`${id}-hint`} className={hintClass}>
+              {m.fieldHint}
+            </span>
+            {lang === "nl" ? (
+              <div className={hintClass}>
+                <Disclosure summary={m.explain}>
+                  <p className="max-w-prose">{m.fieldHintMore}</p>
+                </Disclosure>
+              </div>
+            ) : null}
           </div>
           </fieldset>
+        );
+        return lang === "nl" ? (
+          <div key={lang}>{fields}</div>
+        ) : (
+          <details key={lang} ref={enBlock} open={enInitiallyOpen}>
+            <summary className="min-h-11 cursor-pointer py-2.5 font-display text-body font-bold">{m.enLegend}</summary>
+            {fields}
+          </details>
         );
       })}
       <div className="flex flex-wrap items-center gap-3">

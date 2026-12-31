@@ -1,4 +1,4 @@
-import { Card, EmptyState, Notice, PageHeader, Tabs } from "@/components/admin/ui";
+import { Card, cardClass, EmptyState, Notice, PageHeader, Tabs } from "@/components/admin/ui";
 import { requirePage } from "@/lib/admin/access";
 import { adminMessages } from "@/lib/admin/messages";
 import { getPool, hasDatabase } from "@/lib/db";
@@ -32,7 +32,7 @@ export default async function StatsPage({ searchParams }: PageProps<"/beheer/sta
     ? await Promise.all([readStats(getPool(), days).catch(failed), readFunnel(getPool(), days).catch(failed)])
     : [{ days: [], pages: [], total: 0 }, { cart: 0, checkout: 0, started: 0, paid: 0 }];
   const nf = new Intl.NumberFormat("nl-NL");
-  const label = (path: string) => (path.endsWith("…") ? `${path} — ${m.statusPages}` : path);
+  const label = (path: string) => (path === "/" ? `/ (${m.home})` : path.endsWith("…") ? `${path} — ${m.statusPages}` : path);
 
   return (
     <>
@@ -73,24 +73,32 @@ export default async function StatsPage({ searchParams }: PageProps<"/beheer/sta
                 <EmptyState>{m.empty}</EmptyState>
               )}
             </Card>
-            <Card titleId="per-day" title={m.perDayTitle}>
-              <table className="w-full border-collapse text-start tabular-nums">
-                <thead className="text-body-sm text-muted">
-                  <tr className="border-b border-line">
-                    <th scope="col" className="py-2 pe-4 text-start font-medium">{m.colDay}</th>
-                    <th scope="col" className="py-2 text-end font-medium">{m.colViews}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...stats.days].reverse().map((d) => (
-                    <tr key={d.day} className="border-b border-line">
-                      <td className="py-2 pe-4">{dayName(d.day)}</td>
-                      <td className="py-2 text-end">{nf.format(d.views)}</td>
+            {/* Up to 90 rows: behind a heading that opens. */}
+            <section aria-labelledby="per-day" className={cardClass}>
+              <details>
+                <summary className="min-h-11 cursor-pointer py-1.5">
+                  <h2 id="per-day" className="inline font-display text-h2 font-semibold">
+                    {m.perDayTitle}
+                  </h2>
+                </summary>
+                <table className="w-full border-collapse text-start tabular-nums">
+                  <thead className="text-body-sm text-muted">
+                    <tr className="border-b border-line">
+                      <th scope="col" className="py-2 pe-4 text-start font-medium">{m.colDay}</th>
+                      <th scope="col" className="py-2 text-end font-medium">{m.colViews}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Card>
+                  </thead>
+                  <tbody>
+                    {[...stats.days].reverse().map((d) => (
+                      <tr key={d.day} className="border-b border-line">
+                        <td className="py-2 pe-4">{dayName(d.day)}</td>
+                        <td className="py-2 text-end">{nf.format(d.views)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+            </section>
           </div>
         </>
       )}

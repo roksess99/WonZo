@@ -509,7 +509,11 @@
       "order": "bestelling",
       "return": "retour",
       "invoice": "factuur",
-      "admin": "beheerder"
+      "admin": "beheerder",
+      "prices": "prijzen",
+      "promotion": "actie",
+      "discount-code": "kortingscode",
+      "product": "artikel"
     },
     "actions": {
       "order.cancelled": "Bestelling geannuleerd",
@@ -551,8 +555,14 @@
       "admin.enabled": "Beheerder weer ingeschakeld",
       "admin.reset": "Toegang opnieuw ingesteld",
       "admin.recovered": "Toegang hersteld met het herstelscript",
-      "product.text-changed": "Producttekst gewijzigd"
-    }
+      "product.text-changed": "Producttekst gewijzigd",
+      "prices.rules": "Prijsinstellingen gewijzigd",
+      "promotion.created": "Actie gemaakt",
+      "promotion.stopped": "Actie gestopt",
+      "code.created": "Kortingscode gemaakt",
+      "code.stopped": "Kortingscode gestopt"
+    },
+    "details": "Details"
   },
   "returns": {
     "refundRefused": "Mollie heeft de terugbetaling geweigerd: dat geld is nog niet terug bij de klant. Kijk in Mollie waarom. Ververs deze pagina over een paar minuten; dan staat de knop om terug te betalen er weer.",
@@ -643,7 +653,8 @@
     "funnelCheckout": "Afrekenen geopend",
     "funnelStarted": "Betaling gestart",
     "funnelPaid": "Betaald",
-    "funnelNote": "De laatste {days} dagen. De eerste twee zijn paginaweergaven, geen mensen: wie twee keer kijkt, telt twee keer. Een ruw beeld, geen meting per bezoeker."
+    "funnelNote": "De laatste {days} dagen. De eerste twee zijn paginaweergaven, geen mensen: wie twee keer kijkt, telt twee keer. Een ruw beeld, geen meting per bezoeker.",
+    "home": "startpagina"
   },
   "reviews": {
     "title": "Beoordelingen",
@@ -677,7 +688,10 @@
     "errorReply": "Je antwoord is te lang: hoogstens 2000 tekens.",
     "errorChanged": "De beoordeling is intussen veranderd. Ververs de pagina.",
     "errorNotFound": "Beoordeling niet gevonden.",
-    "errorAccess": "Je hebt geen toegang tot deze handeling."
+    "errorAccess": "Je hebt geen toegang tot deze handeling.",
+    "replyButton": "Antwoorden",
+    "replyEdit": "Antwoord aanpassen",
+    "unanswered": "Nog niet beantwoord"
   },
   "roles": {
     "eigenaar": "Eigenaar",
@@ -911,8 +925,7 @@
   },
   "promotions": {
     "title": "Kortingen",
-    "intro": "Een actie geeft korting op een categorie, een subcategorie of één artikel, van een begin tot een eind. Twee acties op één artikel stapelen niet: de hoogste wint. De ondergrens kan een actie per artikel kleiner maken; dat staat hieronder bij de actie. Een kortingscode geldt over de bestelling; ook die staat op deze pagina.",
-    "newTitle": "Nieuwe actie",
+    "intro": "Een actie geeft korting op een categorie, een subcategorie of één artikel. Twee acties op één artikel stapelen niet: de hoogste wint.",
     "nameLabel": "Naam",
     "nameHint": "Voor jezelf, bijvoorbeeld \"Najaar tuin\". De klant ziet alleen het percentage.",
     "targetLabel": "Waarop",
@@ -936,7 +949,6 @@
     "back": "Terug",
     "created": "De actie is aangemaakt. De winkel toont hem binnen een minuut.",
     "openTitle": "Lopend en gepland",
-    "endedTitle": "Afgelopen",
     "none": "Er zijn geen acties.",
     "noneEnded": "Er zijn nog geen afgelopen acties.",
     "state": {
@@ -963,12 +975,16 @@
     "errorDates": "Het einde moet na het begin en in de toekomst liggen; het begin kan nu of later.",
     "errorNotFound": "Deze actie bestaat niet.",
     "errorEnded": "Deze actie is al afgelopen.",
-    "errorAccess": "Je hebt geen toegang tot de kortingen."
+    "errorAccess": "Je hebt geen toegang tot de kortingen.",
+    "explain": "Uitleg",
+    "introMore": "De ondergrens kan een actie per artikel kleiner maken; dat staat hieronder bij de actie. Een kortingscode geldt over de bestelling; ook die staat op deze pagina.",
+    "sectionTitle": "Acties",
+    "newToggle": "Nieuwe actie maken",
+    "endedCount": "Afgelopen ({count})"
   },
   "codes": {
     "title": "Kortingscodes",
     "intro": "Een code geeft een percentage korting over de artikelen van een bestelling, niet over de verzendkosten. Artikelen die al in een actie zijn tellen niet mee, en de ondergrens geldt per artikel. Elke klant (mailadres) kan een code één keer gebruiken; dat telt pas als er betaald is.",
-    "newTitle": "Nieuwe code",
     "codeLabel": "Code",
     "codeHint": "Wat de klant intikt: 3 tot 32 letters, cijfers of streepjes, bijvoorbeeld WELKOM10. Een code kan maar één keer bestaan, ook na het einde.",
     "percentLabel": "Korting (%)",
@@ -991,7 +1007,6 @@
     "back": "Terug",
     "created": "De code is aangemaakt.",
     "openTitle": "Lopende en geplande codes",
-    "endedTitle": "Afgelopen codes",
     "none": "Er zijn geen codes.",
     "noneEnded": "Er zijn nog geen afgelopen codes.",
     "conditions": "{min} · {max}",
@@ -1009,7 +1024,9 @@
     "errorDates": "Het einde moet na het begin en in de toekomst liggen; het begin kan nu of later.",
     "errorNotFound": "Deze code bestaat niet.",
     "errorEnded": "Deze code is al afgelopen.",
-    "errorAccess": "Je hebt geen toegang tot de kortingen."
+    "errorAccess": "Je hebt geen toegang tot de kortingen.",
+    "newToggle": "Nieuwe code maken",
+    "endedCount": "Afgelopen codes ({count})"
   },
   "texts": {
     "title": "Productteksten",
@@ -1021,7 +1038,7 @@
     "filterAll": "Alle artikelen",
     "filterWithout": "Zonder inleiding",
     "filterWith": "Met inleiding",
-    "results": "{shown} van {count} artikelen",
+    "results": "{shown} van {count} artikelen.",
     "resultsMore": "Zoek preciezer om de rest te zien.",
     "none": "Geen artikelen gevonden.",
     "colProduct": "Artikel",
@@ -1031,12 +1048,12 @@
     "missing": "nog geen",
     "edit": "Schrijven",
     "back": "Terug naar de lijst",
-    "editTitle": "Naam en inleiding bij {name}",
+    "editTitle": "Naam en inleiding",
     "viewShop": "Bekijk in de winkel",
     "supplierTitle": "Omschrijving van BigBuy (ter vergelijking)",
     "nlLabel": "Inleiding",
     "enLabel": "Inleiding",
-    "fieldHint": "Twee tot vier zinnen: wat het is, voor wie, en waarom je het zou kiezen. Gewone tekst; een witregel begint een nieuwe alinea. Leeg: geen inleiding. Hoogstens {max} tekens.",
+    "fieldHint": "Twee tot vier zinnen.",
     "counter": "{count} van {max} tekens",
     "save": "Opslaan",
     "done": "Opgeslagen. De winkel toont de nieuwe naam en inleiding meteen.",
@@ -1051,6 +1068,8 @@
     "nameLabel": "Eigen naam",
     "nameHint": "Leeg: de naam van BigBuy. Een nieuwe naam geeft de productpagina een nieuw adres; het oude adres stuurt door. De naam van BigBuy is:",
     "hasName": "eigen naam",
-    "errorName": "Een naam is één regel van hoogstens {max} tekens, met minstens één letter of cijfer."
+    "errorName": "Een naam is één regel van hoogstens {max} tekens, met minstens één letter of cijfer.",
+    "explain": "Uitleg",
+    "fieldHintMore": "Schrijf wat het is, voor wie, en waarom je het zou kiezen. Gewone tekst; een witregel begint een nieuwe alinea. Leeg: geen inleiding."
   }
 }

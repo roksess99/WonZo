@@ -68,7 +68,8 @@ export default async function ProductTextsPage({ searchParams }: PageProps<"/beh
           </>
         ) : (
           <>
-            <PageHeader title={interpolate(m.editTitle, { name: loaded.nl.name })} back={{ href: "/beheer/productteksten", label: m.back }} />
+            <PageHeader title={m.editTitle} back={{ href: "/beheer/productteksten", label: m.back }} />
+            <p className="font-display text-h2 font-semibold break-words">{loaded.nl.name}</p>
             <p className="text-body-sm break-words text-muted tabular-nums">
               {loaded.nl.sku} ·{" "}
               <a href={localizePath("nl", `/product/${loaded.nl.slug}`)} className={linkClass}>
@@ -168,13 +169,18 @@ export default async function ProductTextsPage({ searchParams }: PageProps<"/beh
                 const present = withText.get(`${p.source}:${p.id}`);
                 const langs = present?.intro ?? [];
                 return (
-                  <tr role="row" key={p.id} className={stack.row}>
-                    <td role="cell" className={`${stack.cell} break-words`}>
+                  // On a phone a compact block: the name over the full width, then what is there and the button side by side.
+                  <tr role="row" key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-line py-3 last:border-b-0 md:table-row md:py-0">
+                    <td role="cell" className={`${stack.cell} col-span-2 break-words`}>
                       {p.name} <span className="text-body-sm text-muted tabular-nums">{p.sku}</span>
                     </td>
                     <td role="cell" className={`${stack.cell} text-body-sm`}>
-                      <span className={stack.label}>{m.colTexts}: </span>
-                      <StatusBadge tone={langs.length ? "good" : "neutral"}>{langs.length ? langs.map((l) => (l === "nl" ? m.hasNl : m.hasEn)).join(" · ") : m.missing}</StatusBadge>
+                      <StatusBadge tone={langs.length ? "good" : "neutral"}>
+                        <span>
+                          <span className="md:hidden">{m.colTexts}: </span>
+                          {langs.length ? langs.map((l) => (l === "nl" ? m.hasNl : m.hasEn)).join(" · ") : m.missing}
+                        </span>
+                      </StatusBadge>
                       {present?.name ? <span className="text-muted"> · {m.hasName}</span> : null}
                     </td>
                     <td role="cell" className={`${stack.cell} md:pe-0 md:text-end`}>

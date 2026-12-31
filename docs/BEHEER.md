@@ -323,6 +323,20 @@ Wie een recht niet heeft, ziet de link niet (`src/components/admin/nav.ts`);
 elke pagina controleert het recht zelf. Vanaf 1024 px staat het menu links,
 daaronder achter de knop "Menu".
 
+**Overige schermen (WZ-7, deel 2).** Wat zelden nodig is staat dicht en blijft
+op dezelfde pagina:
+
+- Facturen: zoeken, de maand, de btw per maand, onderaan de voorbeeld-PDF's.
+- Voorbeeldmails: elke mail klapt open; de eerste staat open.
+- Kortingen: twee delen, "Acties" en "Kortingscodes". Eerst wat loopt; het
+  formulier en de afgelopen regels achter een knop.
+- Productteksten: op een telefoon een blok per artikel. De Engelse velden
+  staan dicht zolang ze leeg zijn; ze worden wel meegestuurd.
+- Beoordelingen: een lage score (1 of 2) zonder antwoord heet "Nog niet
+  beantwoord".
+- Statistieken: "Per dag" klapt open. Logboek: de gewijzigde velden staan onder
+  "Details". Beheerders: "Iemand uitnodigen" klapt open.
+
 ## Hoe een beheerscherm eruitziet
 
 Dit is bewust anders dan de winkel. De winkel verleidt, het paneel werkt.
