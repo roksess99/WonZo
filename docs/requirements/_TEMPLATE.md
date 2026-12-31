@@ -3,11 +3,15 @@
 Plan volgens `docs/WERKWIJZE.md`. Kopieer dit bestand naar
 `<KEY>_<titel>.md` in deze map.
 
-## Doel
+## Briefing
+
+Doel, scope, eisen en aannames uit de skill `opdracht`, en de route (normaal of
+zwaar). Eisen en aannames blijven gescheiden.
 
 ## Acceptatiecriteria
 
-- [ ] ...
+| # | Criterium | Hoe gecontroleerd |
+|---|---|---|
 
 ## Analyse (samenvatting van de Analyst)
 

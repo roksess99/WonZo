@@ -21,6 +21,13 @@ CLAUDE.md                     globale instructies, altijd geladen (≤ 200 regel
 .claude/settings.json         permissies (deny / ask) en hooks — gedeeld via Git
 .claude/settings.local.json   persoonlijke aanvullingen — niet in Git
 .claude/hooks/guard.mjs       PreToolUse-hook: harde grenzen
+.claude/hooks/gate-guard.mjs  PreToolUse-hook: vraagt bevestiging bij de gates
+.claude/hooks/prompt-briefing.mjs  UserPromptSubmit-hook: herinnert aan de skill
+                              opdracht
+.claude/scripts/check.mjs     alle controles in één commando, zonder migratie
+.claude/scripts/update-skills.mjs  SessionStart-hook: houdt de vakskills bij
+.claude/skills/               skills uit de agent-kit (herkomst: BRONNEN.md);
+                              seo en seo-* zijn lokaal, niet in Git
 .claude/agents/*.md           subagents; rollen en gates in docs/WERKWIJZE.md
                               (seo-* behalve seo-specialist: claude-seo, vendored)
 .claude/launch.json           dev-servers voor de preview in de desktop-app
@@ -50,7 +57,9 @@ scripts/test-guard.mjs        bewijs dat de hook doet wat hij belooft
 | Geen secrets in bestanden | CLAUDE.md, `beveiliging.md` | hook scant geschreven inhoud op sleutelpatronen; `.env.example` alleen lege waarden | `test-guard`; secret scan in CI (`docs/CI_CD.md`) |
 | Geen force push / history rewrite | CLAUDE.md § Git | `deny` op de gangbare vormen; hook vangt varianten (`-f`, `+ref`, `:ref`, `--mirror`) | `test-guard` |
 | Geen push naar `main` | CLAUDE.md § Git | hook (expliciete refspec, `HEAD`, en kale push vanaf `main`) | branch protection op de remote (`docs/CI_CD.md`) |
-| Commit/push alleen na "GO" | CLAUDE.md § Git | `ask` op `git commit`, `git push`, `merge`, `rebase`, `tag` | — |
+| Commit/push alleen na "GO" | CLAUDE.md § Git | `ask` op `git commit`, `git push`, `merge`, `rebase`, `tag`; `gate-guard.mjs` vraagt ook bij PowerShell en `git -C` | `test-guard` |
+| Hosting wijzigen via MCP alleen na "GO" | `docs/WERKWIJZE.md` | `gate-guard.mjs` vraagt bevestiging | `test-guard` |
+| Database niet ongemerkt migreren | `docs/WERKWIJZE.md` | `gate-guard.mjs` vraagt bevestiging bij `pnpm build` en `pnpm db:migrate` | `test-guard` |
 | Geen dependency zonder te vragen | CLAUDE.md | `ask` op `pnpm add/remove/update/i/install`, `npm install/i`, `yarn add`, en op `npx`, `pnpm dlx`, `yarn dlx` | `pnpm audit` in CI |
 | Geen destructieve git | CLAUDE.md | `deny` + hook (`reset --hard`, `clean -f`, `checkout --`, `restore`, `branch -D`, `stash drop`, `add -f`, `--no-verify`) | `test-guard` |
 | Niet schrijven buiten het project | CLAUDE.md | hook (projectmap, tijdelijke map en `~/.claude` toegestaan) | `test-guard` |
@@ -83,7 +92,13 @@ bestaat terwijl hij wél af te dwingen is, is een gat.
 - **Hooks in een project draaien pas na workspace trust.** Vertrouw de map bij
   de eerste start, anders is er geen guard.
 - **Faalt de guard zelf** (geen Node, kapotte invoer), dan blokkeert hij. Dat
-  is bewust: een kapotte guard mag niet stilletjes geen guard worden.
+  is bewust: een kapotte guard mag niet stilletjes geen guard worden. Dat geldt
+  voor `guard.mjs`; `gate-guard.mjs` is een extra vraag en laat bij kapotte
+  invoer door.
+- **De skills worden automatisch bijgewerkt** vanaf GitHub: alleen tekst, na 7
+  dagen wachttijd en een controle op verdachte tekst. Die controle is een
+  vangnet, geen garantie. Uitzetten: `"automatisch": false` in
+  `.claude/skills/bronnen.json`.
 
 ## Strenger maken (optioneel, keuze van de eigenaar)
 
@@ -95,7 +110,7 @@ bestaat terwijl hij wél af te dwingen is, is een gat.
 
 ## Onderhoud
 
-- Wijzig je `guard.mjs`: voeg eerst een geval toe aan `scripts/test-guard.mjs`
+- Wijzig je `guard.mjs` of `gate-guard.mjs`: voeg eerst een geval toe aan `scripts/test-guard.mjs`
   dat faalt, dan de fix. Draai `node scripts/test-guard.mjs`.
 - Wijzig je CLAUDE.md, rules of docs: draai `node scripts/validate-template.mjs`.
 - Een tijdelijke uitzondering hoort in `.claude/settings.local.json` van één

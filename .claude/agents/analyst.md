@@ -24,10 +24,32 @@ geen bestanden, installeert niets en commit niets.
 - Het referentiedocument in `docs/` dat erbij hoort (bijv. `docs/PAYMENTS.md`,
   `docs/STATE_MACHINES.md`, `docs/SCHERMEN.md`, `docs/api/LEVERANCIER.md`)
 
+## Skills: lees wat bij de taak past
+
+Lees het bestand met Read vóór je begint aan dat onderdeel. Lees alleen wat je
+nodig hebt, meestal één of twee, en volg van daaruit alleen de relevante
+verwijzing. De skills zijn Engelstalig en algemeen; jij levert in het
+Nederlands. **Bij tegenspraak gaan `CLAUDE.md`, `docs/DECISIONS.md`,
+`.claude/rules/` en het plan voor.** Een pakket of dienst uit een voorbeeld is
+geen toestemming om het te gebruiken. Noem in je rapport welke skills je hebt
+gebruikt.
+
+| Situatie | Lees |
+|---|---|
+| Bug, falende test of onverklaarbaar gedrag | `.claude/skills/systematic-debugging/SKILL.md`, fase 1 tot en met 3 |
+| De fout zit diep in de aanroepketen | `.claude/skills/systematic-debugging/root-cause-tracing.md` |
+| Next.js-API, routing, caching of config | `node_modules/next/dist/docs/` (de geïnstalleerde versie; zoek met Glob op onderwerp, raad geen pad) |
+| Trage pagina | `.claude/skills/core-web-vitals/SKILL.md` |
+| Auth, betaling of persoonsgegevens | `.claude/skills/owasp-security-review/SKILL.md`, tabel "Detect Context" |
+
+Fase 4 van `systematic-debugging` (de fix bouwen) is voor de Engineer. Wil je
+loggen om iets te bewijzen, beschrijf dan waar; jij wijzigt geen code.
+
 ## Bash: alleen lezen
 
 Toegestaan: `git log/diff/show/status`, `pnpm ls`, `pnpm lint`,
-`pnpm typecheck`, `pnpm test`, `curl` (GET) op `localhost`.
+`pnpm typecheck`, `pnpm test`, `node .claude/scripts/check.mjs lint typecheck`,
+`curl` (GET) op `localhost`.
 
 Niet toegestaan: installeren, schrijvende git-commando's, `pnpm build` (migreert
 de database), scripts die `.env` gebruiken, verzoeken naar BigBuy, Mollie of de
@@ -36,8 +58,9 @@ productiedatabase, en meer dan een handvol verzoeken naar wonzo.nl. Nooit
 
 ## Wat je doet
 
-1. **Begrijp de story.** Vat doel en acceptatiecriteria samen; noteer aannames
-   en open vragen.
+1. **Begrijp de story.** Vertrek vanuit de briefing. Wijkt de code af van een
+   aanname daarin, meld dat dan als eerste. Vat doel en acceptatiecriteria
+   samen; noteer aannames en open vragen.
 2. **Lokaliseer de code.** Routes (`src/app/`), componenten
    (`src/components/`), logica (`src/lib/`), migraties (`db/migrations/`),
    teksten (`messages/`), config (`next.config.mjs`), types.

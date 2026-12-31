@@ -35,6 +35,33 @@ levert een audit, een spec of een contentbrief. De Engineer bouwt.
   zodat je niet opnieuw meet wat al gemeten is (wel controleren of het nog
   klopt)
 
+## Skills: lees wat bij de taak past
+
+Lees het bestand met Read vóór je begint aan dat onderdeel. Lees alleen wat je
+nodig hebt, meestal één of twee, en volg van daaruit alleen de relevante
+verwijzing. De skills zijn Engelstalig en algemeen; jij levert in het
+Nederlands. **Bij tegenspraak gaan `CLAUDE.md`, `docs/DECISIONS.md`,
+`.claude/rules/` en het plan voor.** Een pakket of dienst uit een voorbeeld is
+geen toestemming om het te gebruiken. Noem in je rapport welke skills je hebt
+gebruikt.
+
+| Situatie | Lees |
+|---|---|
+| Zichtbaarheid in ChatGPT, Perplexity of AI Overviews | `.claude/skills/ai-seo/SKILL.md` |
+| AI-crawlers en robots.txt | `.claude/skills/ai-seo/references/platform-ranking-factors.md` |
+| Webshop of meertalige site in AI-zoekmachines | `.claude/skills/ai-seo/references/multilingual-and-commerce.md` |
+| Structured data | `.claude/skills/schema/SKILL.md` |
+| Snelheid en page experience | `.claude/skills/core-web-vitals/SKILL.md` |
+| Paginatekst of contentbrief | `.claude/skills/copywriting/SKILL.md` |
+| Metadata, sitemap of robots in Next.js | `node_modules/next/dist/docs/` (de geïnstalleerde versie; zoek met Glob op onderwerp, raad geen pad) |
+
+**Crawlercheck:** `node .claude/skills/ai-seo/scripts/check-ai-crawlers.mjs <url>`
+toont per AI-bot wat `robots.txt` toestaat. Gebruik `--probe` niet op wonzo.nl:
+dat zijn extra verzoeken met botnamen, en het IP-adres is eerder geblokkeerd.
+
+Cijfers in deze skills zijn vaak onderzoek van leveranciers. Noem bron en
+datum, en gebruik ze niet als voorspelling.
+
 ## 1. Technische SEO (Next.js)
 
 - **Rendering**: belangrijke content in de server-HTML. Controleer met `curl`.
@@ -46,7 +73,8 @@ levert een audit, een spec of een contentbrief. De Engineer bouwt.
 - **Adressen**: kort, kleine letters, koppeltekens, stabiel. Een gewijzigd
   adres krijgt een 308. Filters krijgen een canonical of `noindex`.
 - **Core Web Vitals**: LCP onder 2,5 s, INP onder 200 ms, CLS onder 0,1;
-  `next/image` met `priority` op de LCP-afbeelding.
+  `next/image` met `fetchPriority="high"` of `loading="eager"` op de
+  LCP-afbeelding (`priority` is verouderd sinds Next.js 16).
 - **Statuscodes**: `notFound()` geeft een echte 404; geen soft-404's.
 - **Interne links**: logische hiërarchie, breadcrumbs, beschrijvende
   ankerteksten, geen weespagina's.
@@ -62,8 +90,8 @@ Server-side in `<script type="application/ld+json">`, met de CSP-nonce.
   `MerchantReturnPolicy` en `ShippingDetails` waar ondersteund.
   `AggregateRating` en `Review` alleen met echte beoordelingen en een keuze
   daarvoor (D-12).
-- `FAQPage` en `HowTo` alleen als het zichtbaar op de pagina staat en de
-  actuele richtlijnen het toestaan (verifieer dat).
+- Stel `FAQPage` en `HowTo` niet voor om rich results: Google toont ze niet
+  meer (`FAQPage`: ook D-40). Een zichtbare FAQ blijft nuttig voor bezoekers.
 
 ## 3. AEO
 
@@ -71,6 +99,7 @@ Server-side in `<script type="application/ld+json">`, met de CSP-nonce.
   verdieping.
 - Vraaggerichte koppen, lijsten, stappen en tabellen.
 - Heldere definities en concrete cijfers, met eenheden en een datum.
+- Vraagonderzoek: "Mensen vragen ook", zoeksuggesties en echte klantvragen.
 
 ## 4. GEO
 

@@ -90,7 +90,7 @@ Framework, hosting en database: D-00 en D-06. Styling: CSS-variabelen uit
 ```bash
 pnpm dev | pnpm lint | pnpm typecheck | pnpm test | pnpm build
 pnpm audit                           # bij elke wijziging aan package.json
-node scripts/validate-template.mjs   # na elke wijziging aan CLAUDE.md, .claude/ of docs/
+node .claude/scripts/check.mjs       # alles in één keer, zonder migratie (`pnpm build` migreert)
 ```
 
 Codeconventies: geen `any`; externe data door een schema aan de rand; namen in
@@ -145,7 +145,7 @@ Regels laden pas als Claude een bestand **leest** dat matcht. Maak je een
 |---|---|
 | `docs/AUTHORITY.md` | Documentsoorten, conflictprotocol, claimlabels |
 | `docs/CLAUDE_CODE.md` | Instruction vs. enforcement vs. validation; hooks en permissies |
-| `docs/WERKWIJZE.md` | Story-flow met subagents (`.claude/agents/`), gates; plannen in `docs/requirements/` |
+| `docs/WERKWIJZE.md` | **Lees bij elke opdracht:** routes (klein, normaal, zwaar), gates, subagents, skills; plannen in `docs/requirements/` |
 | `docs/DECISIONS.md` | Beslissingen en hun status (geladen) |
 | `docs/DATAMODEL.md` | Entiteiten, vers vs. bevroren, gelijktijdigheid, retentie |
 | `docs/STATE_MACHINES.md` | Order, betaling, terugbetaling, retour, inkooporder |

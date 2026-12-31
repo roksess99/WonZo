@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Agent skills contain example class names; without this they end up in the shop's CSS. */
+@source not "../../.claude";
 
 /*
  * Design tokens from docs/BRAND.md. Components use the semantic tokens only

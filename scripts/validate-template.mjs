@@ -23,6 +23,8 @@ const REQUIRED_FILES = [
   '.env.example',
   '.claude/settings.json',
   '.claude/hooks/guard.mjs',
+  '.claude/hooks/gate-guard.mjs',
+  '.claude/scripts/check.mjs',
   'scripts/test-guard.mjs',
   'docs/AUTHORITY.md',
   'docs/CLAUDE_CODE.md',
@@ -49,6 +51,11 @@ const SKIP_DIRS = new Set(['.git', 'node_modules', '.next', 'dist', 'build', 'co
 // upstream so an update is a plain copy; its prose follows its own conventions.
 // seo-specialist.md is our own agent (docs/WERKWIJZE.md), not vendored.
 const VENDORED = /^\.claude\/(skills\/(seo(-[a-z-]+)?\/|CLAUDE-SEO-LICENSE$)|agents\/seo-(?!specialist\.md$)[a-z-]+\.md$)/;
+
+// The agent kit's external skills, listed in bronnen.json, are copies too:
+// .claude/scripts/update-skills.mjs keeps them identical to their source.
+const KIT_SKILLS = Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, '.claude/skills/bronnen.json'), 'utf8')).skills);
+const isVendored = (f) => VENDORED.test(f) || KIT_SKILLS.some((name) => f.startsWith(`.claude/skills/${name}/`));
 
 // ---------------------------------------------------------------- reporting
 
@@ -102,7 +109,7 @@ function existsExact(relPath) {
 
 const ALL_FILES = walk(ROOT)
   .map(rel)
-  .filter((f) => !VENDORED.test(f))
+  .filter((f) => !isVendored(f))
   .sort();
 const MD_FILES = ALL_FILES.filter((f) => f.endsWith('.md'));
 const TEXT_FILES = ALL_FILES.filter((f) => /\.(md|json|ya?ml|example)$/.test(f) || f === '.gitignore');
