@@ -59,6 +59,13 @@ npm-debug.log*
 !.claude/agents/seo-specialist.md
 !.claude/agents/tester.md
 !.claude/agents/ux-designer.md
+# Scripts en skills van de agent-kit horen erbij: de agents verwijzen ernaar.
+# De SEO-set (claude-seo) blijft lokaal.
+!.claude/scripts/
+!.claude/skills/
+.claude/skills/seo/
+.claude/skills/seo-*/
+.claude/skills/CLAUDE-SEO-LICENSE
 
 # Lokale uitvoer van de brag-video (groot, opnieuw te maken)
 brag-output/

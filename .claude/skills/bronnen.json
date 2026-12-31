@@ -1,0 +1,138 @@
+{
+  "automatisch": true,
+  "weglaten": [
+    "evals",
+    "SPEC.md",
+    ".git"
+  ],
+  "skills": {
+    "react-best-practices": {
+      "repo": "https://github.com/vercel-labs/agent-skills",
+      "pad": "skills/react-best-practices",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "versie": "a77b7afc12ff3069c9742c7e821e03657c1ebd39",
+      "hash": "2a9e058dacdc86725775b8653e4937c5e2daaee7aaf7c0fba34b465e098278af"
+    },
+    "composition-patterns": {
+      "repo": "https://github.com/vercel-labs/agent-skills",
+      "pad": "skills/composition-patterns",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "versie": "e55d99229b270a9a9ae203937ae20fc0868db07f",
+      "hash": "90f3e4dbb9e4e00a9b4d9cd2cbe890899e61c56d48da8cf78b30be6f89f92d66"
+    },
+    "web-design-guidelines": {
+      "repo": "https://github.com/vercel-labs/agent-skills",
+      "pad": "skills/web-design-guidelines",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "versie": "8ff770c9b25b9fdb5a97503fc98d86b723813031",
+      "hash": "91622a545fab5d8e9a05b3eecd5eddfab5f3d4e7dab61be8ff002089e46502aa"
+    },
+    "accessibility": {
+      "repo": "https://github.com/addyosmani/web-quality-skills",
+      "pad": "skills/accessibility",
+      "licentiebestanden": {
+        "LICENSE": "LICENSE"
+      },
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "versie": "90b7b38a892c625d19408df411e46cca7ff3819d+90715bb429f374dcc4e05c35535b049d3c077313",
+      "hash": "6e4bf758b4558f6d3d13e795165cd7d27962fe6daf3f97c80a8358a9f2372a17"
+    },
+    "core-web-vitals": {
+      "repo": "https://github.com/addyosmani/web-quality-skills",
+      "pad": "skills/core-web-vitals",
+      "licentiebestanden": {
+        "LICENSE": "LICENSE"
+      },
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "versie": "79f9fe00ddd0855b35e7498e3752c6d02304eb65+90715bb429f374dcc4e05c35535b049d3c077313",
+      "hash": "57b14e84329d280cebf4e67acc0335f5b5602fa5f4a6cdadb7453f0a9f9ca1ad"
+    },
+    "performance": {
+      "repo": "https://github.com/addyosmani/web-quality-skills",
+      "pad": "skills/performance",
+      "licentiebestanden": {
+        "LICENSE": "LICENSE"
+      },
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "versie": "69232372c8ae1d7f927267073560cbc762251662+90715bb429f374dcc4e05c35535b049d3c077313",
+      "hash": "8a552131ce3bc6d0572108000455d063746480218e291370539ed1f299f20519"
+    },
+    "systematic-debugging": {
+      "repo": "https://github.com/obra/superpowers",
+      "pad": "skills/systematic-debugging",
+      "licentiebestanden": {
+        "LICENSE": "LICENSE"
+      },
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "versie": "3b1676fa82dd5df1bf484191646c6a80274ff1be+abf0390320aa14406af7a520b9b0739fdda9bf08",
+      "hash": "47ceb9fa45d7eb70e52016cab342b809ba7ad8a19ef5244e3f70414605075978"
+    },
+    "cro": {
+      "repo": "https://github.com/coreyhaines31/marketingskills",
+      "pad": "skills/cro",
+      "licentiebestanden": {
+        "LICENSE": "LICENSE"
+      },
+      "commit": "47035bbd89c1b472dc54c011189d234d68e9c234",
+      "versie": "67d9a1b0b5cf42ed1f0a9221064df48c1279f414+7c48dd638a9ebed49a8ef0c0c4eea90105381cdf",
+      "hash": "03b18930b820bff1891c40caa10485ad4377afcd20a0beb6e85ea83e81762e29"
+    },
+    "copywriting": {
+      "repo": "https://github.com/coreyhaines31/marketingskills",
+      "pad": "skills/copywriting",
+      "licentiebestanden": {
+        "LICENSE": "LICENSE"
+      },
+      "commit": "47035bbd89c1b472dc54c011189d234d68e9c234",
+      "versie": "c786cae5ccd6a1c7b7d06ae9ee5a93e8f11ff2f6+7c48dd638a9ebed49a8ef0c0c4eea90105381cdf",
+      "hash": "a4ebd5e5cd34c34eef7ed20f08c189e45f438268d6317c538d09aa72ba4a7d01"
+    },
+    "schema": {
+      "repo": "https://github.com/coreyhaines31/marketingskills",
+      "pad": "skills/schema",
+      "licentiebestanden": {
+        "LICENSE": "LICENSE"
+      },
+      "commit": "47035bbd89c1b472dc54c011189d234d68e9c234",
+      "versie": "868dac08b6aa9ec01de77e86a9e79ec5fd3b9ec4+7c48dd638a9ebed49a8ef0c0c4eea90105381cdf",
+      "hash": "a6cc8b2e4b88cbdadd3ceca5706b43f34eacfcc772161ed615b635604574fa62"
+    },
+    "ai-seo": {
+      "repo": "https://github.com/coreyhaines31/marketingskills",
+      "pad": "skills/ai-seo",
+      "licentiebestanden": {
+        "LICENSE": "LICENSE"
+      },
+      "commit": "47035bbd89c1b472dc54c011189d234d68e9c234",
+      "versie": "c634d8f0a52f334e00f996bd3034b4bc6796838d+7c48dd638a9ebed49a8ef0c0c4eea90105381cdf",
+      "hash": "10bd5b17f21324af89542eef84b2ecd367d369e08002057c0486855550cb89f1"
+    },
+    "playwright-best-practices": {
+      "repo": "https://github.com/currents-dev/playwright-best-practices-skill",
+      "pad": "playwright-best-practices",
+      "licentiebestanden": {
+        "LICENSE.md": "LICENSE"
+      },
+      "commit": "0b75b5835a87de1fdd202ba965f3bc5a27738fdf",
+      "versie": "65ed9f36bf8b264bbf825533120c72cfc0931571+0312fd7de9487ced54515687d0026fc146aba947",
+      "hash": "b8ea82774e90a29f30dcb012b1aff105ed3b436258b00b55178f385a4a19111d"
+    },
+    "owasp-security-review": {
+      "repo": "https://github.com/getsentry/skills",
+      "pad": "skills/security-review",
+      "licentiebestanden": {
+        "LICENSE": "LICENSE-APACHE"
+      },
+      "commit": "6bc9c0e69772c3511c424a063e78f396566927dd",
+      "versie": "7806c573500d4d254edb421542307b5b33b6a804+753a6c03c60a9232405d05170bd3ad3cab49a1ef",
+      "hash": "f7a2442c16c597a7e8bd2e91d6f7dd88615d391f278343365d4fa2ab3106e565"
+    },
+    "frontend-design": {
+      "repo": "https://github.com/anthropics/skills",
+      "pad": "skills/frontend-design",
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "versie": "d79e2a5bb4df4a386c2adcdd9ab8709bba28c3f6",
+      "hash": "cca753ac9423616a8beb645b5c220cfc5b02bc7907aba6c671a652b53fff54e5"
+    }
+  }
+}

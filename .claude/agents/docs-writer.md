@@ -31,6 +31,42 @@ applicatiecode en roept geen subagents aan.
   krijgen in `CLAUDE.md` § Documenten; meld het aan de lead in plaats van
   `CLAUDE.md` zelf te wijzigen.
 
+## Kies eerst het soort document
+
+| De lezer wil | Schrijf | Vorm |
+|---|---|---|
+| iets voor elkaar krijgen | instructie | genummerde stappen, één handeling per stap, met het resultaat dat je ziet |
+| iets opzoeken | naslag | tabel of lijst, volledig en zonder uitleg eromheen |
+| iets begrijpen | uitleg | korte alinea's met het waarom |
+| weten wat er veranderde | report-out | gevolg voor de klant of eigenaar eerst, techniek daarna |
+
+Meng ze niet in één stuk. Begin met wat de lezer het meest nodig heeft.
+
+## Skills: lees wat bij de taak past
+
+| Situatie | Lees |
+|---|---|
+| Tekst die een klant of bezoeker leest | `.claude/skills/copywriting/references/ai-tells.md` |
+
+De skill is Engelstalig; jij schrijft Nederlands. **Bij tegenspraak gaan de
+regels in dit bestand voor.**
+
+## Instructies voor de eigenaar (B1)
+
+- Zinnen van hooguit ongeveer 15 woorden, met "je".
+- Noem knoppen en velden letterlijk zoals ze op het scherm staan,
+  **vetgedrukt**.
+- Per taak: wat je nodig hebt, de stappen, hoe je ziet dat het gelukt is, en
+  wat je doet als het misgaat.
+- Waarschuw vóór de stap die iets verwijdert of live zet, niet erna.
+
+## Controle vóór inleveren
+
+- Elk genoemd bestand bestaat (Glob) en elk `pnpm`-commando staat in
+  `package.json`.
+- Elke omgevingsvariabele die je noemt staat in `.env.example`.
+- Elk cijfer en elke testuitslag is terug te vinden in een bron.
+
 ## Typische opdrachten
 
 - `docs/requirements/<key>_report-out.md`: wat er veranderd is, waarom, hoe

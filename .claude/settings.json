@@ -1,5 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "model": "opus",
   "permissions": {
     "deny": [
       "Read(.env)",
@@ -43,7 +44,11 @@
       "Bash(pnpm install *)",
       "Bash(npx *)",
       "Bash(pnpm dlx *)",
-      "Bash(yarn dlx *)"
+      "Bash(yarn dlx *)",
+      "PowerShell(git commit *)",
+      "PowerShell(git push *)",
+      "Bash(node .claude/scripts/update-skills.mjs --accept *)",
+      "PowerShell(node .claude/scripts/update-skills.mjs --accept *)"
     ]
   },
   "hooks": {
@@ -55,6 +60,39 @@
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs\"",
             "timeout": 20
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/gate-guard.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/prompt-briefing.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/scripts/update-skills.mjs\" --start",
+            "timeout": 15
           }
         ]
       }

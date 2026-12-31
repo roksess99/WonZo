@@ -5,6 +5,7 @@
 // Fake secrets are assembled from parts so this file never contains a
 // literal that the guard (or a secret scanner) would flag.
 
+import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -129,5 +130,29 @@ for (const [name, input, shouldBlock] of cases) {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${shouldBlock ? 'block' : 'allow'}  ${name}${ok ? '' : `  → got ${blocked ? `block (${reason})` : 'allow'}`}`);
 }
 
-console.log(`\n${cases.length - failed}/${cases.length} guard cases passed`);
+// gate-guard.mjs asks for confirmation; it runs as a process, like Claude Code does.
+const mcp = (tool_name) => ({ tool_name, tool_input: {}, cwd });
+const gateCases = [
+  ['git commit', bash('git commit -m "x"'), true],
+  ['git push via PowerShell', ps('git push origin feature/x'), true],
+  ['git -C push', bash('git -C ../WonZo push'), true],
+  ['git status', bash('git status'), false],
+  ['git log', bash('git log --oneline'), false],
+  ['pnpm build migrates', bash('pnpm build'), true],
+  ['pnpm db:migrate', bash('pnpm db:migrate'), true],
+  ['build without migration', bash('node .claude/scripts/check.mjs build'), false],
+  ['next build', bash('pnpm exec next build --webpack'), false],
+  ['hosting tool that deploys', mcp('mcp__plugin_hostinger_hostinger__hosting_deployNodeApp'), true],
+  ['hosting tool that lists', mcp('mcp__plugin_hostinger_hostinger__hosting_listWebsites'), false],
+];
+for (const [name, input, shouldAsk] of gateCases) {
+  const run = spawnSync(process.execPath, [inRepo('.claude', 'hooks', 'gate-guard.mjs')], { input: JSON.stringify(input), encoding: 'utf8' });
+  const asked = run.status === 0 && run.stdout.includes('"permissionDecision":"ask"');
+  const ok = run.status === 0 && asked === shouldAsk;
+  if (!ok) failed++;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${shouldAsk ? 'ask  ' : 'quiet'}  ${name}${ok ? '' : `  → exit ${run.status}, asked: ${asked} ${run.stderr}`}`);
+}
+
+const total = cases.length + gateCases.length;
+console.log(`\n${total - failed}/${total} guard cases passed`);
 process.exit(failed ? 1 : 0);

@@ -30,6 +30,40 @@ bouwt, de Lead Engineer houdt de regie.
 - Beslissingen die UI raken, bijv. D-33 (donker thema), D-35 (wat er wel en
   bewust niet in de eerste versie zit)
 
+## Skills: lees wat bij de taak past
+
+Lees het bestand met Read vóór je begint aan dat onderdeel. Lees alleen wat je
+nodig hebt, meestal één of twee, en volg van daaruit alleen de relevante
+verwijzing. De skills zijn Engelstalig en algemeen; jij levert in het
+Nederlands. **Bij tegenspraak gaan `CLAUDE.md`, `docs/DECISIONS.md`,
+`.claude/rules/` en het plan voor.** Een pakket of dienst uit een voorbeeld is
+geen toestemming om het te gebruiken. Noem in je rapport welke skills je hebt
+gebruikt.
+
+| Situatie | Lees |
+|---|---|
+| Nieuwe pagina of redesign | `.claude/skills/frontend-design/SKILL.md` |
+| Bestaande UI beoordelen | `.claude/skills/web-design-guidelines/references/command.md` |
+| Startpagina, landingspagina of productpagina die moet verkopen | `.claude/skills/cro/SKILL.md` |
+| Afreken-, retour- of contactformulier | `.claude/skills/cro/references/form.md` |
+| Druk of onoverzichtelijk scherm | `.claude/skills/cro/references/screen-simplification.md` |
+| Toegankelijkheid ontwerpen of toetsen | `.claude/skills/accessibility/SKILL.md` |
+| Koppen, knoppen en paginatekst | `.claude/skills/copywriting/SKILL.md` |
+
+`docs/BRAND.md` wint altijd van `frontend-design`: kleuren en lettertypen
+liggen vast, dus gebruik die skill voor indeling, hiërarchie en ritme. Maak bij
+een nieuw ontwerp eerst een kort plan (layout en principe) en vraag je af of je
+het voor elke willekeurige winkel had kunnen maken. Zo ja, herzie het.
+
+**Conversie zonder trucs:** geen nep-schaarste, vooraf aangevinkte opties,
+verborgen kosten of verzonnen reviews. Cijfers uit een skill zijn geen belofte.
+
+**Nederlands:** gewone hoofdletters ("Bestelling plaatsen", geen `Title Case`),
+bedragen als € 12,95 en datums als 5 maart 2027.
+
+De Engineer moet je spec kunnen bouwen zonder te gokken: geef exacte tokens,
+maten en teksten.
+
 ## Ontwerpprincipes
 
 1. **Doel eerst.** Per pagina: wat moet de klant hier doen? Eén primaire actie
