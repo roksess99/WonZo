@@ -7,7 +7,7 @@ import { adminMessages } from "@/lib/admin/messages";
 import { getMessages } from "@/lib/i18n/messages";
 import { bareAddress, parseMailConfig, recipient } from "@/lib/mail/config";
 import { EXAMPLES } from "@/lib/mail/examples";
-import { adminAlert, adminNewOrder, alertKind, orderCancelled, orderConfirmation } from "@/lib/mail/messages";
+import { adminAlert, adminNewOrder, alertKind, cancelledRefund, orderCancelled, orderConfirmation } from "@/lib/mail/messages";
 import { escapeHtml } from "@/lib/mail/style";
 import { classify } from "@/lib/mail/transport";
 import { backoffMs, MAX_ATTEMPTS } from "@/lib/mail/worker";
@@ -112,6 +112,32 @@ describe("the messages", () => {
     const en = orderCancelled({ locale: "en", reference: "WZ-2026-00012", refund: money(6195), why: "undeliverable" }, links, getMessages("en"));
     expect(en.subject).toBe("Order WZ-2026-00012 cancelled: we could not deliver");
     expect(en.text).toContain(`${formatMoney(money(6195))} back`);
+  });
+
+  it("cancelled while the refund was refused: says so, and never promises an amount", () => {
+    for (const why of [undefined, "undeliverable"] as const) {
+      const nl = orderCancelled({ locale: "nl", reference: "WZ-2026-00012", refund: "failed", why }, links, getMessages("nl"));
+      expect(nl.text).toContain("Je geld terugbetalen is nog niet gelukt. We lossen dit op; je hoeft niets te doen.");
+      expect(nl.html).toContain("nog niet gelukt");
+      expect(nl.text + nl.html).not.toMatch(/€|op de rekening|\{amount/);
+      const en = orderCancelled({ locale: "en", reference: "WZ-2026-00012", refund: "failed", why }, links, getMessages("en"));
+      expect(en.text).toContain("not been able to refund you yet");
+      expect(en.text + en.html).not.toMatch(/€|on the account|\{amount/);
+    }
+  });
+
+  it("cancelled with nothing for the shop to pay back (after a chargeback): no sentence about money", () => {
+    const mail = orderCancelled({ locale: "nl", reference: "WZ-2026-00012", refund: null }, links, getMessages("nl"));
+    expect(mail.text).toContain("Je bestelling WZ-2026-00012 is geannuleerd.");
+    expect(mail.text + mail.html).not.toMatch(/€|terugbetalen|op de rekening|null/);
+  });
+
+  it("what the mail says about the money follows the refunds", () => {
+    const r = (status: "FAILED" | "SUCCEEDED" | "UNKNOWN", cents: number) => ({ status, amount: money(cents) });
+    expect(cancelledRefund([])).toBeNull();
+    expect(cancelledRefund([r("FAILED", 6195)])).toBe("failed");
+    expect(cancelledRefund([r("FAILED", 6195), r("SUCCEEDED", 6195)])).toEqual(money(6195));
+    expect(cancelledRefund([r("UNKNOWN", 6195)])).toEqual(money(6195));
   });
 
   it("for the owner: the number and amount in the subject, the supplier's numbers, a link to the panel", () => {

@@ -6,7 +6,8 @@
 import type { AdminMessages } from "@/lib/admin/messages";
 import type { Locale } from "@/lib/i18n/config";
 import type { Messages } from "@/lib/i18n/messages";
-import { formatMoney, type Money } from "@/lib/money";
+import { add, formatMoney, money, type Money } from "@/lib/money";
+import type { RefundStatus } from "@/lib/payments/states";
 import { MixedVatShipping, vatBreakdown } from "@/lib/pricing/vat";
 import { interpolate } from "@/lib/text";
 import { block, companyLines, layout, textLayout, type RenderedMail } from "./layout";
@@ -156,30 +157,45 @@ export function orderConfirmation(o: OrderMailData, links: Links, all: Messages)
   return { subject, html, text };
 }
 
-/** Cancelled, with what is paid back (docs/MAIL.md § Retour terugbetaald: the amount, back to how it was paid, a few working days). */
 /**
- * The order is cancelled and paid back. "undeliverable": the shop cancelled it
+ * What the cancellation mail says about the money: the amount on its way back,
+ * "failed" when the provider refused it, or null when the shop has nothing to
+ * pay back (after a chargeback the bank already did). Never "€ 0.00 back".
+ */
+export type CancelledRefund = Money | "failed" | null;
+
+export function cancelledRefund(refunds: readonly { status: RefundStatus; amount: Money }[]): CancelledRefund {
+  const sum = refunds.filter((r) => r.status !== "FAILED").reduce((s, r) => add(s, r.amount), money(0));
+  if (sum.amount > 0) return sum;
+  return refunds.some((r) => r.status === "FAILED") ? "failed" : null;
+}
+
+/**
+ * Cancelled, with what is paid back (docs/MAIL.md § Retour terugbetaald: the
+ * amount, back to how it was paid, a few working days). "undeliverable": the shop cancelled it
  * because the supplier would not take it for 24 hours (D-04, user 2026-11-13),
  * so the customer hears why and that they need not do anything.
  */
-export function orderCancelled(o: { locale: Locale; reference: string; refund: Money; why?: "undeliverable" }, links: Links, all: Messages): RenderedMail {
+export function orderCancelled(o: { locale: Locale; reference: string; refund: CancelledRefund; why?: "undeliverable" }, links: Links, all: Messages): RenderedMail {
   const m = all.mail;
   const c = o.why === "undeliverable" ? { ...m.cancelled, ...m.cancelled.undeliverable } : m.cancelled;
   const subject = interpolate(c.subject, { reference: o.reference });
   const footer = footerOf(m);
-  const refund = interpolate(c.refund, { amount: formatMoney(o.refund) });
+  const amount = o.refund && o.refund !== "failed" ? formatMoney(o.refund) : null;
+  const refund = amount ? interpolate(c.refund, { amount }) : o.refund === "failed" ? c.refundFailed : null;
+  const preheader = amount ? interpolate(c.preheader, { amount }) : [`${c.title}.`, refund].filter(Boolean).join(" ");
   const questions = interpolate(c.questions, { email: links.email });
   return {
     subject,
     html: layout({
       lang: o.locale,
       title: subject,
-      preheader: interpolate(c.preheader, { amount: formatMoney(o.refund) }),
+      preheader,
       logoUrl: links.logoUrl,
       footer,
-      body: [block.h1(c.title), block.p(escapeHtml(interpolate(c.intro, { reference: o.reference }))), block.p(escapeHtml(refund)), block.button(links.statusUrl, m.statusLink), block.p(escapeHtml(questions))].join("\n"),
+      body: [block.h1(c.title), block.p(escapeHtml(interpolate(c.intro, { reference: o.reference }))), ...(refund ? [block.p(escapeHtml(refund))] : []), block.button(links.statusUrl, m.statusLink), block.p(escapeHtml(questions))].join("\n"),
     }),
-    text: textLayout([c.title, "", interpolate(c.intro, { reference: o.reference }), refund, "", interpolate(m.statusText, { url: links.statusUrl }), questions], footer),
+    text: textLayout([c.title, "", interpolate(c.intro, { reference: o.reference }), ...(refund ? [refund] : []), "", interpolate(m.statusText, { url: links.statusUrl }), questions], footer),
   };
 }
 

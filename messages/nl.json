@@ -590,6 +590,7 @@
       "title": "Je bestelling is geannuleerd",
       "intro": "Je bestelling {reference} is geannuleerd.",
       "refund": "Je krijgt {amount} terug op de rekening of kaart waarmee je betaalde. Dat duurt meestal een paar werkdagen.",
+      "refundFailed": "Je geld terugbetalen is nog niet gelukt. We lossen dit op; je hoeft niets te doen.",
       "questions": "Vragen? Mail ons op {email}.",
       "undeliverable": {
         "subject": "Bestelling {reference} geannuleerd: we konden niet leveren",
