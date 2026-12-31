@@ -7,7 +7,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { cancelAndRefund, acceptPurchasePrice, releaseHold, retryPurchaseAction } from "@/lib/admin/order-actions";
-import { attentionItems } from "@/lib/admin/orders";
 import { getPool, selectRows, withTransaction } from "@/lib/db";
 import { placeOrder, releaseClosedWindows } from "@/lib/orders";
 import { cancelledAsUndeliverable, runPurchasing, supplierOrdersOf } from "@/lib/orders/purchasing";
@@ -15,6 +14,7 @@ import { CANCEL_WINDOW_MS } from "@/lib/orders/states";
 import { setHold } from "@/lib/orders/store";
 import { RETRY_EVERY_MS, RETRY_FOR_MS } from "@/lib/orders/supplier-states";
 import { handleWebhook, startPayment } from "@/lib/payments";
+import { attentionOf } from "./attention";
 import { FakeBigBuy } from "./fake-bigbuy";
 import { FakeMollie } from "./fake-mollie";
 
@@ -56,7 +56,7 @@ const frozenLine = async (orderId: number) => {
   const [l] = await selectRows<{ sku: string; cost: number | string }>(getPool(), "SELECT sku, supplier_cost_cents AS cost FROM order_lines WHERE order_id = ?", [orderId]);
   return { sku: l!.sku, cost: Number(l!.cost) };
 };
-const attentionFor = async (orderId: number, now: Date) => (await attentionItems(getPool(), now)).filter((i) => i.orderId === orderId).map((i) => i.kind);
+const attentionFor = async (orderId: number, now: Date) => (await attentionOf(orderId, now)).map((i) => i.kind);
 
 describe("after the window: one purchase order, placed once", () => {
   it("places it under the order number, with the frozen lines and the address; the order is PURCHASED", async () => {
@@ -140,7 +140,10 @@ describe("a refusal (D-04: alert at once, try again for 24 hours with the same r
     expect(await attentionFor(o.orderId, o.at)).toEqual(["purchase-failing"]);
 
     const late = new Date(o.at.getTime() + RETRY_FOR_MS + 1_000);
-    expect((await runPurchasing(bigbuy, late)).outcomes).toEqual(["refused"]);
+    // Only this order: a round also handles what earlier runs left in the test database.
+    await runPurchasing(bigbuy, late);
+    expect(bigbuy.callsFor(o.reference, "place")).toBe(1);
+    expect((await purchase(o.orderId)).status).toBe("REJECTED");
     // Not cancelled, nothing recorded for Mollie: the order waits for the owner.
     expect(await orderStatus(o.orderId)).toBe("FULFILLMENT_PENDING");
     const p = await purchase(o.orderId);
@@ -163,12 +166,19 @@ describe("a refusal (D-04: alert at once, try again for 24 hours with the same r
     expect(await cancelledAsUndeliverable(getPool(), o.orderId)).toBe(true);
   });
 
-  it("a held order: after 24 hours the owner chooses as well, e.g. try again", async () => {
+  it("held after a refusal: not tried while held; once released it is, and after 24 hours the owner chooses", async () => {
     const o = await released();
     bigbuy.steer(o.reference, { check: ["refuse"], place: ["refuse"] });
     await runPurchasing(bigbuy, o.at);
     await withTransaction((conn) => setHold(conn, o.orderId, "FRAUD_REVIEW", "admin:test", o.at));
     const late = new Date(o.at.getTime() + RETRY_FOR_MS + 1_000);
+    await runPurchasing(bigbuy, late);
+    expect(bigbuy.callsFor(o.reference, "check")).toBe(1);
+    expect((await purchase(o.orderId)).gaveUpAt).toBeNull();
+    // Only the hold is listed: "tried again every half hour" is not true now.
+    expect(await attentionFor(o.orderId, late)).toEqual(["hold"]);
+
+    expect(await releaseHold({ orderId: o.orderId, expectedHold: "FRAUD_REVIEW", reason: "gecontroleerd", actor, now: late })).toEqual({ ok: true, refund: "none" });
     await runPurchasing(bigbuy, late);
     const p = await purchase(o.orderId);
     expect(p.gaveUpAt).not.toBeNull();
@@ -177,7 +187,6 @@ describe("a refusal (D-04: alert at once, try again for 24 hours with the same r
     expect(await selectRows(getPool(), "SELECT id FROM refunds WHERE order_id = ?", [o.orderId])).toEqual([]);
     expect(await cancelledAsUndeliverable(getPool(), o.orderId)).toBe(false);
 
-    expect(await releaseHold({ orderId: o.orderId, expectedHold: "FRAUD_REVIEW", reason: "gecontroleerd", actor, now: late })).toEqual({ ok: true, refund: "none" });
     expect(await retryPurchaseAction({ orderId: o.orderId, supplierOrderId: p.id, reason: "tegoed opgewaardeerd", actor, now: late })).toEqual({ ok: true, refund: "none" });
     await runPurchasing(bigbuy, minutes(late, 1));
     expect((await purchase(o.orderId)).status).toBe("PLACED");
@@ -223,6 +232,80 @@ describe("no answer from BigBuy: ask by the reference, never send again blindly"
     await runPurchasing(bigbuy, minutes(o.at, 3));
     expect((await purchase(o.orderId)).status).toBe("UNKNOWN");
     expect(bigbuy.callsFor(o.reference, "place")).toBe(1);
+  });
+});
+
+describe("a hold stops ordering (a chargeback while the purchase waits)", () => {
+  /** The bank takes the money back; Mollie says so and calls the webhook. */
+  async function chargeback(orderId: number, now: Date) {
+    const tr = mollie.idOfOrder(orderId);
+    mollie.chargeBack(tr);
+    await handleWebhook(tr, mollie, now);
+  }
+
+  it("charged back before the first try: nothing goes to BigBuy until the owner lets it go on", async () => {
+    const o = await released();
+    await chargeback(o.orderId, o.at);
+    await runPurchasing(bigbuy, o.at);
+    await runPurchasing(bigbuy, minutes(o.at, 60));
+    expect(bigbuy.placed.has(o.reference)).toBe(false);
+    expect(bigbuy.callsFor(o.reference, "check")).toBe(0);
+    expect((await purchase(o.orderId)).status).toBe("DRAFT");
+    expect(await attentionFor(o.orderId, minutes(o.at, 60))).toEqual(["hold"]);
+
+    expect(await releaseHold({ orderId: o.orderId, expectedHold: "CHARGEBACK", reason: "klant betaalde opnieuw", actor, now: o.at })).toEqual({ ok: true, refund: "none" });
+    await runPurchasing(bigbuy, minutes(o.at, 61));
+    expect((await purchase(o.orderId)).status).toBe("PLACED");
+  });
+
+  it("charged back while the price is being checked: the check under the lock stops it", async () => {
+    const o = await released();
+    const check = bigbuy.check.bind(bigbuy);
+    bigbuy.check = async (request) => {
+      const answer = await check(request);
+      if (request.reference === o.reference) await chargeback(o.orderId, o.at);
+      return answer;
+    };
+    await runPurchasing(bigbuy, o.at);
+    expect(bigbuy.callsFor(o.reference, "check")).toBe(1);
+    expect(bigbuy.callsFor(o.reference, "place")).toBe(0);
+    expect((await purchase(o.orderId)).status).toBe("DRAFT");
+  });
+
+  it("charged back and then cancelled: nothing left to refund, nothing ordered", async () => {
+    const o = await released();
+    await runPurchasing(null, o.at);
+    await chargeback(o.orderId, o.at);
+    expect(await cancelAndRefund({ orderId: o.orderId, expectedRefundCents: 0, reason: "geld is terug bij de klant", actor, now: o.at }, mollie)).toEqual({ ok: true, refund: "none" });
+    await runPurchasing(bigbuy, minutes(o.at, 5));
+    expect((await purchase(o.orderId)).status).toBe("CANCELLED");
+    expect(bigbuy.placed.has(o.reference)).toBe(false);
+  });
+
+  it("on an order that is held already: the chargeback becomes the reason, so the owner cannot let it go on unknowingly", async () => {
+    const o = await released();
+    await withTransaction((conn) => setHold(conn, o.orderId, "CODE_USED", "system", o.at));
+    await chargeback(o.orderId, o.at);
+    expect(await alerts(o.orderId)).toContain(`order:${o.orderId}:hold:CHARGEBACK`);
+    // The page that still showed the old reason is refused.
+    expect(await releaseHold({ orderId: o.orderId, expectedHold: "CODE_USED", reason: "korting is goed", actor, now: o.at })).toEqual({ ok: false, error: "changed" });
+    // The other way round a lighter reason never hides the chargeback.
+    await withTransaction((conn) => setHold(conn, o.orderId, "CODE_USED", "system", o.at));
+    await runPurchasing(bigbuy, minutes(o.at, 5));
+    expect(bigbuy.placed.has(o.reference)).toBe(false);
+    expect(await selectRows(getPool(), "SELECT hold_reason FROM orders WHERE id = ?", [o.orderId])).toEqual([{ hold_reason: "CHARGEBACK" }]);
+  });
+
+  it("an unknown answer is still asked about while held: that never orders", async () => {
+    const o = await released();
+    bigbuy.steer(o.reference, { place: ["lost-before-create"] });
+    await runPurchasing(bigbuy, o.at);
+    await chargeback(o.orderId, o.at);
+    await runPurchasing(bigbuy, minutes(o.at, 3)); // lookup: absent → REJECTED
+    await runPurchasing(bigbuy, minutes(o.at, 4)); // held: not sent again
+    expect(bigbuy.callsFor(o.reference, "lookup")).toBe(1);
+    expect(bigbuy.callsFor(o.reference, "place")).toBe(1);
+    expect((await purchase(o.orderId)).status).toBe("REJECTED");
   });
 });
 
