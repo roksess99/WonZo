@@ -210,9 +210,10 @@ bestaan maar wordt niet gebruikt zolang D-04 automatisch is.
 | `DRAFT` | `PLACED` | admin (handmatig — niet in gebruik, D-04) | `supplierOrderRef` en werkelijke inkoopprijs ingevuld; afwijking van de snapshot → alert |
 | `DRAFT` | `SUBMITTING` | system (automatisch) | sleutel = supplierOrder.id, meegestuurd als eigen referentie bij de leverancier (`docs/api/LEVERANCIER.md` § 10) |
 | `SUBMITTING` | `PLACED` / `REJECTED` | system | antwoord leverancier |
-| `SUBMITTING` | `UNKNOWN` | system | timeout |
+| `SUBMITTING` | `UNKNOWN` | system | timeout, of 10 minuten na het versturen geen uitkomst vastgelegd (proces onderbroken) |
 | `UNKNOWN` | `PLACED` / `REJECTED` | admin / reconciliation | **eerst bij de leverancier opvragen op de eigen referentie**; nooit blind opnieuw versturen. Alleen een 404 bewijst dat er niets aankwam (`GEMETEN` 2026-10-05: de sandbox geeft 500) — dan `REJECTED` |
-| `REJECTED` | `SUBMITTING` | system (24 uur, elk half uur) / admin (daarna) | D-04: opnieuw met **dezelfde** eigen referentie. Veilig: een weigering of een 404 betekent dat er niets is aangemaakt |
+| `REJECTED` | `SUBMITTING` | system (24 uur, elk half uur) / admin (daarna) | D-04: opnieuw met **dezelfde** eigen referentie. Veilig: een weigering of een 404 betekent dat er niets is aangemaakt, en vlak vóór elke nieuwe poging wordt de referentie nog eens opgevraagd |
+| `REJECTED` | `PLACED` | reconciliation | alleen als de leverancier zelf bevestigt dat hij de bestelling heeft (laat antwoord, of gevonden op de eigen referentie), met `supplierOrderRef`: de bestelling bestaat daar, dus nooit opnieuw versturen |
 | `PLACED` | `PARTIALLY_SHIPPED` / `SHIPPED` | admin / provider | tracking |
 | `PARTIALLY_SHIPPED` | `SHIPPED` | admin / provider | — |
 | `SHIPPED` | `DELIVERED` | admin / provider / system | — |

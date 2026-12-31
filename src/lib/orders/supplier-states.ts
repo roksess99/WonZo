@@ -13,6 +13,8 @@ export const AT_SUPPLIER: readonly SupplierOrderStatus[] = ["SUBMITTING", "UNKNO
 export const RETRY_FOR_MS = 24 * 3_600_000;
 /** How long between two tries: often enough that a top-up of the balance is picked up soon. */
 export const RETRY_EVERY_MS = 30 * 60_000;
+/** The calls of one try take at most a few times 30 s (the adapter's timeout); a SUBMITTING older than this was interrupted. */
+export const INTERRUPTED_AFTER_MS = 10 * 60_000;
 /** D-04 (owner, 2026-10-10): up to 10 % above the frozen purchase price is still ordered. */
 export const MAX_PRICE_INCREASE_PERCENT = 10;
 
@@ -30,6 +32,8 @@ const RULES: readonly Rule[] = [
   // by the code for 24 hours, after that only when the owner chooses it. Safe: a refused
   // order was not created, and the supplier is asked by the reference first.
   { from: ["REJECTED"], to: "SUBMITTING", actors: ["system", "admin"] },
+  // The supplier's own confirmation came in after we had concluded that nothing arrived: it does have the order.
+  { from: ["REJECTED"], to: "PLACED", actors: ["reconciliation"] },
   { from: ["PLACED"], to: "PARTIALLY_SHIPPED", actors: ["admin", "provider"] },
   { from: ["PLACED", "PARTIALLY_SHIPPED"], to: "SHIPPED", actors: ["admin", "provider"] },
   { from: ["SHIPPED"], to: "DELIVERED", actors: ["admin", "provider", "system"] },

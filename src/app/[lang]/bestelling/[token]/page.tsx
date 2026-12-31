@@ -8,13 +8,14 @@ import { getPool, hasDatabase } from "@/lib/db";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { getMessages, type Messages } from "@/lib/i18n/messages";
 import { localizePath } from "@/lib/i18n/paths";
-import { add, formatMoney, money } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { invoicesOfOrder } from "@/lib/invoices";
 import { findOrderIdByToken } from "@/lib/orders/store";
 import { parcelsOfOrder } from "@/lib/orders/tracking";
 import { RETURNABLE_ORDER_STATUSES } from "@/lib/returns/states";
 import { SNAPSHOT_VALID_MINUTES } from "@/lib/orders/states";
 import { readOrderView, type OrderView } from "@/lib/orders/view";
+import { cancelledRefund } from "@/lib/payments/cancelled-refund";
 import { PAYMENT_OPEN } from "@/lib/payments/states";
 import { interpolate } from "@/lib/text";
 
@@ -52,10 +53,10 @@ function statusText(o: OrderView, m: Messages["order"], locale: Locale): { title
       return { title: m.completed, tone: "info", pending: false };
     case "CANCELLED": {
       if (!o.paidAt) return { title: m.expired, text: interpolate(m.expiredText, { minutes: SNAPSHOT_VALID_MINUTES }), tone: "info", pending: false };
-      const active = o.refunds.filter((r) => r.status !== "FAILED");
-      const amount = formatMoney(active.reduce((s, r) => add(s, r.amount), money(0)));
-      const done = active.length > 0 && active.every((r) => r.status === "SUCCEEDED");
-      return { title: m.cancelled, text: active.length ? interpolate(done ? m.refundDone : m.refundPending, { amount }) : undefined, tone: "info", pending: false };
+      const back = cancelledRefund(o.refunds, o.payment);
+      if (back === "failed") return { title: m.cancelled, text: m.refundFailed, tone: "warning", pending: false };
+      const done = o.refunds.every((r) => r.status === "SUCCEEDED" || r.status === "FAILED");
+      return { title: m.cancelled, text: back ? interpolate(done ? m.refundDone : m.refundPending, { amount: formatMoney(back) }) : undefined, tone: "info", pending: false };
     }
   }
 }

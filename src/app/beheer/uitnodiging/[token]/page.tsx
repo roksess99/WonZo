@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { Notice, PageHeader } from "@/components/admin/ui";
+import { currentAdmin } from "@/lib/admin/access";
 import { readInvite } from "@/lib/admin/auth";
 import { newEnrolment } from "@/lib/admin/enrol";
 import { adminMessages } from "@/lib/admin/messages";
@@ -21,6 +22,11 @@ export default async function InvitePage({ params }: PageProps<"/beheer/uitnodig
   const { token } = await params;
   const invite = hasDatabase ? await readInvite(getPool(), token) : null;
   const enrolment = invite ? newEnrolment(`invite:${invite.tokenHash}`, invite.email) : null;
+  const closed = (
+    <Notice tone="warn">
+      <p>{invite ? am.credentials.errors["not-configured"] : am.credentials.errors.invalid}</p>
+    </Notice>
+  );
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
       <PageHeader title={m.title} />
@@ -29,10 +35,11 @@ export default async function InvitePage({ params }: PageProps<"/beheer/uitnodig
           <p>{interpolate(m.intro, { name: invite.name, role: am.roles[invite.role].toLowerCase(), email: invite.email })}</p>
           <NewAccountForm mode="invite" token={token} enrolment={enrolment} m={am.credentials} submit={m.submit} doneTitle={m.doneTitle} />
         </>
+      ) : (await currentAdmin()) ? (
+        // Just accepted: the invitation is used up, but the recovery codes still have to be read.
+        <NewAccountForm mode="invite" token={token} enrolment={null} closed={closed} m={am.credentials} submit={m.submit} doneTitle={m.doneTitle} />
       ) : (
-        <Notice tone="warn">
-          <p>{invite ? am.credentials.errors["not-configured"] : am.credentials.errors.invalid}</p>
-        </Notice>
+        closed
       )}
     </div>
   );

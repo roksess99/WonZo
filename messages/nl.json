@@ -376,6 +376,7 @@
     "cancelled": "Je bestelling is geannuleerd.",
     "refundPending": "Je krijgt {amount} terug op de rekening waarmee je betaalde. Dat duurt meestal een paar werkdagen.",
     "refundDone": "{amount} is terugbetaald.",
+    "refundFailed": "Je geld terugbetalen is nog niet gelukt. We lossen dit op; je hoeft niets te doen.",
     "onHold": "We controleren je betaling.",
     "onHoldText": "Je hoort binnen één werkdag van ons. Je hoeft niets te doen.",
     "pay": "Nu betalen",

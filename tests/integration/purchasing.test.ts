@@ -9,7 +9,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { cancelAndRefund, acceptPurchasePrice, releaseHold, retryPurchaseAction } from "@/lib/admin/order-actions";
 import { getPool, selectRows, withTransaction } from "@/lib/db";
 import { placeOrder, releaseClosedWindows } from "@/lib/orders";
-import { cancelledAsUndeliverable, runPurchasing, supplierOrdersOf } from "@/lib/orders/purchasing";
+import { cancelledAsUndeliverable, lookupPurchaseNow, runPurchasing, settleInterrupted, supplierOrdersOf } from "@/lib/orders/purchasing";
 import { CANCEL_WINDOW_MS } from "@/lib/orders/states";
 import { setHold } from "@/lib/orders/store";
 import { RETRY_EVERY_MS, RETRY_FOR_MS } from "@/lib/orders/supplier-states";
@@ -223,6 +223,124 @@ describe("no answer from BigBuy: ask by the reference, never send again blindly"
     expect((await purchase(o.orderId)).status).toBe("PLACED");
     expect(bigbuy.placed.has(o.reference)).toBe(true);
     expect(bigbuy.callsFor(o.reference, "place")).toBe(2);
+  });
+
+  it("interrupted while sending (the process stopped): UNKNOWN after 10 minutes, found by the reference — never sent twice", async () => {
+    const o = await released();
+    // The supplier takes the order, then our process dies before it can write that down.
+    const place = bigbuy.place.bind(bigbuy);
+    bigbuy.place = async (request) => {
+      const answer = await place(request);
+      if (request.reference === o.reference) throw new Error("process stopped");
+      return answer;
+    };
+    await expect(runPurchasing(bigbuy, o.at)).rejects.toThrow("process stopped");
+    bigbuy.place = place;
+    expect((await purchase(o.orderId)).status).toBe("SUBMITTING");
+    // The call could still be running: left alone.
+    await runPurchasing(null, minutes(o.at, 9));
+    expect((await purchase(o.orderId)).status).toBe("SUBMITTING");
+    // Also with ordering off it becomes visible.
+    await runPurchasing(null, minutes(o.at, 11));
+    expect((await purchase(o.orderId)).status).toBe("UNKNOWN");
+    await runPurchasing(bigbuy, minutes(o.at, 12));
+    expect(await purchase(o.orderId)).toMatchObject({ status: "PLACED", supplierOrderRef: bigbuy.placed.get(o.reference)!.id });
+    expect(bigbuy.callsFor(o.reference, "place")).toBe(1);
+    expect(await orderStatus(o.orderId)).toBe("PURCHASED");
+  });
+
+  it("the answer comes after another run settled it: the supplier's number is kept, never ordered again", async () => {
+    for (const settled of ["UNKNOWN", "REJECTED"] as const) {
+      const o = await released();
+      const place = bigbuy.place.bind(bigbuy);
+      bigbuy.place = async (request) => {
+        const answer = await place(request);
+        if (request.reference === o.reference) {
+          await settleInterrupted(minutes(o.at, 11));
+          // BigBuy did not know the reference yet when the other run asked.
+          if (settled === "REJECTED") await lookupPurchaseNow({ lookup: async () => ({ kind: "absent" }) } as unknown as FakeBigBuy, (await purchase(o.orderId)).id, minutes(o.at, 11));
+          expect((await purchase(o.orderId)).status).toBe(settled);
+        }
+        return answer;
+      };
+      await runPurchasing(bigbuy, o.at);
+      bigbuy.place = place;
+      expect(await purchase(o.orderId)).toMatchObject({ status: "PLACED", supplierOrderRef: bigbuy.placed.get(o.reference)!.id });
+      expect(await orderStatus(o.orderId)).toBe("PURCHASED");
+      await runPurchasing(bigbuy, minutes(o.at, 45));
+      expect(bigbuy.callsFor(o.reference, "place")).toBe(1);
+    }
+  });
+
+  it("a 404 that came too early: asked once more before the next try, and found — not sent again", async () => {
+    const o = await released();
+    // The order that did arrive used up the balance: the check would refuse, so the question comes first.
+    bigbuy.steer(o.reference, { place: ["lost-after-create"] });
+    await runPurchasing(bigbuy, o.at);
+    bigbuy.steer(o.reference, { check: ["refuse"] });
+    await lookupPurchaseNow({ lookup: async () => ({ kind: "absent" }) } as unknown as FakeBigBuy, (await purchase(o.orderId)).id, minutes(o.at, 3));
+    expect((await purchase(o.orderId)).status).toBe("REJECTED");
+    await runPurchasing(bigbuy, minutes(o.at, 4));
+    expect(await purchase(o.orderId)).toMatchObject({ status: "PLACED", supplierOrderRef: bigbuy.placed.get(o.reference)!.id });
+    expect(await orderStatus(o.orderId)).toBe("PURCHASED");
+    expect(bigbuy.callsFor(o.reference, "place")).toBe(1);
+  });
+
+  it("no answer to the question before a new try: nothing is sent, the owner sees it, and after 24 hours chooses", async () => {
+    const o = await released();
+    bigbuy.steer(o.reference, { place: ["lost-before-create"], lookup: ["unknown", "unknown", "unknown"] });
+    await runPurchasing(bigbuy, o.at);
+    const id = (await purchase(o.orderId)).id;
+    await lookupPurchaseNow({ lookup: async () => ({ kind: "absent" }) } as unknown as FakeBigBuy, id, minutes(o.at, 3));
+    await runPurchasing(bigbuy, minutes(o.at, 4));
+    expect(await attentionFor(o.orderId, minutes(o.at, 4))).toEqual(["purchase-failing"]);
+    expect(await alerts(o.orderId)).not.toContain(`supplier:${id}:silent`);
+    await runPurchasing(bigbuy, minutes(o.at, 65));
+    expect(await alerts(o.orderId)).toContain(`supplier:${id}:silent`);
+    await runPurchasing(bigbuy, minutes(o.at, 4 + 24 * 60));
+    expect(await attentionFor(o.orderId, minutes(o.at, 4 + 24 * 60))).toEqual(["purchase-gave-up"]);
+    expect(await alerts(o.orderId)).toContain(`supplier:${id}:gave-up`);
+    expect(bigbuy.callsFor(o.reference, "place")).toBe(1);
+  });
+
+  it("a late confirmation after the owner cancelled: the number is reported, and the round goes on", async () => {
+    const o = await released();
+    const place = bigbuy.place.bind(bigbuy);
+    bigbuy.place = async (request) => {
+      const answer = await place(request);
+      if (request.reference === o.reference) {
+        await settleInterrupted(minutes(o.at, 11));
+        await lookupPurchaseNow({ lookup: async () => ({ kind: "absent" }) } as unknown as FakeBigBuy, (await purchase(o.orderId)).id, minutes(o.at, 11));
+        const [paid] = await selectRows<{ c: number | string }>(getPool(), "SELECT total_cents AS c FROM orders WHERE id = ?", [o.orderId]);
+        expect(await cancelAndRefund({ orderId: o.orderId, expectedRefundCents: Number(paid!.c), reason: "niet geleverd", actor, now: minutes(o.at, 12) }, mollie)).toMatchObject({ ok: true });
+      }
+      return answer;
+    };
+    await runPurchasing(bigbuy, o.at);
+    const p = await purchase(o.orderId);
+    expect(p.status).toBe("CANCELLED");
+    expect(await alerts(o.orderId)).toContain(`supplier:${p.id}:extra:${bigbuy.placed.get(o.reference)!.id}`);
+  });
+
+  it("asked again and again without an answer: it stays on the overview from 10 minutes on", async () => {
+    const o = await released();
+    bigbuy.steer(o.reference, { place: ["lost-after-create"], lookup: ["unknown", "unknown"] });
+    await runPurchasing(bigbuy, o.at);
+    expect(await attentionFor(o.orderId, minutes(o.at, 5))).toEqual([]);
+    await runPurchasing(bigbuy, minutes(o.at, 5));
+    await runPurchasing(bigbuy, minutes(o.at, 11));
+    expect((await purchase(o.orderId)).status).toBe("UNKNOWN");
+    expect(await attentionFor(o.orderId, minutes(o.at, 12))).toEqual(["purchase-unknown"]);
+  });
+
+  it("no answer after an earlier refusal: the overview says unknown, not \"tried again\"", async () => {
+    const o = await released();
+    bigbuy.steer(o.reference, { place: ["refuse", "lost-after-create"] });
+    await runPurchasing(bigbuy, o.at);
+    const again = new Date(o.at.getTime() + RETRY_EVERY_MS + 1_000);
+    await runPurchasing(bigbuy, again);
+    expect(await purchase(o.orderId)).toMatchObject({ status: "UNKNOWN", firstFailedAt: expect.any(Date) });
+    expect(await attentionFor(o.orderId, again)).toEqual(["purchase-unknown"]);
   });
 
   it("the lookup itself gets no answer: stays UNKNOWN and is asked again", async () => {

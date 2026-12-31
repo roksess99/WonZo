@@ -6,8 +6,8 @@
 import type { AdminMessages } from "@/lib/admin/messages";
 import type { Locale } from "@/lib/i18n/config";
 import type { Messages } from "@/lib/i18n/messages";
-import { add, formatMoney, money, type Money } from "@/lib/money";
-import type { RefundStatus } from "@/lib/payments/states";
+import { formatMoney, type Money } from "@/lib/money";
+import type { CancelledRefund } from "@/lib/payments/cancelled-refund";
 import { MixedVatShipping, vatBreakdown } from "@/lib/pricing/vat";
 import { interpolate } from "@/lib/text";
 import { block, companyLines, layout, textLayout, type RenderedMail } from "./layout";
@@ -158,19 +158,6 @@ export function orderConfirmation(o: OrderMailData, links: Links, all: Messages)
 }
 
 /**
- * What the cancellation mail says about the money: the amount on its way back,
- * "failed" when the provider refused it, or null when the shop has nothing to
- * pay back (after a chargeback the bank already did). Never "€ 0.00 back".
- */
-export type CancelledRefund = Money | "failed" | null;
-
-export function cancelledRefund(refunds: readonly { status: RefundStatus; amount: Money }[]): CancelledRefund {
-  const sum = refunds.filter((r) => r.status !== "FAILED").reduce((s, r) => add(s, r.amount), money(0));
-  if (sum.amount > 0) return sum;
-  return refunds.some((r) => r.status === "FAILED") ? "failed" : null;
-}
-
-/**
  * Cancelled, with what is paid back (docs/MAIL.md § Retour terugbetaald: the
  * amount, back to how it was paid, a few working days). "undeliverable": the shop cancelled it
  * because the supplier would not take it for 24 hours (D-04, user 2026-11-13),
@@ -235,6 +222,8 @@ export function alertKind(dedupeKey: string): AlertWhat {
   if (/^supplier:.+:failed$/.test(dedupeKey)) return "supplierFailed";
   if (/^supplier:.+:gave-up$/.test(dedupeKey)) return "supplierGaveUp";
   if (/^supplier:.+:price:/.test(dedupeKey)) return "supplierPrice";
+  if (/^supplier:.+:silent$/.test(dedupeKey)) return "supplierSilent";
+  if (/^supplier:.+:extra:/.test(dedupeKey)) return "supplierExtra";
   if (/^supplier:.+:unknown$/.test(dedupeKey)) return "supplierUnknown";
   return "other";
 }
@@ -245,7 +234,8 @@ export function adminAlert(a: { reference: string; kind: AlertWhat; detail: { re
   const what = interpolate(m.alertWhat[a.kind], { reason: a.detail.reason ?? "", error: a.detail.error ?? "" });
   const subject = interpolate(m.alertSubject, { reference: a.reference, what });
   const intro = interpolate(m.alertIntro, { reference: a.reference, what });
-  const paid = a.paid ? m.alertPaid : m.alertNotPaid;
+  // An order BigBuy has unexpectedly may have been paid back already: "the customer has paid" would mislead.
+  const paid = a.kind === "supplierExtra" ? null : a.paid ? m.alertPaid : m.alertNotPaid;
   // What to do, for the alerts that have a clear next step (e.g. top up the balance at BigBuy).
   const todo = (m.alertTodo as Partial<Record<AlertWhat, string>>)[a.kind] ?? null;
   const footer = footerOf(m);
@@ -253,8 +243,8 @@ export function adminAlert(a: { reference: string; kind: AlertWhat; detail: { re
     subject,
     html: layout({
       lang: "nl", title: subject, preheader: intro, logoUrl, footer,
-      body: [block.h1(m.alertTitle), block.p(escapeHtml(intro)), block.p(escapeHtml(paid)), ...(todo ? [block.p(escapeHtml(todo))] : []), block.button(adminUrl, m.open)].join("\n"),
+      body: [block.h1(m.alertTitle), block.p(escapeHtml(intro)), ...(paid ? [block.p(escapeHtml(paid))] : []), ...(todo ? [block.p(escapeHtml(todo))] : []), block.button(adminUrl, m.open)].join("\n"),
     }),
-    text: textLayout([m.alertTitle, "", intro, paid, ...(todo ? ["", todo] : []), "", `${m.open}: ${adminUrl}`], footer),
+    text: textLayout([m.alertTitle, "", intro, ...(paid ? [paid] : []), ...(todo ? ["", todo] : []), "", `${m.open}: ${adminUrl}`], footer),
   };
 }

@@ -399,7 +399,9 @@
     "alertNotPaid": "De bestelling is niet (meer) betaald.",
     "alertTodo": {
       "supplierFailed": "Waardeer het tegoed in je BigBuy-account op. De winkel probeert het elk half uur opnieuw. Lukt het 24 uur lang niet, dan vraagt de bestelling je goedkeuring om te annuleren en terug te betalen.",
-      "supplierGaveUp": "Kies in het paneel: annuleren en het hele bedrag terugbetalen (de klant krijgt de mail dat we niet konden leveren), of opnieuw proberen na opwaarderen. Er gebeurt niets vanzelf."
+      "supplierGaveUp": "Kies in het paneel: annuleren en het hele bedrag terugbetalen (de klant krijgt de mail dat we niet konden leveren), of opnieuw proberen na opwaarderen. Er gebeurt niets vanzelf.",
+      "supplierExtra": "Kijk in je BigBuy-account of dit nummer dubbel is, of hoort bij een bestelling die al geannuleerd is. Is dat zo, vraag dan meteen met een ticket bij BigBuy om te annuleren; zelf annuleren kan niet.",
+      "supplierSilent": "De winkel probeert het elke 5 minuten opnieuw. Je hoeft nu niets te doen. Lukt het 24 uur lang niet, dan vraagt de bestelling je om te kiezen."
     },
     "alertWhat": {
       "hold": "de bestelling staat stil ({reason})",
@@ -408,6 +410,8 @@
       "supplierFailed": "inkoop bij BigBuy lukt niet ({error})",
       "supplierGaveUp": "inkoop bij BigBuy lukt al 24 uur niet",
       "supplierPrice": "BigBuy is meer dan 10% duurder",
+      "supplierSilent": "BigBuy geeft geen antwoord bij het inkopen",
+      "supplierExtra": "BigBuy heeft een bestelling die hier niet verwacht is (nummer {error})",
       "supplierUnknown": "het antwoord van BigBuy bleef uit",
       "other": "iets dat een mens moet bekijken"
     },

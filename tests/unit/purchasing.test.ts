@@ -17,6 +17,10 @@ describe("the purchase-order machine (docs/STATE_MACHINES.md § Supplier order)"
     expect(canTransitionSupplierOrder("REJECTED", "SUBMITTING", "admin")).toBe(true);
     expect(canTransitionSupplierOrder("REJECTED", "SUBMITTING", "provider")).toBe(false);
   });
+  it("a refused order is only placed on the supplier's own confirmation", () => {
+    expect(canTransitionSupplierOrder("REJECTED", "PLACED", "reconciliation")).toBe(true);
+    for (const actor of ["system", "admin", "provider"] as const) expect(canTransitionSupplierOrder("REJECTED", "PLACED", actor)).toBe(false);
+  });
   it("nothing is placed without first being recorded as SUBMITTING", () => {
     expect(canTransitionSupplierOrder("DRAFT", "PLACED", "system")).toBe(false);
     expect(canTransitionSupplierOrder("DRAFT", "SUBMITTING", "system")).toBe(true);
