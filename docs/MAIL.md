@@ -21,7 +21,10 @@ Het btw-bedrag per tarief staat in de bevestiging, uit dezelfde functie als de
 factuur (D-15, 2026-10-12). Nog niet: een link
 naar het **modelformulier** (de pagina bestaat nog niet; tot dan de
 contactpagina), en de mails voor verzonden en retour. Een verlopen,
-onbetaalde bestelling krijgt bewust geen annuleringsmail.
+onbetaalde bestelling krijgt bewust geen annuleringsmail. Weigert Mollie
+de terugbetaling, dan noemt die mail geen bedrag maar zegt dat het nog niet
+gelukt is; heeft de winkel niets terug te betalen (na een terugboeking via de
+bank), dan staat er niets over geld (gebruiker, 2026-12-31).
 
 ## Welke berichten bestaan er
 

@@ -590,6 +590,7 @@
       "title": "Your order has been cancelled",
       "intro": "Your order {reference} has been cancelled.",
       "refund": "You will get {amount} back on the account or card you paid with. This usually takes a few working days.",
+      "refundFailed": "We have not been able to refund you yet. We are sorting this out; you do not need to do anything.",
       "questions": "Questions? Email us at {email}.",
       "undeliverable": {
         "subject": "Order {reference} cancelled: we could not deliver",
