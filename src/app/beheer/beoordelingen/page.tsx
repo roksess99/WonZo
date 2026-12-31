@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { shortDate } from "@/components/admin/format";
 import { ReviewAdminActions } from "@/components/admin/ReviewAdminActions";
-import { Card, EmptyState, linkClass, Notice, PageHeader, Tabs } from "@/components/admin/ui";
+import { Card, EmptyState, linkClass, Notice, PageHeader, StatusBadge, Tabs } from "@/components/admin/ui";
 import { Stars } from "@/components/reviews/ReviewList";
 import { requirePage } from "@/lib/admin/access";
 import { adminMessages } from "@/lib/admin/messages";
@@ -57,16 +57,26 @@ export default async function ReviewsAdminPage({ searchParams }: PageProps<"/beh
                   <Stars rating={r.rating} label={interpolate(m.rating, { rating: r.rating })} />
                   <span className="font-medium">{r.subject === "shop" ? m.subjectShop : interpolate(m.subjectProduct, { name: r.productName ?? "" })}</span>
                   <span className="text-body-sm text-muted">
-                    {shortDate(r.createdAt)} · {r.name ?? m.anonymous} ·{" "}
-                    {showOrders ? (
-                      <Link href={`/beheer/bestellingen/${r.orderId}`} className={linkClass}>
-                        {interpolate(m.order, { reference: r.orderReference })}
-                      </Link>
-                    ) : (
-                      interpolate(m.order, { reference: r.orderReference })
-                    )}
+                    {shortDate(r.createdAt)} · {r.name ?? m.anonymous}
+                    {/* On a phone the order gets its own line, so no lonely dot stays behind. */}
+                    <span className="hidden sm:inline"> · </span>
+                    <span className="block sm:inline">
+                      {showOrders ? (
+                        <Link href={`/beheer/bestellingen/${r.orderId}`} className={linkClass}>
+                          {interpolate(m.order, { reference: r.orderReference })}
+                        </Link>
+                      ) : (
+                        interpolate(m.order, { reference: r.orderReference })
+                      )}
+                    </span>
                   </span>
                 </p>
+                {/* The same bound as the list "low score without answer" (src/lib/reviews). */}
+                {r.status !== "HIDDEN" && !r.reply && r.rating <= 2 ? (
+                  <p>
+                    <StatusBadge tone="warn">{m.unanswered}</StatusBadge>
+                  </p>
+                ) : null}
                 {r.body ? <p className="max-w-prose whitespace-pre-line">{r.body}</p> : null}
                 {r.status === "HIDDEN" ? <p className="text-body-sm font-medium text-danger">{interpolate(m.hidden, { reason: r.hiddenReason ?? "" })}</p> : null}
                 {r.reply ? (
@@ -75,7 +85,7 @@ export default async function ReviewsAdminPage({ searchParams }: PageProps<"/beh
                     <p className="whitespace-pre-line">{r.reply}</p>
                   </div>
                 ) : null}
-                <ReviewAdminActions reviewId={r.id} reply={r.reply} hidden={r.status === "HIDDEN"} m={m} labels={{ reasonLabel: am.actions.reasonLabel, back: am.actions.back, busy: am.actions.busy }} />
+                <ReviewAdminActions reviewId={r.id} subject={interpolate(m.order, { reference: r.orderReference })} reply={r.reply} hidden={r.status === "HIDDEN"} m={m} labels={{ reasonLabel: am.actions.reasonLabel, back: am.actions.back, busy: am.actions.busy }} />
               </article>
             ))
           ) : (

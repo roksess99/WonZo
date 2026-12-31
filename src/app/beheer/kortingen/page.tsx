@@ -1,7 +1,7 @@
 import { dateTime } from "@/components/admin/format";
 import { NewCodeForm, StopCode } from "@/components/admin/CodeForms";
 import { NewPromotionForm, StopPromotion } from "@/components/admin/PromotionForms";
-import { Card, cardClass, EmptyState, Notice, PageHeader, StatusBadge, toneOf } from "@/components/admin/ui";
+import { cardClass, Disclosure, EmptyState, NewPanel, Notice, PageHeader, StatusBadge, toneOf } from "@/components/admin/ui";
 import { requirePage } from "@/lib/admin/access";
 import { adminMessages } from "@/lib/admin/messages";
 import { assortment } from "@/lib/catalog/assortment";
@@ -117,11 +117,11 @@ export default async function PromotionsPage() {
     const fx = r.state === "running" ? effect(r.id) : null;
     return (
       <article key={r.id} aria-labelledby={`promotion-${r.id}`} className="flex min-w-0 flex-col gap-2 border-b border-line pb-4 break-words last:border-b-0 last:pb-0">
-        <h3 id={`promotion-${r.id}`} className="flex flex-wrap items-center gap-x-3 font-medium">
+        <h4 id={`promotion-${r.id}`} className="flex flex-wrap items-center gap-x-3 font-medium">
           <span className="font-bold">{r.name}</span>
           <StatusBadge tone={toneOf(r.state)}>{m.state[r.state]}</StatusBadge>
           <span className="tabular-nums">{pct(r.percentBp)}</span>
-        </h3>
+        </h4>
         <p>{targetText(r)}</p>
         <p className="text-body-sm text-muted">{interpolate(m.period, { from: dateTime(r.startsAt), to: dateTime(r.endsAt) })}</p>
         {fx ? (
@@ -140,44 +140,51 @@ export default async function PromotionsPage() {
     );
   };
 
+  const part = (id: string, title: string, children: React.ReactNode) => (
+    <section aria-labelledby={id} className={`${cardClass} gap-4`}>
+      <h3 id={id} className="font-display text-h2 font-semibold">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+  const past = (id: string, title: string, children: React.ReactNode) => (
+    <details className={cardClass}>
+      <summary className="min-h-11 cursor-pointer py-2.5">
+        <h3 id={id} className="inline font-medium">
+          {title}
+        </h3>
+      </summary>
+      <div className="mt-3 flex flex-col gap-4">{children}</div>
+    </details>
+  );
+
   return (
     <>
       {header}
-      <Card titleId="new-promotion" title={m.newTitle} gap="gap-4">
-        <NewPromotionForm
-          categories={categories}
-          subcategories={subcategories}
-          start={nextHour}
-          end={weekLater}
-          m={m}
-          busy={am.actions.busy}
-        />
-      </Card>
-      <Card titleId="open-promotions" title={m.openTitle} gap="gap-4">
-        {open.length ? open.map(card) : <EmptyState>{m.none}</EmptyState>}
-      </Card>
-      <Card titleId="ended-promotions" title={m.endedTitle} gap="gap-4">
-        {ended.length ? ended.map(card) : <EmptyState>{m.noneEnded}</EmptyState>}
-      </Card>
-      <h2 className="font-display text-h2 font-bold">{mc.title}</h2>
-      <p className="max-w-prose text-muted">{mc.intro}</p>
-      <section aria-labelledby="new-code" className={`${cardClass} gap-4`}>
-        <h3 id="new-code" className="font-display text-h2 font-semibold">
-          {mc.newTitle}
-        </h3>
-        <NewCodeForm start={nextHour} end={weekLater} m={mc} busy={am.actions.busy} />
+      <Disclosure summary={m.explain}>
+        <p className="max-w-prose text-muted">{m.introMore}</p>
+      </Disclosure>
+      <section id="acties" aria-labelledby="acties-titel" className="flex flex-col gap-4">
+        <h2 id="acties-titel" className="font-display text-h2 font-bold">
+          {m.sectionTitle}
+        </h2>
+        {part("open-promotions", m.openTitle, open.length ? open.map(card) : <EmptyState>{m.none}</EmptyState>)}
+        <NewPanel summary={m.newToggle}>
+          <NewPromotionForm categories={categories} subcategories={subcategories} start={nextHour} end={weekLater} m={m} busy={am.actions.busy} />
+        </NewPanel>
+        {past("ended-promotions", interpolate(m.endedCount, { count: ended.length }), ended.length ? ended.map(card) : <EmptyState>{m.noneEnded}</EmptyState>)}
       </section>
-      <section aria-labelledby="open-codes" className={`${cardClass} gap-4`}>
-        <h3 id="open-codes" className="font-display text-h2 font-semibold">
-          {mc.openTitle}
-        </h3>
-        {openCodes.length ? openCodes.map(codeCard) : <EmptyState>{mc.none}</EmptyState>}
-      </section>
-      <section aria-labelledby="ended-codes" className={`${cardClass} gap-4`}>
-        <h3 id="ended-codes" className="font-display text-h2 font-semibold">
-          {mc.endedTitle}
-        </h3>
-        {endedCodes.length ? endedCodes.map(codeCard) : <EmptyState>{mc.noneEnded}</EmptyState>}
+      <section id="codes" aria-labelledby="codes-titel" className="flex flex-col gap-4">
+        <h2 id="codes-titel" className="font-display text-h2 font-bold">
+          {mc.title}
+        </h2>
+        <p className="max-w-prose text-muted">{mc.intro}</p>
+        {part("open-codes", mc.openTitle, openCodes.length ? openCodes.map(codeCard) : <EmptyState>{mc.none}</EmptyState>)}
+        <NewPanel summary={mc.newToggle}>
+          <NewCodeForm start={nextHour} end={weekLater} m={mc} busy={am.actions.busy} />
+        </NewPanel>
+        {past("ended-codes", interpolate(mc.endedCount, { count: endedCodes.length }), endedCodes.length ? endedCodes.map(codeCard) : <EmptyState>{mc.noneEnded}</EmptyState>)}
       </section>
     </>
   );

@@ -5,7 +5,7 @@
 
 import Link from "next/link";
 import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
-import { AlertIcon, CheckIcon, InfoIcon } from "../icons";
+import { AlertIcon, CheckIcon, ChevronIcon, InfoIcon } from "../icons";
 
 const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
@@ -90,6 +90,19 @@ export function Disclosure({ summary, children }: { summary: ReactNode; children
   );
 }
 
+/** A form that only shows when asked for, opened by what looks like a button. It stays in the page, so typed values and errors stay. */
+export function NewPanel({ summary, children }: { summary: ReactNode; children: ReactNode }) {
+  return (
+    <details className="group/panel">
+      <summary className={cx(buttonClass("secondary"), "cursor-pointer gap-2 [&::-webkit-details-marker]:hidden")}>
+        {summary}
+        <ChevronIcon className="size-5 shrink-0 group-open/panel:rotate-90" />
+      </summary>
+      <div className={cx(cardClass, "mt-3 gap-4")}>{children}</div>
+    </details>
+  );
+}
+
 // ── Focus around a confirmation (docs/ACCESSIBILITY.md) ────────────────────
 // Without hooks, so this file stays usable from server pages too.
 
@@ -150,9 +163,9 @@ export function FieldError({ text, id }: { text: string | null; id?: string }) {
 }
 
 /** The answer under a form. Always in the page, so a screen reader hears it arrive. */
-export function FormStatus({ error, done }: { error: string | null; done: string }) {
+export function FormStatus({ error, done, id }: { error: string | null; done: string; id?: string }) {
   return (
-    <p role="status" className={cx("text-body-sm", error ? "font-medium text-danger" : "text-success")}>
+    <p id={id} role="status" className={cx("text-body-sm", error ? "font-medium text-danger" : "text-success")}>
       {error ?? done}
     </p>
   );

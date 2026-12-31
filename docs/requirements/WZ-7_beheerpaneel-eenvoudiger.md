@@ -238,5 +238,5 @@ Geen migratie en geen gegevenswijziging: terugdraaien is de commit terugdraaien.
 
 - [x] GATE 1 plan (gebruiker, 2026-12-31)
 - [x] GATE 2 testresultaat deel 1 (gebruiker, 2026-12-31)
-- [x] GATE 3 commit en push deel 1 (gebruiker, 2026-12-31); deel 2 volgt
+- [x] GATE 3 commit en push deel 1 en deel 2 (gebruiker, 2026-12-31)
 - [ ] GATE 4 uitrol (gebruiker) en live gecontroleerd

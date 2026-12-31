@@ -274,3 +274,24 @@ opnieuw gedraaid. `check.mjs` met build: OK (lead). Review: 0 blokkerend.
   De eerste uitvoer staat in `na\meting.run1.json`.
 
 Gebruikte skills: geen.
+
+## Deel 2 (stap 6 en 7), 2026-12-31
+
+Gemeten door de Engineer in Chromium op 320, 360, 768, 1024 en 1280 px, dicht en
+met alles opengeklapt; de Reviewer las de code (0 blokkerend, 6 punten verwerkt,
+niet opnieuw gereviewd).
+
+- Geen zijwaarts scrollen, klikdoelen 44 px, axe schoon.
+- Veldnamen, typen, verplicht en keuzewaarden per formulier gelijk aan ervoor;
+  `actions.ts` en `src/lib/` ongewijzigd.
+- Nagespeeld met nagebootste antwoorden: te lange Engelse tekst opent "Engels";
+  beoordeling beantwoorden en verbergen, gelukt en mislukt.
+- Hoogte op 360 px, voor en na: Voorbeeldmails 11105 → 2631, Kortingen 2947 →
+  1217, Productteksten 15945 → 13398, formulier 1883 → 1449, Beoordelingen 2983
+  → 2643, Statistieken 3582 → 2317, Logboek 8215 → 6975, Beheerders 2031 → 1465.
+  Facturen en Mijn account gelijk. De laatste kleine wijzigingen aan
+  Beoordelingen en het productformulier zijn hierin niet verrekend.
+
+Niet gezien: een lopende actie met "kleiner door de ondergrens", een beoordeling
+die na succes uit de lijst verdwijnt, een laadfout bij Facturen, Mijn account met
+een echt account, een echte telefoon.
