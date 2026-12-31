@@ -9,6 +9,7 @@ import { loadPricing, type Pricing } from "@/lib/discounts/store";
 import { getMessages } from "@/lib/i18n/messages";
 import { formatMoney } from "@/lib/money";
 import { euroText, percentText } from "@/lib/pricing/input";
+import { typicalArticle, type Article } from "@/lib/pricing/preview";
 import { subcategoryRuleKey } from "@/lib/pricing/rules";
 import { interpolate } from "@/lib/text";
 
@@ -50,23 +51,25 @@ export default async function PricesPage() {
   }
 
   const { pricing, entries } = loaded;
-  const count = new Map<string, number>();
-  for (const e of entries) {
-    const k = subcategoryRuleKey(e.product.categoryKey, e.product.subcategoryKey);
-    count.set(k, (count.get(k) ?? 0) + 1);
-  }
+  // By id, so the typical article is the same one on every visit.
+  const byId = [...entries].sort((a, b) => (a.product.id < b.product.id ? -1 : 1));
+  // Only what the price rule asks for goes to the browser; names only of the articles shown as an example.
+  const compact = (list: PricedProduct[]) =>
+    list.map((e) => ({ id: e.product.id, article: [e.input.costExcl.amount, e.input.advisedExcl.amount, e.input.vatRateBp] as Article }));
   const subName = shop.subcategories as Record<string, string>;
   const catName = shop.categories as Record<string, { name: string }>;
   const groups: PriceGroup[] = assortment.flatMap((c) =>
     c.subcategories.map((s) => {
       const key = subcategoryRuleKey(c.key, s.key);
-      const first = entries.find((e) => subcategoryRuleKey(e.product.categoryKey, e.product.subcategoryKey) === key);
+      const own = byId.filter((e) => subcategoryRuleKey(e.product.categoryKey, e.product.subcategoryKey) === key);
+      const list = compact(own);
+      const typical = typicalArticle(list);
       return {
         key,
         label: `${catName[c.key]?.name ?? c.key} › ${subName[s.key] ?? s.key}`,
         markup: percentText(pricing.rules.markups.get(key) ?? null),
-        products: count.get(key) ?? 0,
-        example: first ? { name: first.product.name, input: first.input } : null,
+        articles: list.map((x) => x.article),
+        example: typical === null ? null : { index: typical, name: own[typical].product.name },
       };
     }),
   );
@@ -75,16 +78,14 @@ export default async function PricesPage() {
   return (
     <>
       <PageHeader title={m.title} intro={m.intro} />
-      <Card aria-label={m.title}>
-        <PriceRulesForm
-          version={pricing.version}
-          defaultMarkup={percentText(pricing.rules.defaultMarkupBp)}
-          paymentCost={euroText(pricing.rules.paymentCostCents)}
-          groups={groups}
-          m={m}
-          busy={am.actions.busy}
-        />
-      </Card>
+      <PriceRulesForm
+        version={pricing.version}
+        defaultMarkup={percentText(pricing.rules.defaultMarkupBp)}
+        paymentCost={euroText(pricing.rules.paymentCostCents)}
+        groups={groups}
+        m={m}
+        busy={am.actions.busy}
+      />
       <Card titleId="floor" title={m.floorTitle}>
         <p className="text-body-sm text-muted">{interpolate(m.count, { count: entries.length, floor: floored.length })}</p>
         {floored.length ? (

@@ -366,7 +366,8 @@ export async function getSoldOutProduct(locale: Locale, id: string): Promise<Sol
 /**
  * What the supplier charges for one piece, for the order snapshot
  * (docs/DATAMODEL.md § OrderLine). Server-only, never part of Product
- * (D-16: the purchase price does not reach the browser). Keyed
+ * (D-16: the purchase price does not reach the browser; the one exception is
+ * the price screen in the panel, for the permission "prijzen", WZ-8). Keyed
  * "source:productId"; a product without a known cost is missing from the map.
  */
 export async function getSupplierCosts(ids: { source: string; productId: string }[]): Promise<Map<string, Money>> {

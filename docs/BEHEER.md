@@ -152,16 +152,23 @@ Leg vast waaraan een prijsregel hangt, en gebruik overal dezelfde sleutel. Een
 regel die op de ene pagina geldt en bij het afrekenen niet, laat de klant een
 ander bedrag betalen dan hij zag.
 
-**Gebouwd (2026-11-02, D-03, D-16):** één formulier met de standaardopslag
-(leeg: de adviesprijs), de betaalkosten per stuk en een opslag per
-subcategorie, met per subcategorie de ruimte voor korting. "Controleren"
-toont elke wijziging als oud → nieuw en per subcategorie een echt artikel
-met zijn oude en nieuwe prijs; pas dan "Opslaan". Opgeslagen met de versie
-die het formulier zag (heeft iemand anders tussendoor opgeslagen, dan wordt
-het geweigerd), met oude en nieuwe waarden in het logboek. Daaronder de
-artikelen die op de ondergrens staan. De regel hangt aan de subcategorie van
-het artikel zelf (`src/lib/pricing/rules.ts`); de winkel rekent er binnen
-een minuut mee.
+**Gebouwd (2026-11-02, D-03, D-16; het scherm vernieuwd 2026-12-31, WZ-8):** het
+scherm beantwoordt vóór het opslaan wat opslag is, of de prijzen omhoog of
+omlaag gaan en met hoeveel euro. Van boven naar beneden: hoe een prijs tot
+stand komt (een echt artikel uit inkoop, opslag en btw); de standaardopslag,
+met wat er nu geldt en tijdens het typen hoeveel artikelen goedkoper, duurder
+of gelijk worden; per subcategorie een typisch artikel met zijn prijs nu en
+straks, en de hoogste korting daarop; de betaalkosten met de ondergrens.
+"Controleren" herhaalt de telling, als waarschuwing wanneer er iets goedkoper wordt, en
+toont elke wijziging; pas dan "Ja, opslaan". Alle bedragen komen uit
+`priceProduct` (`src/lib/pricing/preview.ts`), zonder acties. "Typisch" is de
+opslag in de adviesprijs het dichtst bij de mediaan van de groep. Voor de
+telling gaan de inkoopprijzen naar de browser, alleen op dit scherm (recht
+"prijzen"). Opgeslagen met de versie die het formulier zag (heeft iemand
+anders tussendoor opgeslagen, dan wordt het geweigerd), met oude en nieuwe
+waarden in het logboek. Daaronder de artikelen die op de ondergrens staan. De
+regel hangt aan de subcategorie van het artikel zelf
+(`src/lib/pricing/rules.ts`); de winkel rekent er binnen een minuut mee.
 
 ---
 
