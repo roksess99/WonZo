@@ -116,21 +116,23 @@ export async function attentionItems(db: Queryable, now: Date): Promise<Attentio
     if (open > 0 && isOrderStatus(p.status)) items.push({ kind: "paid-not-accepted", orderId: Number(p.order_id), reference: p.reference, status: p.status, paymentId: p.id, open: money(open) });
   }
 
-  const purchases = await selectRows<{ order_id: number | string; reference: string; status: string; blocked_reason: string | null; expected_cost_cents: number | string; checked_products_cents: number | string | null; first_failed_at: string | null; gave_up_at: string | null; last_error: string | null; updated_at: string; hold_reason: string | null }>(
+  // UNKNOWN counts from when it became so: updated_at moves with every time the supplier is asked again.
+  const purchases = await selectRows<{ order_id: number | string; reference: string; status: string; blocked_reason: string | null; expected_cost_cents: number | string; checked_products_cents: number | string | null; first_failed_at: string | null; gave_up_at: string | null; last_error: string | null; hold_reason: string | null }>(
     db,
-    `SELECT s.order_id, o.reference, o.hold_reason, s.status, s.blocked_reason, s.expected_cost_cents, s.checked_products_cents, s.first_failed_at, s.gave_up_at, s.last_error, s.updated_at
+    `SELECT s.order_id, o.reference, o.hold_reason, s.status, s.blocked_reason, s.expected_cost_cents, s.checked_products_cents, s.first_failed_at, s.gave_up_at, s.last_error
        FROM supplier_orders s JOIN orders o ON o.id = s.order_id
-      WHERE s.status IN ('DRAFT', 'REJECTED', 'UNKNOWN') AND (s.blocked_reason IS NOT NULL OR s.first_failed_at IS NOT NULL OR (s.status = 'UNKNOWN' AND s.updated_at < ?))
+      WHERE s.status IN ('DRAFT', 'REJECTED', 'UNKNOWN') AND (s.blocked_reason IS NOT NULL OR s.first_failed_at IS NOT NULL OR (s.status = 'UNKNOWN' AND (SELECT MAX(e.at) FROM supplier_order_events e WHERE e.supplier_order_id = s.id AND e.to_status = 'UNKNOWN') < ?))
       ORDER BY s.created_at LIMIT 100`,
     [toDbTime(new Date(now.getTime() - 10 * 60_000))],
   );
   for (const p of purchases) {
     const base = { orderId: Number(p.order_id), reference: p.reference };
-    if (p.blocked_reason === "PRICE_INCREASE" && p.checked_products_cents !== null) items.push({ kind: "purchase-blocked", ...base, expected: money(Number(p.expected_cost_cents)), checked: money(Number(p.checked_products_cents)) });
+    // First, as on the order page: what may be at BigBuy is asked about, never "tried again".
+    if (p.status === "UNKNOWN") items.push({ kind: "purchase-unknown", ...base });
+    else if (p.blocked_reason === "PRICE_INCREASE" && p.checked_products_cents !== null) items.push({ kind: "purchase-blocked", ...base, expected: money(Number(p.expected_cost_cents)), checked: money(Number(p.checked_products_cents)) });
     else if (p.gave_up_at) items.push({ kind: "purchase-gave-up", ...base, error: p.last_error ?? "" });
     // Not while held: nothing is tried then, and the hold is listed above.
     else if (p.first_failed_at && p.hold_reason === null) items.push({ kind: "purchase-failing", ...base, error: p.last_error ?? "", until: new Date(fromDbTime(p.first_failed_at).getTime() + 24 * 3_600_000) });
-    else if (p.status === "UNKNOWN") items.push({ kind: "purchase-unknown", ...base });
   }
 
   const mails = await selectRows<{ id: number | string; kind: string; last_error: string | null; order_id: number | string; reference: string }>(

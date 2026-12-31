@@ -7,11 +7,12 @@ import { adminMessages } from "@/lib/admin/messages";
 import { getMessages } from "@/lib/i18n/messages";
 import { bareAddress, parseMailConfig, recipient } from "@/lib/mail/config";
 import { EXAMPLES } from "@/lib/mail/examples";
-import { adminAlert, adminNewOrder, alertKind, cancelledRefund, orderCancelled, orderConfirmation } from "@/lib/mail/messages";
+import { adminAlert, adminNewOrder, alertKind, orderCancelled, orderConfirmation } from "@/lib/mail/messages";
 import { escapeHtml } from "@/lib/mail/style";
 import { classify } from "@/lib/mail/transport";
 import { backoffMs, MAX_ATTEMPTS } from "@/lib/mail/worker";
 import { formatMoney, money } from "@/lib/money";
+import { cancelledRefund } from "@/lib/payments/cancelled-refund";
 
 const base = { SMTP_HOST: "smtp.hostinger.com", SMTP_PORT: "465", SMTP_USER: "info@wonzo.nl", SMTP_PASSWORD: "x", MAIL_FROM: "WonZo <info@wonzo.nl>", MAIL_ORDERS_TO: "eigenaar@example.nl" };
 
@@ -134,10 +135,12 @@ describe("the messages", () => {
 
   it("what the mail says about the money follows the refunds", () => {
     const r = (status: "FAILED" | "SUCCEEDED" | "UNKNOWN", cents: number) => ({ status, amount: money(cents) });
-    expect(cancelledRefund([])).toBeNull();
-    expect(cancelledRefund([r("FAILED", 6195)])).toBe("failed");
-    expect(cancelledRefund([r("FAILED", 6195), r("SUCCEEDED", 6195)])).toEqual(money(6195));
-    expect(cancelledRefund([r("UNKNOWN", 6195)])).toEqual(money(6195));
+    expect(cancelledRefund([], "PAID")).toBeNull();
+    expect(cancelledRefund([r("FAILED", 6195)], "PAID")).toBe("failed");
+    expect(cancelledRefund([r("FAILED", 6195), r("SUCCEEDED", 6195)], "PAID")).toEqual(money(6195));
+    // Refused, and then the customer got it back through the bank: nothing left to solve.
+    expect(cancelledRefund([r("FAILED", 6195)], "CHARGED_BACK")).toBeNull();
+    expect(cancelledRefund([r("UNKNOWN", 6195)], "PAID")).toEqual(money(6195));
   });
 
   it("for the owner: the number and amount in the subject, the supplier's numbers, a link to the panel", () => {
@@ -152,6 +155,9 @@ describe("the messages", () => {
     expect(alertKind("supplier:abc:failed")).toBe("supplierFailed");
     expect(alertKind("supplier:abc:gave-up")).toBe("supplierGaveUp");
     expect(alertKind("supplier:abc:price:1234")).toBe("supplierPrice");
+    expect(alertKind("supplier:abc:silent")).toBe("supplierSilent");
+    expect(adminAlert({ reference: "WZ-2026-00012", kind: "supplierExtra", detail: { error: "123" }, paid: true }, "https://wonzo.nl/beheer/bestellingen/1", links.logoUrl, adminMessages()).text).not.toContain("De klant heeft betaald");
+    expect(alertKind("supplier:abc:extra:123")).toBe("supplierExtra");
     expect(alertKind("refund:abc:failed")).toBe("refundFailed");
     expect(alertKind("payment:abc:EXPIRED->PAID")).toBe("payment");
     expect(alertKind("iets-anders")).toBe("other");

@@ -19,7 +19,7 @@ import type { SupplierOrdering, SupplierOrderRequest } from "@/lib/catalog/order
 import { fromDbTime, getPool, selectRows, toDbTime, withTransaction, type Connection, type Queryable } from "@/lib/db";
 import { money, type Money } from "@/lib/money";
 import { enqueue } from "./outbox";
-import { canTransitionSupplierOrder, isSupplierOrderStatus, priceAcceptable, RETRY_EVERY_MS, RETRY_FOR_MS, type SupplierActor, type SupplierOrderStatus } from "./supplier-states";
+import { canTransitionSupplierOrder, isSupplierOrderStatus, INTERRUPTED_AFTER_MS, priceAcceptable, RETRY_EVERY_MS, RETRY_FOR_MS, type SupplierActor, type SupplierOrderStatus } from "./supplier-states";
 import { lockOrder, transitionOrder } from "./store";
 
 export class SupplierTransitionError extends Error {}
@@ -201,7 +201,8 @@ async function recordFailure(conn: Connection, so: SupplierOrderRow, error: stri
   await conn.query("UPDATE supplier_orders SET first_failed_at = ?, last_error = ?, next_attempt_at = ?, gave_up_at = ? WHERE id = ?", [
     toDbTime(first), error.slice(0, 300), toDbTime(new Date(now.getTime() + RETRY_EVERY_MS)), gaveUp ? toDbTime(now) : null, so.id,
   ]);
-  if (!so.firstFailedAt) await enqueue(conn, "admin-alert", `supplier:${so.id}:failed`, { orderId: so.orderId, supplierOrderId: so.id, error: error.slice(0, 200) }, now);
+  // Told once (the key), also when BigBuy was silent before it refused.
+  await enqueue(conn, "admin-alert", `supplier:${so.id}:failed`, { orderId: so.orderId, supplierOrderId: so.id, error: error.slice(0, 200) }, now);
   if (gaveUp) await enqueue(conn, "admin-alert", `supplier:${so.id}:gave-up`, { orderId: so.orderId, supplierOrderId: so.id }, now);
 }
 
@@ -223,16 +224,77 @@ export async function cancelledAsUndeliverable(db: Queryable, orderId: number): 
   return Number(row?.n) > 0;
 }
 
+/**
+ * No answer before anything was sent (the check, or the question about an
+ * earlier try): asked again in 5 minutes. It counts as not working, so the
+ * overview shows it and the 24 hours of D-04 run; the owner gets a mail after
+ * an hour, not for a hiccup.
+ */
+async function recordSilence(so: SupplierOrderRow, now: Date): Promise<PurchaseOutcome> {
+  await withTransaction(async (conn) => {
+    await lockOrder(conn, so.orderId);
+    const first = so.firstFailedAt ?? now;
+    const silent = now.getTime() - first.getTime();
+    const gaveUp = silent >= RETRY_FOR_MS;
+    await conn.query("UPDATE supplier_orders SET first_failed_at = ?, last_error = ?, next_attempt_at = ?, gave_up_at = ? WHERE id = ? AND status IN ('DRAFT', 'REJECTED')", [
+      toDbTime(first), "BigBuy geeft geen antwoord", toDbTime(new Date(now.getTime() + 5 * 60_000)), gaveUp ? toDbTime(now) : null, so.id,
+    ]);
+    if (silent >= 60 * 60_000) await enqueue(conn, "admin-alert", `supplier:${so.id}:silent`, { orderId: so.orderId, supplierOrderId: so.id }, now);
+    if (gaveUp) await enqueue(conn, "admin-alert", `supplier:${so.id}:gave-up`, { orderId: so.orderId, supplierOrderId: so.id }, now);
+  });
+  return "waiting";
+}
+
+/**
+ * The supplier says it has this order, while ours is no longer SUBMITTING by
+ * the try that asked. Still open here (UNKNOWN, REJECTED): PLACED, with its
+ * number. Anything else (cancelled and paid back meanwhile, or placed under
+ * another number) cannot be undone by the code: the number is written down and
+ * the owner is told, so nothing is delivered or paid twice unnoticed. Caller
+ * holds the order lock.
+ */
+async function recordConfirmed(conn: Connection, so: SupplierOrderRow, ref: string, reason: string, now: Date): Promise<void> {
+  const current = await supplierOrderById(conn, so.id, true);
+  if (!current) throw new SupplierTransitionError(`supplier order ${so.id} not found`);
+  const number = ref.slice(0, 40);
+  if (current.supplierOrderRef === number) return;
+  if (current.status === "UNKNOWN" || current.status === "REJECTED") {
+    await transitionSupplierOrder(conn, { id: so.id, to: "PLACED", actor: "reconciliation", reason, now, set: { supplier_order_ref: number, placed_at: toDbTime(now), last_error: null, gave_up_at: null } });
+    await markOrderPurchasedIfDone(conn, so.orderId, now);
+    return;
+  }
+  await conn.query("INSERT INTO supplier_order_events (supplier_order_id, from_status, to_status, actor, reason, at) VALUES (?, ?, ?, 'reconciliation', ?, ?)", [
+    so.id, current.status, current.status, `${reason}: ook bestelnummer ${number} bij de leverancier`.slice(0, 300), toDbTime(now),
+  ]);
+  await enqueue(conn, "admin-alert", `supplier:${so.id}:extra:${number}`, { orderId: so.orderId, supplierOrderId: so.id, error: number }, now);
+}
+
 export type PurchaseOutcome = "placed" | "unknown" | "refused" | "blocked" | "waiting" | "skipped";
 
-/** One try for a DRAFT or REJECTED purchase order: check, record the intent, send. */
-async function attempt(ordering: SupplierOrdering, so: SupplierOrderRow, now: Date): Promise<PurchaseOutcome> {
+/**
+ * One try for a DRAFT or REJECTED purchase order: check, record the intent,
+ * send. `clock` is the time right now, not the start of the round: a round
+ * with a slow supplier takes minutes, and settleInterrupted counts from the
+ * moment of sending.
+ */
+async function attempt(ordering: SupplierOrdering, so: SupplierOrderRow, now: Date, clock: () => Date): Promise<PurchaseOutcome> {
+  // Tried before: BigBuy may know our reference after all (it was still working on it when we asked). Then it is
+  // placed, not sent again. Before the check: that very order may have used up the balance or the last piece.
+  if (so.status === "REJECTED") {
+    const earlier = await ordering.lookup(so.reference);
+    if (earlier.kind === "unknown") return recordSilence(so, now);
+    if (earlier.kind === "found") {
+      await withTransaction(async (conn) => {
+        await lockOrder(conn, so.orderId);
+        await recordConfirmed(conn, so, earlier.supplierOrderRef, "gevonden op de eigen referentie", clock());
+      });
+      return "placed";
+    }
+  }
+
   const request = await requestFor(getPool(), so);
   const check = await ordering.check(request);
-  if (check.kind === "unknown") {
-    await getPool().query("UPDATE supplier_orders SET next_attempt_at = ? WHERE id = ?", [toDbTime(new Date(now.getTime() + 5 * 60_000)), so.id]);
-    return "waiting";
-  }
+  if (check.kind === "unknown") return recordSilence(so, now);
   if (check.kind === "refused") {
     await withTransaction(async (conn) => {
       // The order's row first, then the purchase order: the same order as everywhere else.
@@ -256,7 +318,7 @@ async function attempt(ordering: SupplierOrdering, so: SupplierOrderRow, now: Da
     // A hold set since the round started (a chargeback comes in at any moment) stops it here: nothing is sent.
     if (order?.status !== "FULFILLMENT_PENDING" || order.holdReason !== null) return false;
     return transitionSupplierOrder(conn, {
-      id: so.id, to: "SUBMITTING", actor: "system", reason: so.status === "REJECTED" ? "opnieuw geprobeerd (D-04)" : undefined, now,
+      id: so.id, to: "SUBMITTING", actor: "system", reason: so.status === "REJECTED" ? "opnieuw geprobeerd (D-04)" : undefined, now: clock(),
       set: { attempts: so.attempts + 1, checked_products_cents: check.products.amount, checked_total_cents: check.total.amount },
     });
   });
@@ -266,6 +328,13 @@ async function attempt(ordering: SupplierOrdering, so: SupplierOrderRow, now: Da
   await withTransaction(async (conn) => {
     // Always the order's row first, then the purchase order: the same order as a cancel, so the two never deadlock.
     await lockOrder(conn, so.orderId);
+    // Answered so late that another run already settled it (settleInterrupted): "placed" is still the truth and
+    // its number must not be lost, or it would be ordered again. Any other late answer adds nothing.
+    const current = await supplierOrderById(conn, so.id, true);
+    if (current?.status !== "SUBMITTING" || current.attempts !== so.attempts + 1) {
+      if (placed.kind === "placed") await recordConfirmed(conn, so, placed.supplierOrderRef, "antwoord van de leverancier kwam laat", clock());
+      return;
+    }
     if (placed.kind === "placed") {
       await transitionSupplierOrder(conn, { id: so.id, to: "PLACED", actor: "system", now, set: { supplier_order_ref: placed.supplierOrderRef.slice(0, 40), placed_at: toDbTime(now), last_error: null, gave_up_at: null } });
       await markOrderPurchasedIfDone(conn, so.orderId, now);
@@ -274,7 +343,7 @@ async function attempt(ordering: SupplierOrdering, so: SupplierOrderRow, now: Da
       await transitionSupplierOrder(conn, { id: so.id, to: "REJECTED", actor: "system", reason, now });
       await recordFailure(conn, so, reason, now);
     } else {
-      await transitionSupplierOrder(conn, { id: so.id, to: "UNKNOWN", actor: "system", reason: "geen uitsluitsel van de leverancier", now, set: { next_attempt_at: toDbTime(new Date(now.getTime() + 2 * 60_000)) } });
+      await transitionSupplierOrder(conn, { id: so.id, to: "UNKNOWN", actor: "system", reason: "geen uitsluitsel van de leverancier", now: clock(), set: { next_attempt_at: toDbTime(new Date(clock().getTime() + 2 * 60_000)) } });
     }
   });
   return placed.kind;
@@ -295,8 +364,7 @@ async function settleUnknown(ordering: SupplierOrdering, so: SupplierOrderRow, n
   await withTransaction(async (conn) => {
     await lockOrder(conn, so.orderId);
     if (found.kind === "found") {
-      await transitionSupplierOrder(conn, { id: so.id, to: "PLACED", actor: "reconciliation", reason: "gevonden op de eigen referentie", now, set: { supplier_order_ref: found.supplierOrderRef.slice(0, 40), placed_at: toDbTime(now) } });
-      await markOrderPurchasedIfDone(conn, so.orderId, now);
+      await recordConfirmed(conn, so, found.supplierOrderRef, "gevonden op de eigen referentie", now);
     } else {
       await transitionSupplierOrder(conn, { id: so.id, to: "REJECTED", actor: "reconciliation", reason: "niet aangekomen bij de leverancier (404 op de eigen referentie)", now, set: { next_attempt_at: toDbTime(now) } });
     }
@@ -316,14 +384,45 @@ export async function lookupPurchaseNow(ordering: SupplierOrdering, supplierOrde
 }
 
 /**
+ * A purchase order that is still SUBMITTING long after its call must have
+ * ended: the process stopped halfway (a deploy, a crash), so nobody wrote down
+ * the answer. It may be at the supplier, so it becomes UNKNOWN — asked about by
+ * our reference and shown in the panel — and is never sent again blindly.
+ */
+export async function settleInterrupted(now: Date): Promise<number> {
+  const cutoff = toDbTime(new Date(now.getTime() - INTERRUPTED_AFTER_MS));
+  const stuck = await selectRows<{ id: string; order_id: number | string }>(
+    getPool(),
+    `SELECT s.id, s.order_id FROM supplier_orders s
+      WHERE s.status = 'SUBMITTING'
+        AND NOT EXISTS (SELECT 1 FROM supplier_order_events e WHERE e.supplier_order_id = s.id AND e.to_status = 'SUBMITTING' AND e.at > ?)
+      ORDER BY s.created_at, s.id LIMIT 100`,
+    [cutoff],
+  );
+  let settled = 0;
+  for (const s of stuck) {
+    settled += await withTransaction(async (conn) => {
+      await lockOrder(conn, Number(s.order_id));
+      // The answer may have come in after all, or another run was first.
+      if ((await supplierOrderById(conn, s.id, true))?.status !== "SUBMITTING") return 0;
+      await transitionSupplierOrder(conn, { id: s.id, to: "UNKNOWN", actor: "system", reason: "onderbroken tijdens het versturen: geen antwoord vastgelegd", now, set: { next_attempt_at: toDbTime(now) } });
+      return 1;
+    });
+  }
+  return settled;
+}
+
+/**
  * The purchasing round of the orders job: drafts from the outbox, then every
- * purchase order that is due. Without ordering (SUPPLIER_ORDERING off) only
- * the drafts: the panel shows them as waiting. A held order is left out, so
- * it goes on by itself once the hold is released — except UNKNOWN, which only
+ * purchase order that is due. What an interrupted run left behind is settled
+ * first. Without ordering (SUPPLIER_ORDERING off) only the drafts: the panel
+ * shows them as waiting. A held order is left out, so it goes on by itself once the hold is released — except UNKNOWN, which only
  * asks and never orders.
  */
 export async function runPurchasing(ordering: SupplierOrdering | null, now: Date = new Date(), limit = 50): Promise<{ drafts: number; outcomes: PurchaseOutcome[] }> {
+  const started = Date.now();
   const drafts = await createDrafts(now);
+  await settleInterrupted(now);
   if (!ordering) return { drafts, outcomes: [] };
   const due = (
     await selectRows<Raw>(
@@ -336,7 +435,8 @@ export async function runPurchasing(ordering: SupplierOrdering | null, now: Date
     )
   ).map(toRow);
   const outcomes: PurchaseOutcome[] = [];
-  for (const so of due) outcomes.push(so.status === "UNKNOWN" ? await settleUnknown(ordering, so, now) : await attempt(ordering, so, now));
+  const clock = () => new Date(now.getTime() + Math.max(0, Date.now() - started));
+  for (const so of due) outcomes.push(so.status === "UNKNOWN" ? await settleUnknown(ordering, so, now) : await attempt(ordering, so, now, clock));
   return { drafts, outcomes };
 }
 

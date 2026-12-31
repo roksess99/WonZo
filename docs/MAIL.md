@@ -80,6 +80,9 @@ eigenaar 2026-11-17; tot dan gebeurde dat vanzelf). Wat de beheerder verder kan 
 goedkeuren, opnieuw proberen, of annuleren en terugbetalen, in het
 beheerpaneel. De klant krijgt bij die annulering de mail "we konden niet
 leveren".
+Geeft BigBuy bij het inkopen een uur lang geen antwoord, dan volgt een eigen
+melding; ook als BigBuy een bestelling heeft die hier niet verwacht is (dubbel,
+of al geannuleerd), met het BigBuy-nummer.
 
 ---
 

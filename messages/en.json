@@ -376,6 +376,7 @@
     "cancelled": "Your order has been cancelled.",
     "refundPending": "You will get {amount} back on the account you paid with. This usually takes a few working days.",
     "refundDone": "{amount} has been refunded.",
+    "refundFailed": "We have not been able to refund you yet. We are sorting this out; you do not need to do anything.",
     "onHold": "We are checking your payment.",
     "onHoldText": "You will hear from us within one working day. You do not need to do anything.",
     "pay": "Pay now",

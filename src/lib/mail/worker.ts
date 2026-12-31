@@ -16,6 +16,7 @@ import { localizePath } from "@/lib/i18n/paths";
 import { cancelledAsUndeliverable } from "@/lib/orders/purchasing";
 import { issueAccessToken } from "@/lib/orders/store";
 import { readOrderView } from "@/lib/orders/view";
+import { cancelledRefund } from "@/lib/payments/cancelled-refund";
 import { siteUrl } from "@/lib/seo";
 import { bareAddress, recipient, type MailConfig } from "./config";
 import { invoicesOfOrder } from "@/lib/invoices";
@@ -24,7 +25,7 @@ import { readReturn } from "@/lib/returns";
 import { adminInvite, adminRecoveryUsed } from "./admin-account";
 import { adminNewReturn, orderShipped, returnRefunded, returnRejected, returnRequested, reviewInvite, type ReturnMailData } from "./after-sale";
 import { issueReviewToken, optedOut } from "@/lib/reviews";
-import { adminAlert, adminNewOrder, alertKind, cancelledRefund, orderCancelled, orderConfirmation, type Links } from "./messages";
+import { adminAlert, adminNewOrder, alertKind, orderCancelled, orderConfirmation, type Links } from "./messages";
 import type { MailSender, OutgoingMail } from "./transport";
 
 export const MAIL_KINDS = ["order-confirmation", "admin-new-order", "order-cancelled", "admin-alert", "order-shipped", "return-requested", "return-rejected", "return-refunded", "admin-new-return", "review-invite", "admin-invite", "admin-recovery-used"] as const;
@@ -93,7 +94,7 @@ async function compose(row: Row, config: MailConfig, now: Date): Promise<Compose
     case "order-cancelled": {
       // An unpaid order that simply expired gets no mail: the customer stopped before paying.
       if (!order.paidAt) return { kind: "skip", reason: "niet betaald: geen mail bij een verlopen bestelling" };
-      const refund = cancelledRefund(order.refunds);
+      const refund = cancelledRefund(order.refunds, order.payment);
       // Cancelled by the shop itself after it was released for purchasing: that is only when BigBuy would not take
       // it for 24 hours (docs/STATE_MACHINES.md, D-04). The customer is told we could not deliver.
       const why = (await cancelledAsUndeliverable(getPool(), orderId)) ? ("undeliverable" as const) : undefined;

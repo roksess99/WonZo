@@ -218,19 +218,12 @@ Geen migratie en geen gegevenswijziging: terugdraaien is de commit terugdraaien.
 - Een retour betaalde terug zonder bevestiging: opgelost in
   `fix/retour-bevestiging`. De `key`s, `onSubmit`, `onKeyDown` en de focus in
   `ReturnActions.tsx` horen bij die fix en blijven bij het verbouwen staan.
-- Een inkooporder die op `SUBMITTING` blijft staan na een crash is nergens te
-  zien (gelezen in de code). Aparte fix.
-- Weigert Mollie een terugbetaling, dan zegt het paneel toch "Gedaan. De
-  terugbetaling is naar Mollie verstuurd" (`send` in
-  `src/lib/admin/order-actions.ts`, `refundReturn` in `src/lib/returns/index.ts`;
-  gelezen in de code). De mislukking staat wel in "Vraagt aandacht" en in een
-  mail. Aparte fix, eerst.
-- Geeft BigBuy geen antwoord na een eerdere weigering, dan zegt het overzicht
-  "wordt opnieuw geprobeerd" (`attentionItems` toetst `first_failed_at` vóór
-  `UNKNOWN`; gelezen in de code). Aparte fix.
-- Herstelcodes na een uitnodiging of het opzetten: Next tekent de pagina
-  opnieuw en toont "ongeldig" in plaats van de codes (gelezen in de code, niet
-  nagespeeld). Nieuwe codes maken kan via "Mijn account". Aparte fix.
+- Een inkooporder die na een crash op `SUBMITTING` bleef staan, het overzicht
+  dat bij geen antwoord "wordt opnieuw geprobeerd" zei, de herstelcodes die na
+  een uitnodiging verdwenen, en de statuspagina die zweeg over een geweigerde
+  terugbetaling: opgelost in `fix/vier-paneelfouten`.
+- Weigert Mollie een terugbetaling, dan zei het paneel toch "Gedaan": opgelost
+  in `fix/geweigerde-terugbetaling`.
 - Een ontbrekende creditnota bij een retour staat alleen op het overzicht, niet
   op de bestelpagina: `order.invoices` kent de retour niet.
 
