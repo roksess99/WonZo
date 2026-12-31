@@ -7,6 +7,7 @@ import type { AdminOptions } from "@/lib/admin/order-actions";
 import { formatMoney } from "@/lib/money";
 import { interpolate } from "@/lib/text";
 import { useBeginOutcome } from "./outcome";
+import { refundText } from "./refund-text";
 import { actionRow, Button, confirmClass, ConfirmText, FieldError, hintClass, inputClass, returnFocus } from "./ui";
 
 type Labels = AdminMessages["actions"];
@@ -33,11 +34,6 @@ function errorText(state: OrderActionState, m: Labels): string | null {
   }
 }
 
-function doneText(state: OrderActionState, m: Labels): string | null {
-  if (state.ok !== true) return null;
-  return state.refund === "sent" ? m.doneSent : state.refund === "queued" ? m.doneQueued : m.done;
-}
-
 type Action = (state: OrderActionState, form: FormData) => Promise<OrderActionState>;
 
 /** The order's number, so every outcome says which order it is about. */
@@ -47,15 +43,14 @@ const Reference = createContext("");
  * The action, with its outcome handed to the page: the refresh can take these
  * buttons away. Only a missing reason stays in the form, next to the field.
  */
-function useReported(action: Action, m: Labels, done: (state: OrderActionState) => string | null) {
+function useReported(action: Action, m: Labels, lookup = false) {
   const begin = useBeginOutcome();
   const reference = useContext(Reference);
   return useActionState<OrderActionState, FormData>(async (previous, form) => {
     const report = begin(reference);
     const next = await action(previous, form);
-    const good = done(next);
     const bad = next.ok === false && next.error !== "reason-required" ? errorText(next, m) : null;
-    if (good) report({ tone: "good", text: good });
+    if (next.ok) report(lookup ? { tone: "good", text: m.lookupDone } : refundText(next.refund, m));
     else if (bad) report({ tone: "danger", text: bad });
     return next;
   }, { ok: null });
@@ -63,7 +58,7 @@ function useReported(action: Action, m: Labels, done: (state: OrderActionState) 
 
 /** A harmless action without a confirmation or a reason: it asks, it changes nothing at the supplier. */
 function PlainAction({ label, action, fields, m }: { label: string; action: (state: OrderActionState, form: FormData) => Promise<OrderActionState>; fields: Record<string, string>; m: Labels }) {
-  const [, formAction, pending] = useReported(action, m, (s) => (s.ok ? m.lookupDone : null));
+  const [, formAction, pending] = useReported(action, m, true);
   return (
     <form action={formAction} className="flex flex-col gap-2">
       {Object.entries(fields).map(([k, v]) => (
@@ -106,11 +101,18 @@ function ConfirmAction({
   const [open, setOpen] = useState(false);
   // Controlled, so React's reset after a form action does not empty it (docs/BEHEER.md: a failed form keeps its values).
   const [reason, setReason] = useState("");
-  const [state, formAction, pending] = useReported(action, m, (s) => doneText(s, m));
+  const [state, formAction, pending] = useReported(action, m);
   const id = useId();
   const error = state.ok === false && state.error === "reason-required" ? m.errorReason : null;
+  // The provider refused the refund: closed, but the button stays, to pay back again.
+  const refused = state.ok === true && state.refund === "failed";
+  const [seen, setSeen] = useState(state);
+  if (seen !== state) {
+    setSeen(state);
+    if (refused) setOpen(false);
+  }
   // Done: the answer is on the page, and the button does not come back.
-  if (state.ok) return null;
+  if (state.ok && !refused) return null;
   if (!open) {
     return (
       // Hard to undo: set apart from the everyday buttons.
@@ -245,7 +247,7 @@ export function OrderActionsPanel({
               confirmLabel={cancel.refund.amount > 0 ? interpolate(m.cancelConfirm, { amount: formatMoney(cancel.refund) }) : m.cancelConfirmNoRefund}
               action={cancelAndRefundAction}
               fields={{ ...base, expectedRefundCents: String(cancel.refund.amount) }}
-              m={m}
+              m={{ ...m, refundRefused: m.cancelRefundRefused, refundNoAnswer: m.cancelRefundNoAnswer }}
               money={cancel.refund.amount > 0}
               danger
             />

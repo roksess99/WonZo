@@ -7,6 +7,7 @@ import { formatMoney, money, type Money } from "@/lib/money";
 import { parseEuroInput } from "@/lib/returns/amount";
 import { interpolate } from "@/lib/text";
 import { useBeginOutcome } from "./outcome";
+import { refundText, type RefundLabels } from "./refund-text";
 import { actionRow, Button, confirmClass, ConfirmText, controlClass, FieldError, focusOnMount, hintClass, inputClass, returnFocus } from "./ui";
 
 type Labels = AdminMessages["returns"];
@@ -34,9 +35,6 @@ function errorText(state: ReturnActionState, m: Labels, max: Money): string | nu
   }
 }
 
-const doneText = (state: ReturnActionState, done: { done: string; doneSent: string; doneQueued: string }) =>
-  state.ok !== true ? null : state.refund === "sent" ? done.doneSent : state.refund === "queued" ? done.doneQueued : done.done;
-
 /** A mistake in what was typed stays next to the field; anything else goes to the page. */
 const inputError = (state: ReturnActionState) => state.ok === false && (state.error === "reason-required" || state.error === "amount-format" || state.error === "amount-range");
 
@@ -47,7 +45,7 @@ const inputError = (state: ReturnActionState) => state.ok === false && (state.er
  * en financiële handelingen); the server computes the maximum itself and
  * refuses anything above it.
  */
-export function ReturnActions({ r, max, canAct, canRefund, m, done }: { r: Common; max: Money; canAct: boolean; canRefund: boolean; m: Labels; done: { done: string; doneSent: string; doneQueued: string; reasonLabel: string; back: string; busy: string } }) {
+export function ReturnActions({ r, max, canAct, canRefund, m, done }: { r: Common; max: Money; canAct: boolean; canRefund: boolean; m: Labels; done: RefundLabels & { reasonLabel: string; back: string; busy: string } }) {
   const [open, setOpen] = useState<"receive" | "approve" | "reject" | null>(null);
   // Controlled, so React's reset after a form action does not empty them (docs/BEHEER.md: a failed form keeps its values).
   const fullAmount = formatMoney(max).replace(/[^\d,]/g, "");
@@ -61,9 +59,8 @@ export function ReturnActions({ r, max, canAct, canRefund, m, done }: { r: Commo
   const reported = (action: (s: ReturnActionState, f: FormData) => Promise<ReturnActionState>) => async (previous: ReturnActionState, form: FormData) => {
     const report = begin(r.number);
     const next = await action(previous, form);
-    const good = doneText(next, done);
     const bad = next.ok === false && !inputError(next) ? errorText(next, m, max) : null;
-    if (good) report({ tone: "good", text: good });
+    if (next.ok) report(refundText(next.refund, done));
     else if (bad) report({ tone: "danger", text: bad });
     return next;
   };

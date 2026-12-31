@@ -16,7 +16,7 @@ import { lockOrder, transitionOrder } from "@/lib/orders/store";
 import { AT_SUPPLIER } from "@/lib/orders/supplier-states";
 import { requestPaymentRefund, submitRefund } from "@/lib/payments";
 import { defaultProvider, type PaymentProvider } from "@/lib/payments/mollie";
-import { PAYMENT_OPEN } from "@/lib/payments/states";
+import { PAYMENT_OPEN, refundOutcome, type RefundOutcome, type RefundStatus } from "@/lib/payments/states";
 import { paymentsOfOrder, refundable } from "@/lib/payments/store";
 import type { AdminOrder } from "./orders";
 
@@ -34,7 +34,7 @@ export type ActionError =
   | "ordering-off";
 
 export type ActionResult =
-  | { ok: true; refund: "none" | "sent" | "queued" }
+  | { ok: true; refund: RefundOutcome }
   | { ok: false; error: ActionError };
 
 /** A paid order the customer has; its first paid payment is the one it took. */
@@ -121,15 +121,17 @@ async function liftHold(conn: Connection, orderId: number, holdReason: string, r
 /**
  * Sends a recorded refund. Without a payment key it stays REQUESTED and
  * reconciliation sends it once there is one; no answer from the provider is
- * handled inside submitRefund (UNKNOWN). Anything else is a bug and is thrown.
+ * handled inside submitRefund (UNKNOWN), a refusal too (FAILED); the caller
+ * hears which. Anything else is a bug and is thrown.
  */
-async function send(refundIds: string | null | (string | null)[], provider: PaymentProvider | null | undefined, now: Date): Promise<"none" | "sent" | "queued"> {
+async function send(refundIds: string | null | (string | null)[], provider: PaymentProvider | null | undefined, now: Date): Promise<RefundOutcome> {
   const ids = (Array.isArray(refundIds) ? refundIds : [refundIds]).filter((x): x is string => x !== null);
   if (!ids.length) return "none";
   const p = provider === undefined ? defaultProvider() : provider;
   if (!p) return "queued";
-  for (const id of ids) await submitRefund(id, p, now);
-  return "sent";
+  const statuses: RefundStatus[] = [];
+  for (const id of ids) statuses.push((await submitRefund(id, p, now))?.status ?? "REQUESTED");
+  return refundOutcome(statuses);
 }
 
 export async function releaseHold(input: { orderId: number; expectedHold: string; reason: unknown; actor: string; now?: Date }): Promise<ActionResult> {

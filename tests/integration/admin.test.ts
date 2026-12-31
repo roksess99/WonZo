@@ -90,6 +90,9 @@ describe("what asks for attention", () => {
     expect(payment.status).toBe("PAID");
     expect(await attentionFor(o.orderId)).toEqual([{ kind: "paid-not-accepted", orderId: o.orderId, reference: o.reference, status: "CANCELLED", paymentId: payment.id, open: money(2445) }]);
     expect(adminOptions((await readAdminOrder(getPool(), o.orderId))!)).toMatchObject({ cancel: null, refundPayments: [{ paymentId: payment.id, open: money(2445) }] });
+    // Refused by Mollie: said as refused, and it can be paid back again.
+    mollie.next.refund = "refuse";
+    expect(await refundPayment({ orderId: o.orderId, paymentId: payment.id, expectedRefundCents: 2445, reason: "te laat betaald", actor }, mollie)).toEqual({ ok: true, refund: "failed" });
     expect(await refundPayment({ orderId: o.orderId, paymentId: payment.id, expectedRefundCents: 2445, reason: "te laat betaald", actor }, mollie)).toEqual({ ok: true, refund: "sent" });
     expect(await attentionFor(o.orderId)).toEqual([]);
   });
@@ -163,6 +166,17 @@ describe("cancel and refund (PAID → CANCELLED by the admin)", () => {
     const o = await paidOrder();
     expect(await cancelAndRefund({ orderId: o.orderId, expectedRefundCents: 2445, reason: " ", actor }, mollie)).toEqual({ ok: false, error: "reason-required" });
     expect((await orderRow(o.orderId)).status).toBe("PAID");
+  });
+
+  it("never says the money was sent when Mollie refuses or gives no answer", async () => {
+    const refused = await paidOrder();
+    mollie.next.refund = "refuse";
+    expect(await cancelAndRefund({ orderId: refused.orderId, expectedRefundCents: 2445, reason: "klant belde", actor }, mollie)).toEqual({ ok: true, refund: "failed" });
+    expect(await refundsOf(refused.orderId)).toEqual([{ status: "FAILED", amount_cents: 2445, requested_by: actor }]);
+    const lost = await paidOrder();
+    mollie.next.refund = "lost-after-create";
+    expect(await cancelAndRefund({ orderId: lost.orderId, expectedRefundCents: 2445, reason: "klant belde", actor }, mollie)).toEqual({ ok: true, refund: "unknown" });
+    expect(await refundsOf(lost.orderId)).toEqual([{ status: "UNKNOWN", amount_cents: 2445, requested_by: actor }]);
   });
 
   it("without a payment key the refund is recorded and waits for reconciliation", async () => {
