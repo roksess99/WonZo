@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { receiveReturnAction, refundReturnAction, rejectReturnAction, type ReturnActionState } from "@/app/beheer/retouren/actions";
 import type { AdminMessages } from "@/lib/admin/messages";
 import { formatMoney, money, type Money } from "@/lib/money";
@@ -56,6 +56,11 @@ export function ReturnActions({ r, max, canAct, canRefund, m, done }: { r: Commo
   const [refundState, refund, refunding] = useActionState<ReturnActionState, FormData>(refundReturnAction, { ok: null });
   const [rejectState, reject, rejecting] = useActionState<ReturnActionState, FormData>(rejectReturnAction, { ok: null });
   const id = useId();
+  // After "check" that button is gone: the focus goes to the sentence with the amount, never to the button that pays.
+  const confirmRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (checked) confirmRef.current?.focus();
+  }, [checked]);
   const hidden = (
     <>
       <input type="hidden" name="returnId" value={r.returnId} />
@@ -74,6 +79,7 @@ export function ReturnActions({ r, max, canAct, canRefund, m, done }: { r: Commo
   const cents = parseEuroInput(amount);
   const lower = cents !== null && cents < max.amount;
   const shown = cents === null ? null : money(cents);
+  const check = () => (shown ? setChecked(true) : setFormatError(true));
 
   return (
     <div className="flex flex-col items-start gap-3">
@@ -114,7 +120,16 @@ export function ReturnActions({ r, max, canAct, canRefund, m, done }: { r: Commo
       ) : null}
 
       {open === "approve" ? (
-        <form action={refund} className="flex w-full max-w-xl flex-col gap-3 rounded-md border-l-4 border-warning bg-warning-soft p-4">
+        <form
+          action={refund}
+          // Whatever submits this form: no refund before the exact amount was shown.
+          onSubmit={(e) => {
+            if (checked && shown) return;
+            e.preventDefault();
+            check();
+          }}
+          className="flex w-full max-w-xl flex-col gap-3 rounded-md border-l-4 border-warning bg-warning-soft p-4"
+        >
           {hidden}
           <input type="hidden" name="expectedMaxCents" value={max.amount} />
           <div className="flex flex-col gap-1">
@@ -131,6 +146,12 @@ export function ReturnActions({ r, max, canAct, canRefund, m, done }: { r: Commo
                 setAmount(e.target.value);
                 setChecked(false);
                 setFormatError(false);
+              }}
+              // Enter only checks, also when it is held down: paying back takes the button itself.
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                check();
               }}
               aria-invalid={formatError || undefined}
               aria-describedby={`${id}-amount-hint${formatError ? ` ${id}-format-error` : ""}`}
@@ -162,15 +183,20 @@ export function ReturnActions({ r, max, canAct, canRefund, m, done }: { r: Commo
           ) : null}
           <Error text={formatError ? m.errorAmountFormat : null} id={`${id}-format-error`} />
           <Error text={errorText(refundState, m, max)} id={`${id}-refund-error`} />
-          {checked && shown ? <p className="font-medium">{interpolate(m.approveText, { amount: formatMoney(shown), number: r.number })}</p> : null}
+          {checked && shown ? (
+            <p ref={confirmRef} tabIndex={-1} className="font-medium">
+              {interpolate(m.approveText, { amount: formatMoney(shown), number: r.number })}
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-3">
+            {/* The keys matter: without them React turns "check" into the submit button during the click, and that same click pays back. */}
             {checked && shown ? (
-              <button type="submit" aria-disabled={refunding} onClick={(e) => refunding && e.preventDefault()} className={`${button} bg-danger text-on-petrol hover:brightness-95`}>
+              <button key="confirm" type="submit" aria-disabled={refunding} onClick={(e) => refunding && e.preventDefault()} className={`${button} bg-danger text-on-petrol hover:brightness-95`}>
                 {refunding ? done.busy : interpolate(m.approveConfirm, { amount: formatMoney(shown) })}
               </button>
             ) : (
               // First the exact amount in words, then the button that moves money.
-              <button type="button" onClick={() => (shown ? setChecked(true) : setFormatError(true))} className={`${button} bg-accent text-accent-contrast hover:brightness-95`}>
+              <button key="check" type="button" onClick={check} className={`${button} bg-accent text-accent-contrast hover:brightness-95`}>
                 {m.approveCheck}
               </button>
             )}
