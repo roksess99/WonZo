@@ -478,6 +478,15 @@ bestelling je goedkeuring om terug te betalen"; de klant krijgt bij de
 annulering de mail "we konden niet leveren". Verworpen: automatisch
 terugbetalen (2026-11-13).
 
+**Gebruiker (2026-12-31): een terugboeking stopt de inkoop.** Staat een
+bestelling stil (hold), dan bestelt de winkel niets bij BigBuy tot de
+beheerder kiest: toch doorzetten, of annuleren. Voorheen gold dat alleen
+zolang de bestelling nog niet op inkoop wachtte. Uitwerking door Claude, te
+bevestigen: het geldt voor elke hold, niet alleen een terugboeking; een
+terugboeking vervangt een andere reden om stil te staan; de 24 uur opnieuw
+proberen loopt door tijdens het stilstaan (daarna volgt nog één poging, en dan
+kiest de eigenaar).
+
 **Gebouwd (2026-11-17):** de geplande taak annuleert en betaalt niet meer
 zelf terug (`cancelAfterGivingUp` is weg). Na 24 uur stopt het opnieuw
 proberen, krijgt de beheerder de melding "lukt al 24 uur niet" en staat de
@@ -1984,6 +1993,7 @@ Verworpen: een GET met een cache in de browser, en het patroon van 8 s met 2 nie
 | Datum | Beslissing | Wijziging |
 |---|---|---|
 | 2026-12-18 | D-07, D-38, D-39 | WZ-5 (gebruiker, uitbreiding T-8–T-10; lead na review en SEO-check): titels ≤60 tekens incl. " \| WonZo" (h1, adres en `Product.name` houden de volledige eigen naam, D-07); descriptions ≤155, ook met paginanummer; de koopgids heeft `Article` met de organisatie inline als auteur en `og:type` article (D-38); "Meer in {subcategorie}" met hoogstens 4 artikelen; de `[lang]`-layout heeft geen standaardtitel meer, elke pagina zet haar eigen titel, bewaakt door een test; de 404 heeft precies één titel. Bewust niet gedaan: `image` in Article, en linkequity en titelbotsingen eerst meten met de echte catalogus |
+| 2026-12-31 | D-04 | Gebruiker: een terugboeking stopt de inkoop bij BigBuy, ook als de bestelling al op inkoop wacht. Gebouwd voor elke hold; uitwerking te bevestigen bij D-04 |
 | 2026-12-18 | D-41 | Gebruiker: de postcode-aanvulling loopt via de eigen server (niet vanuit de browser, geen eigen kopie van de dataset). Akkoord met gratis-postcodedata.nl als ontvanger van postcode en huisnummer, zonder privacyverklaring of voorwaarden. De licentie is nagelezen: data CC0 volgens de README, API zonder voorwaarden. WZ-6 start na WZ-5 |
 | 2026-12-18 | D-05, D-33 | WZ-4 (lead, na de review): de betaalmethodes (logo's en tekst) staan alleen als afrekenen aanstaat (`checkoutAvailable()`); bij "uit" zou het een belofte zijn die de knop ontkent. Merkfilter: "Toon nog n merken". Google Pay in een vak van 72 px, zodat het zichtbaar even hoog is als de andere logo's (bestand onbewerkt) |
 | 2026-12-18 | D-33, D-38, D-41 | Gebruiker (GATE 1 van WZ-4 en WZ-5): betaalmethodes met de officiële logo's (iDEAL \| Wero, Apple Pay, Google Pay), creditcard als tekst; koopblok vóór de eigen inleiding (G-1); in het donkere thema een rand van 2 px op de gekozen pil en de huidige pagina, zonder nieuwe kleur (D-33, de kleuren blijven ter goedkeuring); de gids heeft als publicatie- en wijzigingsdatum 2026-12-08 en de organisatie als auteur (D-38). Nieuw: D-41, adres aanvullen met gratis-postcodedata.nl (WZ-6) |

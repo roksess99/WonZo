@@ -6,13 +6,14 @@
 
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { attentionItems, listOrders, readAdminOrder, searchOrders } from "@/lib/admin/orders";
+import { listOrders, readAdminOrder, searchOrders } from "@/lib/admin/orders";
 import { adminOptions, cancelAndRefund, refundPayment, releaseHold } from "@/lib/admin/order-actions";
 import { getPool, selectRows } from "@/lib/db";
 import { money } from "@/lib/money";
 import { placeOrder } from "@/lib/orders";
 import { SNAPSHOT_VALID_MS } from "@/lib/orders/states";
 import { expireUnpaidOrders, handleWebhook, startPayment } from "@/lib/payments";
+import { attentionOf } from "./attention";
 import { FakeMollie } from "./fake-mollie";
 
 afterAll(async () => {
@@ -48,7 +49,7 @@ const refundsOf = async (orderId: number) =>
   selectRows<{ status: string; amount_cents: number | string; requested_by: string }>(getPool(), "SELECT status, amount_cents, requested_by FROM refunds WHERE order_id = ? ORDER BY created_at, id", [orderId]);
 const auditOf = async (orderId: number) =>
   (await selectRows<{ action: string; actor: string }>(getPool(), "SELECT action, actor FROM audit_log WHERE object_type = 'order' AND object_id = ? ORDER BY id", [String(orderId)])).filter((a) => a.actor === actor).map((a) => a.action);
-const attentionFor = async (orderId: number) => (await attentionItems(getPool(), new Date())).filter((i) => i.orderId === orderId);
+const attentionFor = (orderId: number) => attentionOf(orderId, new Date());
 
 describe("what asks for attention", () => {
   it("a different amount: the order is held, and that is on the list until it is solved", async () => {

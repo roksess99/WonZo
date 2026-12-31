@@ -207,12 +207,18 @@ export async function lockOrder(conn: Connection, orderId: number): Promise<Lock
 /**
  * Puts an order on hold (AMOUNT_MISMATCH, CHARGEBACK, LATE_PAYMENT): no way
  * out of PAID until the owner resolves it. With an alert for the owner and an
- * audit line. A hold already set stays as it is.
+ * audit line. A hold already set stays as it is, except for a chargeback: the
+ * money is gone, so that replaces a lighter reason. The owner must not let the
+ * order go on over a used discount code without knowing it. The caller holds
+ * the order lock.
  */
 export async function setHold(conn: Connection, orderId: number, reason: string, actor: string, now: Date): Promise<void> {
-  const [result] = await conn.query("UPDATE orders SET hold_reason = ? WHERE id = ? AND hold_reason IS NULL", [reason.slice(0, 40), orderId]);
+  const [current] = await selectRows<{ hold_reason: string | null }>(conn, "SELECT hold_reason FROM orders WHERE id = ?", [orderId]);
+  const before = current?.hold_reason ?? null;
+  if (!current || before === reason || (before !== null && reason !== "CHARGEBACK")) return;
+  const [result] = await conn.query("UPDATE orders SET hold_reason = ? WHERE id = ? AND hold_reason <=> ?", [reason.slice(0, 40), orderId, before]);
   if ((result as { affectedRows: number }).affectedRows !== 1) return;
-  await appendAudit(conn, { actor, action: "order.hold", objectType: "order", objectId: orderId, after: { holdReason: reason } }, now);
+  await appendAudit(conn, { actor, action: "order.hold", objectType: "order", objectId: orderId, before: before === null ? undefined : { holdReason: before }, after: { holdReason: reason } }, now);
   await enqueue(conn, "admin-alert", `order:${orderId}:hold:${reason}`, { orderId, reason }, now);
 }
 

@@ -309,7 +309,9 @@ export default async function AdminOrderPage({ params }: PageProps<"/beheer/best
                 {p.priceAcceptedBy ? <p className="text-body-sm text-muted">{interpolate(m.order.purchaseAccepted, { by: p.priceAcceptedBy })}</p> : null}
                 {p.attempts ? <p className="text-body-sm text-muted">{interpolate(m.order.purchaseAttempts, { count: p.attempts })}</p> : null}
                 {p.lastError ? <p className="text-body-sm text-danger">{interpolate(m.order.purchaseLastError, { error: p.lastError })}</p> : null}
-                {(p.status === "DRAFT" || p.status === "REJECTED" || p.status === "UNKNOWN") && !p.gaveUpAt && !p.blockedReason && !orderingOff ? (
+                {(p.status === "DRAFT" || p.status === "REJECTED" || p.status === "UNKNOWN") && !p.gaveUpAt && !p.blockedReason && !orderingOff &&
+                // Held: nothing is ordered until the owner decides; only an unknown answer is still asked about.
+                (order.holdReason === null || p.status === "UNKNOWN") ? (
                   <p className="text-body-sm text-muted">{interpolate(m.order.purchaseNext, { time: shortDate(p.nextAttemptAt) })}</p>
                 ) : null}
                 <ol className="mt-1 flex flex-col gap-1 text-body-sm text-muted">

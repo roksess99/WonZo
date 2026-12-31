@@ -55,6 +55,11 @@ refunds = betaald bedrag).
 
 Daarnaast een **hold-vlag** (`holdReason`, bijv. `AMOUNT_MISMATCH`,
 `FRAUD_REVIEW`): zolang die gezet is, zijn transities vanaf `PAID` geblokkeerd.
+Staat de bestelling al op `FULFILLMENT_PENDING` (bijv. bij een terugboeking,
+`CHARGEBACK`), dan stuurt de winkel niets naar de leverancier tot de beheerder
+de hold oplost. Een inkooporder op `UNKNOWN` wordt wel nagevraagd: dat bestelt
+niets. `CHARGEBACK` vervangt een andere hold: het geld is dan weg, en dat gaat
+voor.
 
 ### Transities
 

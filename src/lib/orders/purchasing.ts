@@ -6,11 +6,12 @@
 // answer: UNKNOWN, and the supplier is asked by our own reference, never sent
 // again blindly (docs/IDEMPOTENCY.md). A refusal (most likely too little
 // balance): an alert at once, and again every 30 minutes for 24 hours with the
-// same reference. Still refused after that: the order is cancelled and the
-// customer paid back in full, by itself (D-04, user 2026-11-13) - only when
-// nothing of the order is at the supplier; otherwise the owner chooses.
+// same reference. Still refused after that: the owner chooses in the panel,
+// try again or cancel and pay back (D-04, owner 2026-11-17).
 // No answer (UNKNOWN) never leads to a refund: the order may be at BigBuy.
-// A price more than 10 % higher stays the owner's choice. Server-side only.
+// A price more than 10 % higher stays the owner's choice.
+// A hold (e.g. a chargeback) stops ordering until the owner resolves it; what
+// may already be at the supplier (UNKNOWN) is still asked about. Server-side only.
 
 import { randomUUID } from "node:crypto";
 import { appendAudit } from "@/lib/admin/audit";
@@ -252,7 +253,8 @@ async function attempt(ordering: SupplierOrdering, so: SupplierOrderRow, now: Da
   // The intent, committed before the call; under the order's lock, so a cancel by the admin and this never cross.
   const go = await withTransaction(async (conn) => {
     const order = await lockOrder(conn, so.orderId);
-    if (order?.status !== "FULFILLMENT_PENDING") return false;
+    // A hold set since the round started (a chargeback comes in at any moment) stops it here: nothing is sent.
+    if (order?.status !== "FULFILLMENT_PENDING" || order.holdReason !== null) return false;
     return transitionSupplierOrder(conn, {
       id: so.id, to: "SUBMITTING", actor: "system", reason: so.status === "REJECTED" ? "opnieuw geprobeerd (D-04)" : undefined, now,
       set: { attempts: so.attempts + 1, checked_products_cents: check.products.amount, checked_total_cents: check.total.amount },
@@ -316,7 +318,9 @@ export async function lookupPurchaseNow(ordering: SupplierOrdering, supplierOrde
 /**
  * The purchasing round of the orders job: drafts from the outbox, then every
  * purchase order that is due. Without ordering (SUPPLIER_ORDERING off) only
- * the drafts: the panel shows them as waiting.
+ * the drafts: the panel shows them as waiting. A held order is left out, so
+ * it goes on by itself once the hold is released — except UNKNOWN, which only
+ * asks and never orders.
  */
 export async function runPurchasing(ordering: SupplierOrdering | null, now: Date = new Date(), limit = 50): Promise<{ drafts: number; outcomes: PurchaseOutcome[] }> {
   const drafts = await createDrafts(now);
@@ -326,6 +330,7 @@ export async function runPurchasing(ordering: SupplierOrdering | null, now: Date
       getPool(),
       `SELECT ${COLUMNS} FROM supplier_orders
         WHERE next_attempt_at <= ? AND source = ? AND blocked_reason IS NULL AND gave_up_at IS NULL AND status IN ('DRAFT', 'REJECTED', 'UNKNOWN')
+          AND (status = 'UNKNOWN' OR NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = supplier_orders.order_id AND o.hold_reason IS NOT NULL))
         ORDER BY next_attempt_at, id LIMIT ?`,
       [toDbTime(now), ordering.source, limit],
     )
