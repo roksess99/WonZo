@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { money } from "@/lib/money";
 import { pathTo } from "@/lib/payments";
 import { mollieProvider, parseMollieConfig, parsePayment, ProviderOutcomeUnknown, ProviderRefused, toMollieAmount } from "@/lib/payments/mollie";
-import { canTransitionPayment, canTransitionRefund, fromMolliePaymentStatus, fromMollieRefundStatus } from "@/lib/payments/states";
+import { canTransitionPayment, canTransitionRefund, fromMolliePaymentStatus, fromMollieRefundStatus, refundOutcome } from "@/lib/payments/states";
 
 describe("payment and refund state machines (docs/STATE_MACHINES.md)", () => {
   it("refuses the forbidden payment transitions", () => {
@@ -113,5 +113,20 @@ describe("Mollie at the edge", () => {
 
   it("refuses an id that is not Mollie's before any call", async () => {
     await expect(mollieProvider(config, reply(200, {}) as unknown as typeof fetch).getPayment("../../v2/refunds")).rejects.toThrow(/Not a provider id/);
+  });
+});
+
+describe("what the admin hears about a refund", () => {
+  it.each([
+    [[], "none"],
+    [["SUBMITTED"], "sent"],
+    [["SUCCEEDED"], "sent"],
+    [["REQUESTED"], "queued"],
+    [["UNKNOWN"], "unknown"],
+    [["FAILED"], "failed"],
+    [["SUBMITTED", "UNKNOWN", "FAILED"], "failed"],
+    [["SUBMITTED", "UNKNOWN"], "unknown"],
+  ] as const)("%j is %s", (statuses, outcome) => {
+    expect(refundOutcome(statuses)).toBe(outcome);
   });
 });

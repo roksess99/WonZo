@@ -67,7 +67,7 @@ export function ReturnCard({ r, m, canAct, canRefund, showOrder, now }: { r: Ret
           canAct={canAct}
           canRefund={canRefund}
           m={rm}
-          done={{ done: m.actions.done, doneSent: m.actions.doneSent, doneQueued: m.actions.doneQueued, reasonLabel: m.actions.reasonLabel, back: m.actions.back, busy: m.actions.busy }}
+          done={{ done: m.actions.done, doneSent: m.actions.doneSent, doneQueued: m.actions.doneQueued, refundRefused: rm.refundRefused, refundNoAnswer: m.actions.refundNoAnswer, reasonLabel: m.actions.reasonLabel, back: m.actions.back, busy: m.actions.busy }}
         />
       ) : null}
       {r.status === "REFUNDED" ? (

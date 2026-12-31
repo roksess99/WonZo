@@ -252,7 +252,7 @@ describe("the admin: received, then approved (all or part) or refused (D-09)", (
     const o = await requested(1);
     await receiveReturn({ returnId: o.returnId, expectedStatus: "REQUESTED", actor });
     mollie.next.refund = "refuse";
-    expect(await refundReturn({ returnId: o.returnId, expectedMaxCents: 1850, refundCents: 1850, deductionReason: null, actor }, mollie)).toEqual({ ok: true, refund: "sent" });
+    expect(await refundReturn({ returnId: o.returnId, expectedMaxCents: 1850, refundCents: 1850, deductionReason: null, actor }, mollie)).toEqual({ ok: true, refund: "failed" });
     await settleReturns(o.at);
     expect(await returnRow(o.orderId)).toMatchObject({ status: "RECEIVED", refund_id: null, refund_cents: null });
     expect((await attentionItems(getPool(), o.at)).filter((i) => i.orderId === o.orderId).map((i) => i.kind)).toEqual(expect.arrayContaining(["refund-failed", "return-waiting"]));

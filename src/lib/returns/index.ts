@@ -20,6 +20,7 @@ import { enqueue } from "@/lib/orders/outbox";
 import { lockOrder } from "@/lib/orders/store";
 import { requestPaymentRefund, submitRefund } from "@/lib/payments";
 import { defaultProvider, type PaymentProvider } from "@/lib/payments/mollie";
+import { refundOutcome, type RefundOutcome } from "@/lib/payments/states";
 import { paymentsOfOrder, refundable } from "@/lib/payments/store";
 import { isReturnReason, quoteReturn, withdrawalEndsAt, type ReturnableOrder, type ReturnReason, type ReturnRequestLine } from "./amount";
 import { canTransitionReturn, isReturnStatus, RETURN_CLOSED, RETURNABLE_ORDER_STATUSES, type ReturnActor, type ReturnStatus } from "./states";
@@ -296,7 +297,7 @@ async function transitionReturn(
 }
 
 export type ReturnActionError = "not-found" | "changed" | "reason-required" | "amount-changed" | "amount-range" | "not-allowed";
-export type ReturnActionResult = { ok: true; refund: "none" | "sent" | "queued" } | { ok: false; error: ReturnActionError };
+export type ReturnActionResult = { ok: true; refund: RefundOutcome } | { ok: false; error: ReturnActionError };
 
 /** The return and its order, locked in that order (the order's row first, as everywhere). */
 async function lockReturn(conn: Connection, returnId: number): Promise<{ id: number; orderId: number; number: string; status: ReturnStatus; max: Money } | null> {
@@ -371,8 +372,8 @@ export async function refundReturn(
   if (!outcome.ok) return outcome;
   const p = provider === undefined ? defaultProvider() : provider;
   if (!p) return { ok: true, refund: "queued" };
-  await submitRefund(outcome.refundId, p, now);
-  return { ok: true, refund: "sent" };
+  const refund = await submitRefund(outcome.refundId, p, now);
+  return { ok: true, refund: refundOutcome([refund?.status ?? "REQUESTED"]) };
 }
 
 /**

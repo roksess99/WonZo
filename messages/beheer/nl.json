@@ -342,6 +342,10 @@
     "done": "Gedaan.",
     "doneSent": "Gedaan. De terugbetaling is naar Mollie verstuurd.",
     "doneQueued": "Gedaan. De terugbetaling is vastgelegd en wordt naar Mollie verstuurd zodra er een sleutel is.",
+    "refundRefused": "Mollie heeft de terugbetaling geweigerd: dat geld is nog niet terug bij de klant. Kijk in Mollie waarom, en betaal daarna opnieuw terug.",
+    "cancelRefundRefused": "De bestelling is geannuleerd, maar Mollie heeft een terugbetaling geweigerd: dat geld is nog niet terug bij de klant. Kijk in Mollie waarom, en betaal daarna opnieuw terug.",
+    "cancelRefundNoAnswer": "De bestelling is geannuleerd, maar Mollie gaf geen antwoord op de terugbetaling. Dat wordt vanzelf nagevraagd. Betaal niet zelf nog eens terug.",
+    "refundNoAnswer": "Mollie gaf geen antwoord op de terugbetaling. Dat wordt vanzelf nagevraagd. Betaal niet zelf nog eens terug.",
     "errorReason": "Vul een reden in van minstens 3 tekens.",
     "errorChanged": "De bestelling is intussen veranderd. Ververs de pagina en kijk opnieuw.",
     "errorNotAllowed": "Dat kan niet meer in de stand waarin de bestelling nu staat. Ververs de pagina.",
@@ -551,6 +555,7 @@
     }
   },
   "returns": {
+    "refundRefused": "Mollie heeft de terugbetaling geweigerd: dat geld is nog niet terug bij de klant. Kijk in Mollie waarom. Ververs deze pagina over een paar minuten; dan staat de knop om terug te betalen er weer.",
     "title": "Retouren",
     "intro": "Aanvragen van klanten. Is het pakket binnen, bekijk dan het product en kies akkoord (terugbetalen, helemaal of deels) of niet akkoord. Het retourlabel zit bij de bestelling; het retouradres staat ook op de retourpagina.",
     "tabOpen": "Open",

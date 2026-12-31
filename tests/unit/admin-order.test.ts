@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { refundText } from "@/components/admin/refund-text";
 import { auditActor, orderEventProvider } from "@/components/admin/audit";
 import { orderProblems } from "@/components/admin/order-problems";
 import { purchaseNotice, purchaseNoticeText, type PurchaseFacts } from "@/components/admin/purchase-notice";
@@ -121,5 +122,13 @@ describe("who did it, in words", () => {
     expect(orderEventProvider("PAID")).toBe("Mollie");
     expect(orderEventProvider("SHIPPED")).toBe("BigBuy");
     expect(orderEventProvider("DELIVERED")).toBe("BigBuy");
+  });
+});
+
+describe("the outcome of a refund", () => {
+  it("is never good news when Mollie refused or gave no answer", () => {
+    expect(refundText("sent", m.actions)).toEqual({ tone: "good", text: m.actions.doneSent });
+    expect(refundText("failed", m.actions)).toEqual({ tone: "danger", text: m.actions.refundRefused });
+    expect(refundText("unknown", m.actions)).toEqual({ tone: "danger", text: m.actions.refundNoAnswer });
   });
 });

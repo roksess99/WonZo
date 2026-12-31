@@ -36,6 +36,17 @@ export function canTransitionPayment(from: PaymentStatus, to: PaymentStatus, act
 export const REFUND_STATUSES = ["REQUESTED", "SUBMITTED", "UNKNOWN", "SUCCEEDED", "FAILED"] as const;
 export type RefundStatus = (typeof REFUND_STATUSES)[number];
 
+/** What became of the refunds an admin action asked for: never "sent" when the provider refused or gave no answer (.claude/rules/geld.md). */
+export type RefundOutcome = "none" | "sent" | "queued" | "failed" | "unknown";
+
+/** Of several refunds, the one that needs the admin most. */
+export function refundOutcome(statuses: readonly RefundStatus[]): RefundOutcome {
+  if (!statuses.length) return "none";
+  if (statuses.includes("FAILED")) return "failed";
+  if (statuses.includes("UNKNOWN")) return "unknown";
+  return statuses.includes("REQUESTED") ? "queued" : "sent";
+}
+
 const REFUND_RULES: readonly Rule<RefundStatus>[] = [
   { from: ["REQUESTED"], to: "SUBMITTED", actors: ["system"] },
   { from: ["REQUESTED"], to: "UNKNOWN", actors: ["system"] },
