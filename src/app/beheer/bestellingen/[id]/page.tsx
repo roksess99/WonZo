@@ -1,10 +1,12 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { holdText } from "@/components/admin/AttentionList";
-import { auditAction, auditActor } from "@/components/admin/audit";
+import { auditAction, auditActor, orderEventProvider } from "@/components/admin/audit";
 import { dateTime, shortDate, time, vatRate } from "@/components/admin/format";
 import { OrderActionsPanel } from "@/components/admin/OrderActionsPanel";
+import { orderProblems } from "@/components/admin/order-problems";
+import { purchaseNotice, purchaseNoticeText } from "@/components/admin/purchase-notice";
 import { ReturnCard } from "@/components/admin/ReturnCard";
+import { Card, cardClass, Disclosure, EmptyState, linkClass, Notice, PageHeader, StatusBadge, toneOf } from "@/components/admin/ui";
 import { requirePage } from "@/lib/admin/access";
 import { adminMessages } from "@/lib/admin/messages";
 import { adminOptions } from "@/lib/admin/order-actions";
@@ -18,8 +20,9 @@ import { interpolate } from "@/lib/text";
 
 export async function generateMetadata({ params }: PageProps<"/beheer/bestellingen/[id]">) {
   await requirePage("bestellingen");
-  const { id } = await params;
-  return { title: `${adminMessages().nav.orders} ${id}` };
+  await params;
+  // The id in the address is not the order number: a title without it.
+  return { title: adminMessages().order.pageTitle };
 }
 
 const safeOrderingMode = () => {
@@ -47,26 +50,47 @@ export default async function AdminOrderPage({ params }: PageProps<"/beheer/best
   if (!order) notFound();
   const c = order.customer;
   const orderingOff = safeOrderingMode() === "off";
+  const now = new Date();
   const options = adminOptions(order);
   const hold = order.holdReason ? holdText(m, order.holdReason) : null;
+  // A different amount came in: the panel says that itself, with both amounts first.
+  const amountHeld = options.heldUnpaid && order.holdReason === "AMOUNT_MISMATCH";
+  // Why a purchase stands still, above the buttons: the same cases as "Vraagt aandacht".
+  // An unknown answer is asked about whatever became of the order.
+  const purchaseNotices = order.purchases
+    .filter((p) => order.status === "FULFILLMENT_PENDING" || p.status === "UNKNOWN")
+    .flatMap((p) => {
+      const n = purchaseNotice(p, order.holdReason !== null, orderingOff, now);
+      return n ? [{ key: p.id, ...purchaseNoticeText(n, order.reference, m) }] : [];
+    });
+  const notices = [...purchaseNotices, ...orderProblems(order, now, m)];
   // Cancelling a paid order before purchasing is always offered; the block only turns red when something is wrong.
-  const needsAttention = order.holdReason !== null || options.refundPayments.length > 0 || options.heldUnpaid || options.acceptPrice !== null || options.retryPurchase !== null || options.resendMails.length > 0;
+  const needsAttention = notices.length > 0 || order.holdReason !== null || options.refundPayments.length > 0 || options.heldUnpaid || options.acceptPrice !== null || options.retryPurchase !== null || options.resendMails.length > 0;
   const hasActions = needsAttention || options.cancel !== null || options.markDelivered;
   const withdrawalEnds = withdrawalEndsAt(order.deliveredAt);
-  const now = new Date();
+  const cancelled = order.status === "CANCELLED";
+  // Money still waits on the owner or on Mollie: the returns move up.
+  const returnOpen = order.returns.some((r) => r.status === "REQUESTED" || r.status === "RECEIVED" || r.status === "REFUNDING");
+  const actorOf = (actor: string, provider?: string) => auditActor(m, actor, provider);
+
+  // Keyed: when the returns change place, React keeps what was typed in them.
+  const returnsCard = (
+    <Card key="returns" titleId="returns" title={m.order.returnsTitle}>
+      {order.returns.length ? (
+        order.returns.map((r) => <ReturnCard key={r.id} r={r} m={m} canAct={can(admin.role, "retouren")} canRefund={can(admin.role, "terugbetalen")} now={now} showOrder={false} />)
+      ) : (
+        <EmptyState>{m.order.returnsNone}</EmptyState>
+      )}
+    </Card>
+  );
 
   return (
     <>
-      <p>
-        <Link href="/beheer/bestellingen" className="underline underline-offset-4">
-          {m.order.back}
-        </Link>
-      </p>
-      <div className="flex flex-col gap-1">
-        <h1 className="font-display text-h1 font-bold tabular-nums">{order.reference}</h1>
-        <p className="text-h2 font-display">
-          {m.status[order.status]}
-          {order.holdReason ? <span className="ms-3 rounded-sm bg-danger-soft px-2 py-0.5 align-middle text-body font-medium text-danger">{m.orders.onHold}</span> : null}
+      <div className="flex flex-col gap-1 break-words">
+        <PageHeader title={order.reference} back={{ href: "/beheer/bestellingen", label: m.order.back }} />
+        <p className="flex flex-wrap gap-2">
+          <StatusBadge tone={toneOf(order.status)}>{m.status[order.status]}</StatusBadge>
+          {order.holdReason ? <StatusBadge tone="bad">{m.orders.onHold}</StatusBadge> : null}
         </p>
         <p className="text-muted">
           {interpolate(m.order.placedOn, { date: dateTime(order.createdAt) })}
@@ -75,7 +99,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/beheer/best
         {order.status === "PAID" && order.cancelWindowEndsAt && order.cancelWindowEndsAt > new Date() ? (
           <p>{interpolate(m.order.windowUntil, { time: time(order.cancelWindowEndsAt) })}</p>
         ) : null}
-        {order.status === "PENDING_PAYMENT" || order.status === "PAYMENT_FAILED" ? <p>{interpolate(m.order.notPaidUntil, { time: shortDate(order.snapshotExpiresAt) })}</p> : null}
+        {(order.status === "PENDING_PAYMENT" || order.status === "PAYMENT_FAILED") && !options.heldUnpaid ? <p>{interpolate(m.order.notPaidUntil, { time: shortDate(order.snapshotExpiresAt) })}</p> : null}
         {order.shippedAt || order.deliveredAt ? (
           <p>
             {[
@@ -90,39 +114,95 @@ export default async function AdminOrderPage({ params }: PageProps<"/beheer/best
       </div>
 
       {hasActions ? (
-        <section aria-labelledby="actions" className={`flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line ${needsAttention ? "border-l-4 border-danger" : ""}`}>
-          <h2 id="actions" className="font-display text-h2">
-            {hold ? m.actions.holdTitle : m.actions.title}
-          </h2>
-          {hold ? (
+        <Card titleId="actions" title={hold ? m.actions.holdTitle : m.actions.title} className={needsAttention ? "border-l-4 border-danger" : ""}>
+          {notices.map((n) => (
+            <Notice key={n.key} tone="warn" title={n.title}>
+              {n.text ? <p className="text-body-sm">{n.text}</p> : null}
+              {n.detail ? <p className="text-body-sm text-muted">{n.detail}</p> : null}
+            </Notice>
+          ))}
+          {/* Directly above the buttons: who releases a chargeback has read that the money is gone. */}
+          {hold && !amountHeld ? (
             <p>
-              <span className="font-medium">{hold.what}.</span> {hold.todo}
+              <span className="font-medium">{hold.what.charAt(0).toUpperCase() + hold.what.slice(1)}.</span> {hold.todo}
             </p>
           ) : null}
-          <OrderActionsPanel
+          <OrderActionsPanel reference={order.reference}
             orderId={order.id}
             holdReason={order.holdReason}
             options={options}
             canManage={can(admin.role, "bestellingen")}
             canRefund={can(admin.role, "terugbetalen")}
             mailKinds={m.attention.mailKinds}
+            paidVsTotal={options.heldUnpaid && options.cancel && options.cancel.refund.amount > 0 ? interpolate(m.order.paidVsTotal, { paid: formatMoney(options.cancel.refund), total: formatMoney(order.total) }) : null}
+            heldTodo={amountHeld ? (hold?.todo ?? null) : null}
             m={m.actions}
           />
-        </section>
+        </Card>
       ) : null}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
-        <section aria-labelledby="lines" className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
-          <h2 id="lines" className="font-display text-h2">
-            {m.order.linesTitle}
-          </h2>
+      {returnOpen ? returnsCard : null}
+
+      <Card key="purchase" titleId="purchase" title={m.order.purchaseTitle} gap="gap-2" className="break-words">
+        {order.purchases.length ? (
+          <ul className="flex flex-col gap-4">
+            {order.purchases.map((p) => (
+              <li key={p.id} className="flex flex-col gap-1 tabular-nums">
+                <p className="font-medium">
+                  <StatusBadge tone={toneOf(p.status)}>{m.purchaseStatus[p.status]}</StatusBadge>
+                  {p.status === "DRAFT" && orderingOff ? <span className="ms-2 text-body-sm font-normal text-muted">{m.order.purchaseWaitingOff}</span> : null}
+                </p>
+                {p.supplierOrderRef ? <p className="text-body-sm">{interpolate(m.order.purchaseSupplierRef, { ref: p.supplierOrderRef })}</p> : null}
+                <p className="text-body-sm text-muted">{interpolate(m.order.purchaseExpected, { amount: formatMoney(p.expectedCost) })}</p>
+                {p.checkedProducts && p.checkedTotal ? (
+                  <p className="text-body-sm text-muted">{interpolate(m.order.purchaseChecked, { products: formatMoney(p.checkedProducts), total: formatMoney(p.checkedTotal) })}</p>
+                ) : null}
+                {p.checkedProducts && p.checkedProducts.amount !== p.expectedCost.amount ? (
+                  // docs/BEHEER.md § De bestelling zelf: a purchase price other than the frozen one is said, not left to compare.
+                  <p className={`text-body-sm font-medium ${p.checkedProducts.amount > p.expectedCost.amount ? "text-warning" : ""}`}>
+                    {interpolate(p.checkedProducts.amount > p.expectedCost.amount ? m.order.purchaseDearer : m.order.purchaseCheaper, {
+                      // Rounded down: a shown percentage is never more than it is.
+                      percent: p.expectedCost.amount > 0 ? Math.floor((Math.abs(p.checkedProducts.amount - p.expectedCost.amount) * 100) / p.expectedCost.amount) : 0,
+                      difference: formatMoney({ ...p.checkedProducts, amount: Math.abs(p.checkedProducts.amount - p.expectedCost.amount) }),
+                    })}
+                  </p>
+                ) : null}
+                {p.priceAcceptedBy ? <p className="text-body-sm text-muted">{interpolate(m.order.purchaseAccepted, { by: actorOf(p.priceAcceptedBy) })}</p> : null}
+                {p.lastError ? <p className="text-body-sm text-danger">{interpolate(m.order.purchaseLastError, { error: p.lastError })}</p> : null}
+                {(p.status === "DRAFT" || p.status === "REJECTED" || p.status === "UNKNOWN") && !p.gaveUpAt && !p.blockedReason && !orderingOff &&
+                // Held: nothing is ordered until the owner decides; only an unknown answer is still asked about.
+                (order.holdReason === null || p.status === "UNKNOWN") ? (
+                  <p className="text-body-sm text-muted">{interpolate(m.order.purchaseNext, { time: shortDate(p.nextAttemptAt) })}</p>
+                ) : null}
+                <Disclosure summary={m.order.purchaseDetails}>
+                  <p className="text-body-sm">{interpolate(m.order.purchaseReference, { reference: p.reference })}</p>
+                  {p.attempts ? <p className="text-body-sm text-muted">{interpolate(m.order.purchaseAttempts, { count: p.attempts })}</p> : null}
+                  <ol className="flex flex-col gap-1 text-body-sm text-muted">
+                    {p.events.map((e, i) => (
+                      <li key={i}>
+                        {shortDate(e.at)} · {m.purchaseStatus[e.to as keyof typeof m.purchaseStatus] ?? e.to} {interpolate(m.order.historyBy, { actor: actorOf(e.actor, "BigBuy") })}
+                        {e.reason ? ` — ${e.reason}` : ""}
+                      </li>
+                    ))}
+                  </ol>
+                </Disclosure>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState>{cancelled ? m.order.purchaseNone : m.order.purchaseNotYet}</EmptyState>
+        )}
+      </Card>
+
+      <div key="lines" className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <Card titleId="lines" title={m.order.linesTitle}>
           {/* On a phone the less urgent columns drop out instead of scrolling sideways (docs/BEHEER.md § Op een telefoon). */}
-          <table className="w-full border-collapse text-start tabular-nums">
+          <table className="w-full border-collapse text-start text-body-sm tabular-nums sm:text-body">
             <thead className="text-body-sm text-muted">
               <tr className="border-b border-line">
-                <th scope="col" className="py-2 pe-4 text-start font-medium">{m.order.colArticle}</th>
+                <th scope="col" className="py-2 pe-2 text-start font-medium sm:pe-4">{m.order.colArticle}</th>
                 <th scope="col" className="hidden py-2 pe-4 text-start font-medium sm:table-cell">{m.order.colSupplierSku}</th>
-                <th scope="col" className="py-2 pe-4 text-end font-medium">{m.order.colQuantity}</th>
+                <th scope="col" className="py-2 pe-2 text-end font-medium sm:pe-4">{m.order.colQuantity}</th>
                 <th scope="col" className="hidden py-2 pe-4 text-end font-medium md:table-cell">{m.order.colPrice}</th>
                 <th scope="col" className="hidden py-2 pe-4 text-end font-medium md:table-cell">{m.order.colCost}</th>
                 <th scope="col" className="py-2 text-end font-medium">{m.order.colTotal}</th>
@@ -131,7 +211,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/beheer/best
             <tbody>
               {order.lines.map((l) => (
                 <tr key={l.lineNo} className="border-b border-line align-top">
-                  <td className="py-2 pe-4">
+                  <td className="py-2 pe-2 [overflow-wrap:anywhere] sm:pe-4">
                     {l.name}
                     {l.brand ? <span className="block text-body-sm text-muted">{l.brand}</span> : null}
                     {l.largeShipping ? <span className="block text-body-sm text-muted">{interpolate(m.order.largeItem, { cost: formatMoney(l.largeShipping) })}</span> : null}
@@ -145,7 +225,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/beheer/best
                       {m.order.colOffer}: {l.offerId}
                     </span>
                   </td>
-                  <td className="py-2 pe-4 text-end">{l.quantity}</td>
+                  <td className="py-2 pe-2 text-end sm:pe-4">{l.quantity}</td>
                   <td className="hidden py-2 pe-4 text-end md:table-cell">
                     {formatMoney(l.unitPrice)}
                     <span className="block text-body-sm text-muted">{interpolate(m.order.vatRate, { rate: vatRate(l.vatRateBp) })}</span>
@@ -183,12 +263,9 @@ export default async function AdminOrderPage({ params }: PageProps<"/beheer/best
               <dd>{formatMoney(order.total)}</dd>
             </div>
           </dl>
-        </section>
+        </Card>
 
-        <section aria-labelledby="address" className="flex flex-col gap-2 rounded-md bg-surface p-6 ring-1 ring-line">
-          <h2 id="address" className="font-display text-h2">
-            {m.order.addressTitle}
-          </h2>
+        <Card titleId="address" title={m.order.addressTitle} gap="gap-2" className="break-words">
           <address className="not-italic">
             {c.firstName} {c.lastName}
             <br />
@@ -199,18 +276,21 @@ export default async function AdminOrderPage({ params }: PageProps<"/beheer/best
             {c.country}
           </address>
           <h3 className="font-medium">{m.order.contactTitle}</h3>
-          <p className="break-all">
-            {c.email}
-            <br />
-            {c.phone}
+          {/* One tap to mail or call. A long address wraps instead of leaving the card. */}
+          <p className="flex flex-col">
+            <a href={`mailto:${c.email}`} className="flex min-h-11 items-center underline underline-offset-4 [overflow-wrap:anywhere]">
+              {c.email}
+            </a>
+            {c.phone ? (
+              <a href={`tel:${c.phone}`} className={`${linkClass} self-start`}>
+                {c.phone}
+              </a>
+            ) : null}
           </p>
-        </section>
+        </Card>
       </div>
 
-      <section aria-labelledby="payments" className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h2 id="payments" className="font-display text-h2">
-          {m.order.paymentsTitle}
-        </h2>
+      <Card key="payments" titleId="payments" title={m.order.paymentsTitle}>
         {order.payments.length ? (
           <table className="w-full border-collapse text-start tabular-nums">
             <thead className="text-body-sm text-muted">
@@ -226,7 +306,9 @@ export default async function AdminOrderPage({ params }: PageProps<"/beheer/best
               {order.payments.map((p) => (
                 <tr key={p.id} className="border-b border-line">
                   <td className="py-2 pe-4">{shortDate(p.createdAt)}</td>
-                  <td className="py-2 pe-4">{m.paymentStatus[p.status]}</td>
+                  <td className="py-2 pe-4">
+                    <StatusBadge tone={toneOf(p.status)}>{m.paymentStatus[p.status]}</StatusBadge>
+                  </td>
                   <td className="hidden py-2 pe-4 sm:table-cell">{p.method ?? "—"}</td>
                   <td className="hidden py-2 pe-4 md:table-cell">{p.providerPaymentId ?? "—"}</td>
                   <td className="py-2 text-end">{formatMoney(p.amount)}</td>
@@ -235,7 +317,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/beheer/best
             </tbody>
           </table>
         ) : (
-          <p className="text-muted">{m.order.noPayments}</p>
+          <EmptyState>{m.order.noPayments}</EmptyState>
         )}
         {order.refunds.length ? (
           <>
@@ -245,7 +327,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/beheer/best
                 <li key={r.id} className="flex flex-wrap justify-between gap-x-4 py-2 tabular-nums">
                   <span>
                     {shortDate(r.createdAt)} · {m.refundStatus[r.status]}
-                    <span className="block text-body-sm text-muted">{interpolate(m.order.refundBy, { by: r.requestedBy, reason: r.reason })}</span>
+                    <span className="block text-body-sm text-muted">{interpolate(m.order.refundBy, { by: actorOf(r.requestedBy, "Mollie"), reason: r.reason })}</span>
                   </span>
                   <span>{formatMoney(r.amount)}</span>
                 </li>
@@ -253,18 +335,15 @@ export default async function AdminOrderPage({ params }: PageProps<"/beheer/best
             </ul>
           </>
         ) : null}
-      </section>
+      </Card>
 
-      <section aria-labelledby="invoices" className="flex flex-col gap-2 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h2 id="invoices" className="font-display text-h2">
-          {m.order.invoicesTitle}
-        </h2>
+      <Card key="invoices" titleId="invoices" title={m.order.invoicesTitle} gap="gap-2">
         {order.invoices.length ? (
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col">
             {order.invoices.map((inv) => (
               <li key={inv.id}>
                 {can(admin.role, "facturen") ? (
-                  <a href={`/beheer/facturen/${inv.id}/pdf`} className="underline decoration-2 underline-offset-4">
+                  <a href={`/beheer/facturen/${inv.id}/pdf`} className={`${linkClass} decoration-2`}>
                     {interpolate(inv.kind === "credit" ? m.order.creditLink : m.order.invoiceLink, { number: inv.number })}
                   </a>
                 ) : (
@@ -274,120 +353,56 @@ export default async function AdminOrderPage({ params }: PageProps<"/beheer/best
             ))}
           </ul>
         ) : (
-          <p className="text-muted">{m.order.invoiceNone}</p>
+          <EmptyState>{cancelled ? m.order.invoiceNoneCancelled : m.order.invoiceNone}</EmptyState>
         )}
-      </section>
+      </Card>
 
-      <section aria-labelledby="purchase" className="flex flex-col gap-2 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h2 id="purchase" className="font-display text-h2">
-          {m.order.purchaseTitle}
-        </h2>
-        {order.purchases.length ? (
-          <ul className="flex flex-col gap-4">
-            {order.purchases.map((p) => (
-              <li key={p.id} className="flex flex-col gap-1 tabular-nums">
-                <p className="font-medium">
-                  {m.purchaseStatus[p.status]}
-                  {p.status === "DRAFT" && orderingOff ? <span className="ms-2 text-body-sm font-normal text-muted">{m.order.purchaseWaitingOff}</span> : null}
-                </p>
-                <p className="text-body-sm">{interpolate(m.order.purchaseReference, { reference: p.reference })}</p>
-                {p.supplierOrderRef ? <p className="text-body-sm">{interpolate(m.order.purchaseSupplierRef, { ref: p.supplierOrderRef })}</p> : null}
-                <p className="text-body-sm text-muted">{interpolate(m.order.purchaseExpected, { amount: formatMoney(p.expectedCost) })}</p>
-                {p.checkedProducts && p.checkedTotal ? (
-                  <p className="text-body-sm text-muted">{interpolate(m.order.purchaseChecked, { products: formatMoney(p.checkedProducts), total: formatMoney(p.checkedTotal) })}</p>
-                ) : null}
-                {p.checkedProducts && p.checkedProducts.amount !== p.expectedCost.amount ? (
-                  // docs/BEHEER.md § De bestelling zelf: a purchase price other than the frozen one is said, not left to compare.
-                  <p className={`text-body-sm font-medium ${p.checkedProducts.amount > p.expectedCost.amount ? "text-warning" : ""}`}>
-                    {interpolate(p.checkedProducts.amount > p.expectedCost.amount ? m.order.purchaseDearer : m.order.purchaseCheaper, {
-                      // Rounded down: a shown percentage is never more than it is.
-                      percent: p.expectedCost.amount > 0 ? Math.floor((Math.abs(p.checkedProducts.amount - p.expectedCost.amount) * 100) / p.expectedCost.amount) : 0,
-                      difference: formatMoney({ ...p.checkedProducts, amount: Math.abs(p.checkedProducts.amount - p.expectedCost.amount) }),
-                    })}
-                  </p>
-                ) : null}
-                {p.priceAcceptedBy ? <p className="text-body-sm text-muted">{interpolate(m.order.purchaseAccepted, { by: p.priceAcceptedBy })}</p> : null}
-                {p.attempts ? <p className="text-body-sm text-muted">{interpolate(m.order.purchaseAttempts, { count: p.attempts })}</p> : null}
-                {p.lastError ? <p className="text-body-sm text-danger">{interpolate(m.order.purchaseLastError, { error: p.lastError })}</p> : null}
-                {(p.status === "DRAFT" || p.status === "REJECTED" || p.status === "UNKNOWN") && !p.gaveUpAt && !p.blockedReason && !orderingOff &&
-                // Held: nothing is ordered until the owner decides; only an unknown answer is still asked about.
-                (order.holdReason === null || p.status === "UNKNOWN") ? (
-                  <p className="text-body-sm text-muted">{interpolate(m.order.purchaseNext, { time: shortDate(p.nextAttemptAt) })}</p>
-                ) : null}
-                <ol className="mt-1 flex flex-col gap-1 text-body-sm text-muted">
-                  {p.events.map((e, i) => (
-                    <li key={i}>
-                      {shortDate(e.at)} · {m.purchaseStatus[e.to as keyof typeof m.purchaseStatus] ?? e.to} {interpolate(m.order.historyBy, { actor: e.actor })}
-                      {e.reason ? ` — ${e.reason}` : ""}
-                    </li>
-                  ))}
-                </ol>
+      {order.parcels.length ? (
+        <Card key="parcels" titleId="parcels" title={m.order.parcelsTitle} gap="gap-2" className="break-words">
+          <ul className="flex flex-col gap-1 tabular-nums">
+            {order.parcels.map((p) => (
+              <li key={p.trackingNumber}>
+                {interpolate(m.order.parcel, { carrier: p.carrier ?? m.order.parcelUnknownCarrier, number: p.trackingNumber })}
+                <span className="ms-2 text-body-sm text-muted">{p.delivered ? m.order.parcelDelivered : p.statusText ? interpolate(m.order.parcelStatus, { status: p.statusText }) : ""}</span>
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="text-muted">{m.order.purchaseNotYet}</p>
-        )}
-        {order.parcels.length ? (
-          <>
-            <h3 className="font-medium">{m.order.parcelsTitle}</h3>
-            <ul className="flex flex-col gap-1 tabular-nums">
-              {order.parcels.map((p) => (
-                <li key={p.trackingNumber}>
-                  {interpolate(m.order.parcel, { carrier: p.carrier ?? m.order.parcelUnknownCarrier, number: p.trackingNumber })}
-                  <span className="ms-2 text-body-sm text-muted">{p.delivered ? m.order.parcelDelivered : p.statusText ? interpolate(m.order.parcelStatus, { status: p.statusText }) : ""}</span>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : null}
-      </section>
+        </Card>
+      ) : null}
 
-      <section aria-labelledby="returns" className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h2 id="returns" className="font-display text-h2">
-          {m.order.returnsTitle}
-        </h2>
-        {order.returns.length ? (
-          order.returns.map((r) => <ReturnCard key={r.id} r={r} m={m} canAct={can(admin.role, "retouren")} canRefund={can(admin.role, "terugbetalen")} now={now} showOrder={false} />)
-        ) : (
-          <p className="text-muted">{m.order.returnsNone}</p>
-        )}
-      </section>
+      {returnOpen ? null : returnsCard}
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section aria-labelledby="history" className="flex flex-col gap-2 rounded-md bg-surface p-6 ring-1 ring-line">
-          <h2 id="history" className="font-display text-h2">
-            {m.order.historyTitle}
-          </h2>
-          <ol className="flex flex-col gap-2">
-            {order.events.map((e, i) => (
-              <li key={i}>
-                <span className="tabular-nums text-muted">{shortDate(e.at)}</span> · {m.status[e.to as keyof typeof m.status] ?? e.to}{" "}
-                <span className="text-body-sm text-muted">{interpolate(m.order.historyBy, { actor: e.actor })}</span>
-                {e.reason ? <span className="block text-body-sm text-muted">{e.reason}</span> : null}
-              </li>
-            ))}
-          </ol>
-        </section>
-        <section aria-labelledby="audit" className="flex flex-col gap-2 rounded-md bg-surface p-6 ring-1 ring-line">
-          <h2 id="audit" className="font-display text-h2">
-            {m.order.auditTitle}
-          </h2>
-          {order.audit.length ? (
+      <details key="log" className={cardClass}>
+        <summary className="min-h-11 cursor-pointer py-2.5 font-medium">{m.order.historyAndAudit}</summary>
+        <div className="grid grid-cols-1 gap-6 pt-2 md:grid-cols-2">
+          <Card titleId="history" title={m.order.historyTitle} gap="gap-2" className="break-words">
             <ol className="flex flex-col gap-2">
-              {order.audit.map((a, i) => (
+              {order.events.map((e, i) => (
                 <li key={i}>
-                  <span className="tabular-nums text-muted">{shortDate(a.at)}</span> · {auditAction(m, a.action)}{" "}
-                  <span className="text-body-sm text-muted">{interpolate(m.order.historyBy, { actor: auditActor(m, a.actor) })}</span>
-                  {a.reason ? <span className="block text-body-sm text-muted">{a.reason}</span> : null}
+                  <span className="tabular-nums text-muted">{shortDate(e.at)}</span> · {m.status[e.to as keyof typeof m.status] ?? e.to}{" "}
+                  <span className="text-body-sm text-muted">{interpolate(m.order.historyBy, { actor: actorOf(e.actor, orderEventProvider(e.to)) })}</span>
+                  {e.reason ? <span className="block text-body-sm text-muted">{e.reason}</span> : null}
                 </li>
               ))}
             </ol>
-          ) : (
-            <p className="text-muted">{m.order.noAudit}</p>
-          )}
-        </section>
-      </div>
+          </Card>
+          <Card titleId="audit" title={m.order.auditTitle} gap="gap-2" className="break-words">
+            {order.audit.length ? (
+              <ol className="flex flex-col gap-2">
+                {order.audit.map((a, i) => (
+                  <li key={i}>
+                    <span className="tabular-nums text-muted">{shortDate(a.at)}</span> · {auditAction(m, a.action)}{" "}
+                    <span className="text-body-sm text-muted">{interpolate(m.order.historyBy, { actor: actorOf(a.actor) })}</span>
+                    {a.reason ? <span className="block text-body-sm text-muted">{a.reason}</span> : null}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <EmptyState>{m.order.noAudit}</EmptyState>
+            )}
+          </Card>
+        </div>
+      </details>
     </>
   );
 }

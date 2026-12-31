@@ -1,10 +1,11 @@
-import Link from "next/link";
 import { ReturnCard } from "@/components/admin/ReturnCard";
+import { cardClass, EmptyState, Notice, PageHeader, Tabs } from "@/components/admin/ui";
 import { requirePage } from "@/lib/admin/access";
 import { adminMessages } from "@/lib/admin/messages";
 import { can } from "@/lib/admin/permissions";
 import { getPool, hasDatabase } from "@/lib/db";
 import { listReturns } from "@/lib/returns";
+import { refundClock } from "@/lib/returns/amount";
 
 export async function generateMetadata() {
   await requirePage("retouren");
@@ -29,31 +30,34 @@ export default async function ReturnsPage({ searchParams }: PageProps<"/beheer/r
         return null;
       })
     : [];
-  const tab = (to: boolean, label: string) => (
-    <Link href={to ? "/beheer/retouren" : "/beheer/retouren?tab=afgerond"} aria-current={open === to ? "page" : undefined} className={open === to ? "font-bold underline" : "underline-offset-4 hover:underline"}>
-      {label}
-    </Link>
-  );
   return (
     <>
-      <h1 className="font-display text-h1 font-bold">{m.returns.title}</h1>
-      <p className="max-w-prose text-muted">{m.returns.intro}</p>
-      <nav aria-label={m.returns.title} className="flex gap-6">
-        {tab(true, m.returns.tabOpen)}
-        {tab(false, m.returns.tabClosed)}
-      </nav>
+      <PageHeader title={m.returns.title} intro={m.returns.intro} />
+      <Tabs
+        label={m.returns.title}
+        items={[
+          { key: "open", href: "/beheer/retouren", label: m.returns.tabOpen, current: open },
+          { key: "closed", href: "/beheer/retouren?tab=afgerond", label: m.returns.tabClosed, current: !open },
+        ]}
+      />
       {rows === null ? (
-        <p role="alert" className="font-medium text-danger">
-          {m.dashboard.loadError}
-        </p>
+        <Notice tone="danger">
+          <p className="font-medium">{m.dashboard.loadError}</p>
+        </Notice>
+      ) : rows.length ? (
+        // Each return its own card; a red bar once the law's term has passed.
+        <>
+          <h2 className="sr-only">{open ? m.returns.tabOpen : m.returns.tabClosed}</h2>
+          <ul aria-label={open ? m.returns.tabOpen : m.returns.tabClosed} className="flex flex-col gap-4">
+            {rows.map((r) => (
+              <li key={r.id} className={`${cardClass} ${(r.status === "REQUESTED" || r.status === "RECEIVED") && refundClock(r.requestedAt, now) === "late" ? "border-l-4 border-danger" : ""}`}>
+                <ReturnCard r={r} m={m} canAct={can(admin.role, "retouren")} canRefund={can(admin.role, "terugbetalen")} now={now} showOrder={can(admin.role, "bestellingen")} />
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
-        <section aria-label={open ? m.returns.tabOpen : m.returns.tabClosed} className="flex flex-col gap-4 rounded-md bg-surface p-6 ring-1 ring-line">
-          {rows.length ? (
-            rows.map((r) => <ReturnCard key={r.id} r={r} m={m} canAct={can(admin.role, "retouren")} canRefund={can(admin.role, "terugbetalen")} now={now} showOrder={can(admin.role, "bestellingen")} />)
-          ) : (
-            <p className="text-muted">{open ? m.returns.empty : m.returns.emptyClosed}</p>
-          )}
-        </section>
+        <EmptyState>{open ? m.returns.empty : m.returns.emptyClosed}</EmptyState>
       )}
     </>
   );

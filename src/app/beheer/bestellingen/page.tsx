@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { OrderSearch } from "@/components/admin/OrderSearch";
 import { OrderTable } from "@/components/admin/OrderTable";
+import { Card, EmptyState, PageHeader, Pagination, Tabs } from "@/components/admin/ui";
 import { requirePage } from "@/lib/admin/access";
 import { adminMessages } from "@/lib/admin/messages";
 import { isOrderGroup, listOrders, ORDER_GROUPS, type OrderGroup } from "@/lib/admin/orders";
@@ -28,48 +28,30 @@ export default async function OrdersPage({ searchParams }: PageProps<"/beheer/be
 
   return (
     <>
-      <h1 className="font-display text-h1 font-bold">{m.orders.title}</h1>
+      <PageHeader title={m.orders.title} />
       <OrderSearch m={m} />
-      <nav aria-label={m.orders.tabsLabel}>
-        <ul className="flex flex-wrap gap-2">
-          {(Object.keys(ORDER_GROUPS) as OrderGroup[]).map((g) => (
-            <li key={g}>
-              <Link
-                href={href(g)}
-                aria-current={g === group ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center rounded-md px-4 font-medium ring-1 ring-line ${g === group ? "bg-petrol text-on-petrol" : "bg-surface"}`}
-              >
-                {m.groups[g]}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <section aria-labelledby="list-title" className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h2 id="list-title" className="font-display text-h2">
-          {m.groups[group]} <span className="text-body text-muted">({list.total === 1 ? m.orders.countOne : interpolate(m.orders.count, { count: list.total })})</span>
-        </h2>
+      <Tabs label={m.orders.tabsLabel} items={(Object.keys(ORDER_GROUPS) as OrderGroup[]).map((g) => ({ key: g, href: href(g), label: m.groups[g], current: g === group }))} />
+      <Card
+        titleId="list-title"
+        title={
+          <>
+            {m.groups[group]} <span className="text-body text-muted">({list.total === 1 ? m.orders.countOne : interpolate(m.orders.count, { count: list.total })})</span>
+          </>
+        }
+      >
         {list.rows.length ? (
           <OrderTable rows={list.rows} m={m} caption={m.groups[group]} />
         ) : (
-          <p className="text-muted">{group === "te-doen" ? m.orders.emptyTodo : m.orders.empty}</p>
+          <EmptyState>{group === "te-doen" ? m.orders.emptyTodo : m.orders.empty}</EmptyState>
         )}
         {list.pages > 1 ? (
-          <nav aria-label={interpolate(m.orders.page, { page: at, pages: list.pages })} className="flex items-center gap-4">
-            {at > 1 ? (
-              <Link href={href(group, at - 1)} className="underline underline-offset-4">
-                {m.orders.previous}
-              </Link>
-            ) : null}
-            <span className="text-body-sm text-muted">{interpolate(m.orders.page, { page: at, pages: list.pages })}</span>
-            {at < list.pages ? (
-              <Link href={href(group, at + 1)} className="underline underline-offset-4">
-                {m.orders.next}
-              </Link>
-            ) : null}
-          </nav>
+          <Pagination
+            status={interpolate(m.orders.page, { page: at, pages: list.pages })}
+            previous={at > 1 ? { href: href(group, at - 1), label: m.orders.previous } : null}
+            next={at < list.pages ? { href: href(group, at + 1), label: m.orders.next } : null}
+          />
         ) : null}
-      </section>
+      </Card>
     </>
   );
 }

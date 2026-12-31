@@ -3,7 +3,7 @@
 import { useActionState, useId } from "react";
 import { loginAction, type LoginState } from "@/app/beheer/inloggen/actions";
 import type { AdminMessages } from "@/lib/admin/messages";
-import { Field, primaryButton } from "./fields";
+import { Button, TextField } from "../ui";
 
 /**
  * Mail address, password and code in one form (.claude/rules/beveiliging.md
@@ -16,9 +16,9 @@ export function LoginForm({ m }: { m: AdminMessages["login"] }) {
   const error = state.error === "invalid" ? m.invalid : state.error === "rate-limit" ? m.rateLimit : state.error === "not-configured" ? m.notConfigured : null;
   return (
     <form action={action} className="flex flex-col gap-4">
-      <Field id={`${id}-email`} label={m.email} name="email" type="email" autoComplete="username" required maxLength={254} defaultValue={state.email} />
-      <Field id={`${id}-password`} label={m.password} name="password" type="password" autoComplete="current-password" required maxLength={800} />
-      <Field
+      <TextField id={`${id}-email`} label={m.email} name="email" type="email" autoComplete="username" required maxLength={254} defaultValue={state.email} />
+      <TextField id={`${id}-password`} label={m.password} name="password" type="password" autoComplete="current-password" required maxLength={800} />
+      <TextField
         id={`${id}-code`}
         label={m.code}
         hint={m.codeHint}
@@ -29,15 +29,16 @@ export function LoginForm({ m }: { m: AdminMessages["login"] }) {
         spellCheck={false}
         required
         maxLength={20}
-        className="min-h-11 w-40 rounded-md border border-border bg-surface px-3 font-mono tabular-nums text-foreground"
+        width="w-40"
+        className="font-mono tabular-nums"
       />
       <p role="alert" className="text-body-sm font-medium text-danger empty:hidden">
         {error}
       </p>
       <div>
-        <button type="submit" aria-disabled={busy} onClick={(e) => busy && e.preventDefault()} className={primaryButton}>
+        <Button type="submit" variant="primary" aria-disabled={busy} onClick={(e) => busy && e.preventDefault()}>
           {busy ? m.busy : m.submit}
-        </button>
+        </Button>
       </div>
     </form>
   );

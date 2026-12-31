@@ -6,6 +6,8 @@ import type { AdminMessages } from "@/lib/admin/messages";
 import { formatMoney, money, type Money } from "@/lib/money";
 import { parseEuroInput } from "@/lib/returns/amount";
 import { interpolate } from "@/lib/text";
+import { useBeginOutcome } from "./outcome";
+import { actionRow, Button, confirmClass, ConfirmText, controlClass, FieldError, focusOnMount, hintClass, inputClass, returnFocus } from "./ui";
 
 type Labels = AdminMessages["returns"];
 type Common = { returnId: number; orderId: number; number: string; status: string };
@@ -35,7 +37,8 @@ function errorText(state: ReturnActionState, m: Labels, max: Money): string | nu
 const doneText = (state: ReturnActionState, done: { done: string; doneSent: string; doneQueued: string }) =>
   state.ok !== true ? null : state.refund === "sent" ? done.doneSent : state.refund === "queued" ? done.doneQueued : done.done;
 
-const button = "min-h-11 rounded-md px-5 font-bold";
+/** A mistake in what was typed stays next to the field; anything else goes to the page. */
+const inputError = (state: ReturnActionState) => state.ok === false && (state.error === "reason-required" || state.error === "amount-format" || state.error === "amount-range");
 
 /**
  * Received → approve (all or part back, with a reason when less) or refuse
@@ -47,15 +50,40 @@ const button = "min-h-11 rounded-md px-5 font-bold";
 export function ReturnActions({ r, max, canAct, canRefund, m, done }: { r: Common; max: Money; canAct: boolean; canRefund: boolean; m: Labels; done: { done: string; doneSent: string; doneQueued: string; reasonLabel: string; back: string; busy: string } }) {
   const [open, setOpen] = useState<"receive" | "approve" | "reject" | null>(null);
   // Controlled, so React's reset after a form action does not empty them (docs/BEHEER.md: a failed form keeps its values).
-  const [amount, setAmount] = useState(formatMoney(max).replace(/[^\d,]/g, ""));
+  const fullAmount = formatMoney(max).replace(/[^\d,]/g, "");
+  const [amount, setAmount] = useState(fullAmount);
   const [deduction, setDeduction] = useState("");
   const [reason, setReason] = useState("");
   const [checked, setChecked] = useState(false);
   const [formatError, setFormatError] = useState(false);
-  const [receiveState, receive, receiving] = useActionState<ReturnActionState, FormData>(receiveReturnAction, { ok: null });
-  const [refundState, refund, refunding] = useActionState<ReturnActionState, FormData>(refundReturnAction, { ok: null });
-  const [rejectState, reject, rejecting] = useActionState<ReturnActionState, FormData>(rejectReturnAction, { ok: null });
+  const begin = useBeginOutcome();
+  // The outcome is handed to the page: after the refresh these buttons, or this whole card, can be gone.
+  const reported = (action: (s: ReturnActionState, f: FormData) => Promise<ReturnActionState>) => async (previous: ReturnActionState, form: FormData) => {
+    const report = begin(r.number);
+    const next = await action(previous, form);
+    const good = doneText(next, done);
+    const bad = next.ok === false && !inputError(next) ? errorText(next, m, max) : null;
+    if (good) report({ tone: "good", text: good });
+    else if (bad) report({ tone: "danger", text: bad });
+    return next;
+  };
+  const [receiveState, receive, receiving] = useActionState<ReturnActionState, FormData>(reported(receiveReturnAction), { ok: null });
+  const [refundState, refund, refunding] = useActionState<ReturnActionState, FormData>(reported(refundReturnAction), { ok: null });
+  const [rejectState, reject, rejecting] = useActionState<ReturnActionState, FormData>(reported(rejectReturnAction), { ok: null });
   const id = useId();
+  // A new status or maximum: the next step starts closed and unchecked, with the new amount.
+  const version = `${r.status}:${max.amount}`;
+  const [seen, setSeen] = useState(version);
+  if (seen !== version) {
+    setSeen(version);
+    setOpen(null);
+    setAmount(fullAmount);
+    setDeduction("");
+    setReason("");
+    setChecked(false);
+    setFormatError(false);
+  }
+  const fieldError = (state: ReturnActionState) => (inputError(state) ? errorText(state, m, max) : null);
   // After "check" that button is gone: the focus goes to the sentence with the amount, never to the button that pays.
   const confirmRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -68,53 +96,59 @@ export function ReturnActions({ r, max, canAct, canRefund, m, done }: { r: Commo
       <input type="hidden" name="expectedStatus" value={r.status} />
     </>
   );
-  const finished = doneText(receiveState, done) ?? doneText(refundState, done) ?? doneText(rejectState, done);
-  if (finished) {
-    return (
-      <p role="status" className="rounded-md bg-success-soft p-4 font-medium text-success">
-        {finished}
-      </p>
-    );
-  }
+  const missingReason = refundState.ok === false && refundState.error === "reason-required";
   const cents = parseEuroInput(amount);
   const lower = cents !== null && cents < max.amount;
   const shown = cents === null ? null : money(cents);
   const check = () => (shown ? setChecked(true) : setFormatError(true));
+  const canReceive = canAct && r.status === "REQUESTED";
+  const canApprove = canRefund && r.status === "RECEIVED";
+  const canReject = canAct && (r.status === "REQUESTED" || r.status === "RECEIVED");
+  if (!canReceive && !canApprove && !canReject) return null;
+  const cancel = (step: string) => returnFocus(`${id}-${step}`, () => setOpen(null));
 
   return (
-    <div className="flex flex-col items-start gap-3">
+    <div className="flex flex-col items-stretch gap-3 sm:items-start">
       {open === null ? (
-        <div className="flex flex-wrap gap-3">
-          {canAct && r.status === "REQUESTED" ? (
-            <button type="button" onClick={() => setOpen("receive")} className={`${button} bg-surface ring-1 ring-border hover:bg-background`}>
+        <div className={actionRow}>
+          {canReceive ? (
+            <Button id={`${id}-receive`} type="button" variant="petrol" onClick={() => setOpen("receive")}>
               {m.receive}
-            </button>
+            </Button>
           ) : null}
-          {canRefund && r.status === "RECEIVED" ? (
-            <button type="button" onClick={() => setOpen("approve")} className={`${button} bg-surface ring-1 ring-border hover:bg-background`}>
+          {canApprove ? (
+            <Button
+              id={`${id}-approve`}
+              type="button"
+              variant="petrol"
+              onClick={() => {
+                setChecked(false);
+                setOpen("approve");
+              }}
+            >
               {m.approve}
-            </button>
+            </Button>
           ) : null}
-          {canAct && (r.status === "REQUESTED" || r.status === "RECEIVED") ? (
-            <button type="button" onClick={() => setOpen("reject")} className={`${button} bg-surface text-danger ring-1 ring-border hover:bg-background`}>
+          {canReject ? (
+            <Button id={`${id}-reject`} type="button" variant="danger" onClick={() => setOpen("reject")}>
               {m.reject}
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}
 
       {open === "receive" ? (
-        <form action={receive} className="flex flex-col gap-3 rounded-md border-l-4 border-warning bg-warning-soft p-4">
+        <form action={receive} className={confirmClass}>
           {hidden}
-          <p className="font-medium">{interpolate(m.receiveText, { number: r.number })}</p>
-          <Error text={errorText(receiveState, m, max)} id={`${id}-recv-error`} />
-          <div className="flex flex-wrap gap-3">
-            <button type="submit" aria-disabled={receiving} onClick={(e) => receiving && e.preventDefault()} className={`${button} bg-accent text-accent-contrast hover:brightness-95`}>
+          <ConfirmText>{interpolate(m.receiveText, { number: r.number })}</ConfirmText>
+          <FieldError text={fieldError(receiveState)} id={`${id}-recv-error`} />
+          <div className={actionRow}>
+            <Button type="submit" variant="primary" aria-disabled={receiving} onClick={(e) => receiving && e.preventDefault()}>
               {receiving ? done.busy : m.receiveConfirm}
-            </button>
-            <button type="button" onClick={() => setOpen(null)} className="min-h-11 rounded-md px-5 font-medium underline underline-offset-4">
+            </Button>
+            <Button type="button" variant="link" onClick={() => cancel("receive")}>
               {done.back}
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}
@@ -128,7 +162,7 @@ export function ReturnActions({ r, max, canAct, canRefund, m, done }: { r: Commo
             e.preventDefault();
             check();
           }}
-          className="flex w-full max-w-xl flex-col gap-3 rounded-md border-l-4 border-warning bg-warning-soft p-4"
+          className={`${confirmClass} w-full max-w-xl`}
         >
           {hidden}
           <input type="hidden" name="expectedMaxCents" value={max.amount} />
@@ -137,6 +171,7 @@ export function ReturnActions({ r, max, canAct, canRefund, m, done }: { r: Commo
               {m.amountLabel}
             </label>
             <input
+              ref={focusOnMount}
               id={`${id}-amount`}
               name="amount"
               inputMode="decimal"
@@ -155,9 +190,9 @@ export function ReturnActions({ r, max, canAct, canRefund, m, done }: { r: Commo
               }}
               aria-invalid={formatError || undefined}
               aria-describedby={`${id}-amount-hint${formatError ? ` ${id}-format-error` : ""}`}
-              className="w-40 rounded-md border border-border bg-surface px-3 py-2 tabular-nums text-foreground"
+              className={`${controlClass} w-40 tabular-nums`}
             />
-            <p id={`${id}-amount-hint`} className="text-body-sm text-muted">
+            <p id={`${id}-amount-hint`} className={hintClass}>
               {interpolate(m.amountHint, { max: formatMoney(max) })}
             </p>
           </div>
@@ -173,44 +208,45 @@ export function ReturnActions({ r, max, canAct, canRefund, m, done }: { r: Commo
                 onChange={(e) => setDeduction(e.target.value)}
                 rows={2}
                 maxLength={200}
-                aria-describedby={`${id}-deduction-hint`}
-                className="rounded-md border border-border bg-surface px-3 py-2 text-foreground"
+                aria-invalid={missingReason || undefined}
+                aria-describedby={`${id}-deduction-hint${missingReason ? ` ${id}-refund-error` : ""}`}
+                className={inputClass}
               />
-              <p id={`${id}-deduction-hint`} className="text-body-sm text-muted">
+              <p id={`${id}-deduction-hint`} className={hintClass}>
                 {m.deductionHint}
               </p>
             </div>
           ) : null}
-          <Error text={formatError ? m.errorAmountFormat : null} id={`${id}-format-error`} />
-          <Error text={errorText(refundState, m, max)} id={`${id}-refund-error`} />
+          <FieldError text={formatError ? m.errorAmountFormat : null} id={`${id}-format-error`} />
+          <FieldError text={fieldError(refundState)} id={`${id}-refund-error`} />
           {checked && shown ? (
             <p ref={confirmRef} tabIndex={-1} className="font-medium">
               {interpolate(m.approveText, { amount: formatMoney(shown), number: r.number })}
             </p>
           ) : null}
-          <div className="flex flex-wrap gap-3">
+          <div className={actionRow}>
             {/* The keys matter: without them React turns "check" into the submit button during the click, and that same click pays back. */}
             {checked && shown ? (
-              <button key="confirm" type="submit" aria-disabled={refunding} onClick={(e) => refunding && e.preventDefault()} className={`${button} bg-danger text-on-petrol hover:brightness-95`}>
+              <Button key="confirm" type="submit" variant="dangerSolid" aria-disabled={refunding} onClick={(e) => refunding && e.preventDefault()}>
                 {refunding ? done.busy : interpolate(m.approveConfirm, { amount: formatMoney(shown) })}
-              </button>
+              </Button>
             ) : (
               // First the exact amount in words, then the button that moves money.
-              <button key="check" type="button" onClick={check} className={`${button} bg-accent text-accent-contrast hover:brightness-95`}>
+              <Button key="check" type="button" variant="primary" onClick={check}>
                 {m.approveCheck}
-              </button>
+              </Button>
             )}
-            <button type="button" onClick={() => setOpen(null)} className="min-h-11 rounded-md px-5 font-medium underline underline-offset-4">
+            <Button type="button" variant="link" onClick={() => cancel("approve")}>
               {done.back}
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}
 
       {open === "reject" ? (
-        <form action={reject} className="flex w-full max-w-xl flex-col gap-3 rounded-md border-l-4 border-warning bg-warning-soft p-4">
+        <form action={reject} className={`${confirmClass} w-full max-w-xl`}>
           {hidden}
-          <p className="font-medium">{interpolate(m.rejectText, { number: r.number })}</p>
+          <ConfirmText>{interpolate(m.rejectText, { number: r.number })}</ConfirmText>
           <div className="flex flex-col gap-1">
             <label htmlFor={`${id}-reason`} className="font-medium">
               {done.reasonLabel}
@@ -224,28 +260,20 @@ export function ReturnActions({ r, max, canAct, canRefund, m, done }: { r: Commo
               minLength={3}
               maxLength={200}
               rows={3}
-              className="rounded-md border border-border bg-surface px-3 py-2 text-foreground"
+              className={inputClass}
             />
           </div>
-          <Error text={errorText(rejectState, m, max)} id={`${id}-reject-error`} />
-          <div className="flex flex-wrap gap-3">
-            <button type="submit" aria-disabled={rejecting} onClick={(e) => rejecting && e.preventDefault()} className={`${button} bg-danger text-on-petrol hover:brightness-95`}>
+          <FieldError text={fieldError(rejectState)} id={`${id}-reject-error`} />
+          <div className={actionRow}>
+            <Button type="submit" variant="dangerSolid" aria-disabled={rejecting} onClick={(e) => rejecting && e.preventDefault()}>
               {rejecting ? done.busy : m.rejectConfirm}
-            </button>
-            <button type="button" onClick={() => setOpen(null)} className="min-h-11 rounded-md px-5 font-medium underline underline-offset-4">
+            </Button>
+            <Button type="button" variant="link" onClick={() => cancel("reject")}>
               {done.back}
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}
     </div>
   );
-}
-
-function Error({ text, id }: { text: string | null; id: string }) {
-  return text ? (
-    <p id={id} role="alert" className="text-body-sm font-medium text-danger">
-      {text}
-    </p>
-  ) : null;
 }

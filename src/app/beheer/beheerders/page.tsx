@@ -1,6 +1,7 @@
 import { dateTime } from "@/components/admin/format";
 import { AdminRowActions } from "@/components/admin/auth/AdminRowActions";
 import { InviteAdminForm } from "@/components/admin/auth/InviteAdminForm";
+import { Card, Notice, PageHeader, StatusBadge, toneOf } from "@/components/admin/ui";
 import { requirePage } from "@/lib/admin/access";
 import { listAdmins } from "@/lib/admin/auth";
 import { adminMessages } from "@/lib/admin/messages";
@@ -29,26 +30,25 @@ export default async function AdminsPage() {
     : [];
   return (
     <>
-      <h1 className="font-display text-h1 font-bold">{m.title}</h1>
-      <p className="max-w-prose text-muted">{m.intro}</p>
+      <PageHeader title={m.title} intro={m.intro} />
       {rows === null ? (
-        <p role="alert" className="font-medium text-danger">
-          {all.dashboard.loadError}
-        </p>
+        <Notice tone="danger">
+          <p className="font-medium">{all.dashboard.loadError}</p>
+        </Notice>
       ) : (
-        <section aria-label={m.title} className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
+        <Card aria-label={m.title}>
           <ul className="flex flex-col">
             {rows.map((r) => {
               const self = admin.actor === `admin:${r.id}`;
               return (
-                <li key={r.id} className="flex flex-col gap-3 border-b border-line py-4 last:border-b-0 lg:flex-row lg:items-start lg:justify-between">
-                  <div className="flex flex-col gap-1">
+                <li key={r.id} className="flex flex-col gap-3 border-b border-line py-4 last:border-b-0 xl:flex-row xl:items-start xl:justify-between">
+                  <div className="flex min-w-0 flex-col gap-1 break-words">
                     <p className="font-medium">
                       {r.name} {self ? <span className="text-muted">{m.you}</span> : null}
                     </p>
                     <p className="break-all text-body-sm">{r.email}</p>
                     <p className="text-body-sm">
-                      <span className="rounded-sm bg-background px-2 py-0.5 ring-1 ring-line">{m.status[r.status]}</span> · {all.roles[r.role]}
+                      <StatusBadge tone={toneOf(r.status)}>{m.status[r.status]}</StatusBadge> · {all.roles[r.role]}
                     </p>
                     <p className="text-body-sm text-muted tabular-nums">
                       {m.colLastSeen}: {r.lastSeenAt ? dateTime(r.lastSeenAt) : m.never}
@@ -60,15 +60,12 @@ export default async function AdminsPage() {
               );
             })}
           </ul>
-        </section>
+        </Card>
       )}
-      <section aria-labelledby="uitnodigen" className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h2 id="uitnodigen" className="font-display text-h2">
-          {m.inviteTitle}
-        </h2>
+      <Card titleId="uitnodigen" title={m.inviteTitle}>
         <p className="max-w-prose">{m.inviteText}</p>
         <InviteAdminForm m={m} roles={all.roles} hints={all.roleHints} />
-      </section>
+      </Card>
     </>
   );
 }

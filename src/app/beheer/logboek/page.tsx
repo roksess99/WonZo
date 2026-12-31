@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { auditAction, auditActor, auditChange } from "@/components/admin/audit";
 import { dateTime } from "@/components/admin/format";
+import { Card, EmptyState, linkClass, Notice, PageHeader, Pagination } from "@/components/admin/ui";
 import { requirePage } from "@/lib/admin/access";
 import { listAudit } from "@/lib/admin/audit";
 import { adminMessages } from "@/lib/admin/messages";
@@ -36,17 +37,13 @@ export default async function AuditPage({ searchParams }: PageProps<"/beheer/log
 
   return (
     <>
-      <h1 className="font-display text-h1 font-bold">{m.title}</h1>
-      <p className="max-w-prose text-muted">{m.intro}</p>
+      <PageHeader title={m.title} intro={m.intro} />
       {list === null ? (
-        <p role="alert" className="font-medium text-danger">
-          {all.dashboard.loadError}
-        </p>
+        <Notice tone="danger">
+          <p className="font-medium">{all.dashboard.loadError}</p>
+        </Notice>
       ) : (
-        <section aria-labelledby="log" className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
-          <h2 id="log" className="font-display text-h2">
-            {list.total === 1 ? m.countOne : interpolate(m.count, { count: list.total })}
-          </h2>
+        <Card titleId="log" title={list.total === 1 ? m.countOne : interpolate(m.count, { count: list.total })}>
           {list.rows.length ? (
             <table className="w-full border-collapse text-start">
               <thead className="hidden text-body-sm text-muted sm:table-header-group">
@@ -69,10 +66,10 @@ export default async function AuditPage({ searchParams }: PageProps<"/beheer/log
                         {r.reason ? <span className="block text-body-sm">{interpolate(m.reason, { reason: r.reason })}</span> : null}
                         {change ? <span className="block break-all text-body-sm text-muted">{change}</span> : null}
                       </td>
-                      <td className="py-0 sm:py-2">
+                      <td className="min-w-0 py-0 break-all sm:py-2">
                         {r.objectType === "order" && r.orderReference ? (
                           showOrders ? (
-                            <Link href={`/beheer/bestellingen/${r.objectId}`} className="underline-offset-4 hover:underline">
+                            <Link href={`/beheer/bestellingen/${r.objectId}`} className={linkClass}>
                               {r.orderReference}
                             </Link>
                           ) : (
@@ -88,24 +85,16 @@ export default async function AuditPage({ searchParams }: PageProps<"/beheer/log
               </tbody>
             </table>
           ) : (
-            <p className="text-muted">{m.empty}</p>
+            <EmptyState>{m.empty}</EmptyState>
           )}
           {list.pages > 1 ? (
-            <nav aria-label={interpolate(m.page, { page: list.page, pages: list.pages })} className="flex items-center gap-4">
-              {list.page > 1 ? (
-                <Link href={href(list.page - 1)} className="underline underline-offset-4">
-                  {m.previous}
-                </Link>
-              ) : null}
-              <span className="text-body-sm text-muted">{interpolate(m.page, { page: list.page, pages: list.pages })}</span>
-              {list.page < list.pages ? (
-                <Link href={href(list.page + 1)} className="underline underline-offset-4">
-                  {m.next}
-                </Link>
-              ) : null}
-            </nav>
+            <Pagination
+              status={interpolate(m.page, { page: list.page, pages: list.pages })}
+              previous={list.page > 1 ? { href: href(list.page - 1), label: m.previous } : null}
+              next={list.page < list.pages ? { href: href(list.page + 1), label: m.next } : null}
+            />
           ) : null}
-        </section>
+        </Card>
       )}
     </>
   );

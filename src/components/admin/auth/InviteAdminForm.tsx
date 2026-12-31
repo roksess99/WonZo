@@ -5,7 +5,7 @@ import { inviteAction, type ManageState } from "@/app/beheer/beheerders/actions"
 import type { AdminMessages } from "@/lib/admin/messages";
 import { ROLES, type Role } from "@/lib/admin/permissions";
 import { manageError } from "./AdminRowActions";
-import { primaryButton } from "./fields";
+import { Button, FormStatus, hintClass, inputClass } from "../ui";
 
 /** A new admin: name, address and role. The values stay when it fails; after success the form is empty again. */
 export function InviteAdminForm({ m, roles, hints }: { m: AdminMessages["admins"]; roles: AdminMessages["roles"]; hints: AdminMessages["roleHints"] }) {
@@ -17,41 +17,38 @@ export function InviteAdminForm({ m, roles, hints }: { m: AdminMessages["admins"
     return next;
   }, { ok: null });
   const error = manageError(state, m);
-  const input = "min-h-11 w-full rounded-md border border-border bg-surface px-3 text-foreground";
   return (
     <form action={action} className="flex max-w-xl flex-col gap-4">
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-name`} className="font-medium">
           {m.inviteName}
         </label>
-        <input id={`${id}-name`} name="name" required maxLength={80} autoComplete="off" value={values.name} onChange={(e) => setValues({ ...values, name: e.target.value })} className={input} />
+        <input id={`${id}-name`} name="name" required maxLength={80} autoComplete="off" value={values.name} onChange={(e) => setValues({ ...values, name: e.target.value })} className={inputClass} />
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-email`} className="font-medium">
           {m.inviteEmail}
         </label>
-        <input id={`${id}-email`} name="email" type="email" required maxLength={254} autoComplete="off" value={values.email} onChange={(e) => setValues({ ...values, email: e.target.value })} className={input} />
+        <input id={`${id}-email`} name="email" type="email" required maxLength={254} autoComplete="off" value={values.email} onChange={(e) => setValues({ ...values, email: e.target.value })} className={inputClass} />
       </div>
-      <fieldset className="flex flex-col gap-2">
+      <fieldset className="flex min-w-0 flex-col gap-2">
         <legend className="mb-1 font-medium">{m.inviteRole}</legend>
         {ROLES.map((r) => (
           <label key={r} className="flex min-h-11 items-start gap-3">
             <input type="radio" name="role" value={r} checked={values.role === r} onChange={() => setValues({ ...values, role: r })} className="mt-1 size-5" />
             <span>
               <span className="font-medium">{roles[r]}</span>
-              <span className="block text-body-sm text-muted">{hints[r]}</span>
+              <span className={`block ${hintClass}`}>{hints[r]}</span>
             </span>
           </label>
         ))}
       </fieldset>
       <div>
-        <button type="submit" aria-disabled={busy} onClick={(e) => busy && e.preventDefault()} className={primaryButton}>
+        <Button type="submit" variant="primary" aria-disabled={busy} onClick={(e) => busy && e.preventDefault()}>
           {m.inviteSubmit}
-        </button>
+        </Button>
       </div>
-      <p role="status" className={`text-body-sm ${error ? "font-medium text-danger" : "text-success"}`}>
-        {error ?? (state.ok ? m.inviteDone : "")}
-      </p>
+      <FormStatus error={error} done={state.ok ? m.inviteDone : ""} />
     </form>
   );
 }

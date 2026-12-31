@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { linkClass, Notice, PageHeader } from "@/components/admin/ui";
 import { currentAdmin } from "@/lib/admin/access";
 import { setupOpen, setupToken } from "@/lib/admin/auth";
 import { adminMessages } from "@/lib/admin/messages";
@@ -21,17 +22,17 @@ export default async function LoginPage({ searchParams }: PageProps<"/beheer/inl
   const showSetup = hasDatabase && setupToken() !== null && (await setupOpen());
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-      <h1 className="font-display text-h1 font-bold">{m.title}</h1>
+      <PageHeader title={m.title} />
       <p>{m.intro}</p>
       {uitgelogd ? (
-        <p role="status" className="rounded-md bg-surface p-3 ring-1 ring-line">
-          {m.loggedOut}
-        </p>
+        <Notice tone="info">
+          <p>{m.loggedOut}</p>
+        </Notice>
       ) : null}
       <LoginForm m={m} />
       <p className="text-body-sm text-muted">{m.session}</p>
       {showSetup ? (
-        <Link href="/beheer/opzetten" className="underline underline-offset-4">
+        <Link href="/beheer/opzetten" className={linkClass}>
           {m.setupLink}
         </Link>
       ) : null}

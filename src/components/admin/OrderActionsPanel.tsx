@@ -1,11 +1,13 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { createContext, useActionState, useContext, useId, useState } from "react";
 import { acceptPriceAction, cancelAndRefundAction, lookupPurchaseAction, markDeliveredAction, refundPaymentAction, releaseHoldAction, resendMailAction, retryPurchaseFormAction, type OrderActionState } from "@/app/beheer/bestellingen/actions";
 import type { AdminMessages } from "@/lib/admin/messages";
 import type { AdminOptions } from "@/lib/admin/order-actions";
 import { formatMoney } from "@/lib/money";
 import { interpolate } from "@/lib/text";
+import { useBeginOutcome } from "./outcome";
+import { actionRow, Button, confirmClass, ConfirmText, FieldError, hintClass, inputClass, returnFocus } from "./ui";
 
 type Labels = AdminMessages["actions"];
 
@@ -36,21 +38,40 @@ function doneText(state: OrderActionState, m: Labels): string | null {
   return state.refund === "sent" ? m.doneSent : state.refund === "queued" ? m.doneQueued : m.done;
 }
 
+type Action = (state: OrderActionState, form: FormData) => Promise<OrderActionState>;
+
+/** The order's number, so every outcome says which order it is about. */
+const Reference = createContext("");
+
+/**
+ * The action, with its outcome handed to the page: the refresh can take these
+ * buttons away. Only a missing reason stays in the form, next to the field.
+ */
+function useReported(action: Action, m: Labels, done: (state: OrderActionState) => string | null) {
+  const begin = useBeginOutcome();
+  const reference = useContext(Reference);
+  return useActionState<OrderActionState, FormData>(async (previous, form) => {
+    const report = begin(reference);
+    const next = await action(previous, form);
+    const good = done(next);
+    const bad = next.ok === false && next.error !== "reason-required" ? errorText(next, m) : null;
+    if (good) report({ tone: "good", text: good });
+    else if (bad) report({ tone: "danger", text: bad });
+    return next;
+  }, { ok: null });
+}
+
 /** A harmless action without a confirmation or a reason: it asks, it changes nothing at the supplier. */
 function PlainAction({ label, action, fields, m }: { label: string; action: (state: OrderActionState, form: FormData) => Promise<OrderActionState>; fields: Record<string, string>; m: Labels }) {
-  const [state, formAction, pending] = useActionState<OrderActionState, FormData>(action, { ok: null });
-  const error = errorText(state, m);
+  const [, formAction, pending] = useReported(action, m, (s) => (s.ok ? m.lookupDone : null));
   return (
     <form action={formAction} className="flex flex-col gap-2">
       {Object.entries(fields).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
-      <button type="submit" aria-disabled={pending} onClick={(e) => pending && e.preventDefault()} className="min-h-11 rounded-md bg-surface px-5 font-bold ring-1 ring-border hover:bg-background">
+      <Button type="submit" aria-disabled={pending} onClick={(e) => pending && e.preventDefault()}>
         {pending ? m.busy : label}
-      </button>
-      <p role="status" className={`text-body-sm ${error ? "font-medium text-danger" : "text-success"}`}>
-        {error ?? (state.ok ? m.lookupDone : "")}
-      </p>
+      </Button>
     </form>
   );
 }
@@ -69,6 +90,7 @@ function ConfirmAction({
   fields,
   m,
   money: moves,
+  danger = false,
 }: {
   label: string;
   text: string;
@@ -78,34 +100,31 @@ function ConfirmAction({
   m: Labels;
   /** This one moves money: the confirm button looks like it. */
   money: boolean;
+  /** Hard to undo: the button that opens the confirmation says so too. */
+  danger?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   // Controlled, so React's reset after a form action does not empty it (docs/BEHEER.md: a failed form keeps its values).
   const [reason, setReason] = useState("");
-  const [state, formAction, pending] = useActionState<OrderActionState, FormData>(action, { ok: null });
+  const [state, formAction, pending] = useReported(action, m, (s) => doneText(s, m));
   const id = useId();
-  const error = errorText(state, m);
-  const done = doneText(state, m);
-  if (done) {
-    return (
-      <p role="status" className="rounded-md bg-success-soft p-4 font-medium text-success">
-        {done}
-      </p>
-    );
-  }
+  const error = state.ok === false && state.error === "reason-required" ? m.errorReason : null;
+  // Done: the answer is on the page, and the button does not come back.
+  if (state.ok) return null;
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="min-h-11 rounded-md bg-surface px-5 font-bold ring-1 ring-border hover:bg-background">
+      // Hard to undo: set apart from the everyday buttons.
+      <Button id={`${id}-open`} type="button" variant={danger ? "danger" : "secondary"} className={danger ? "mt-2" : ""} onClick={() => setOpen(true)}>
         {label}
-      </button>
+      </Button>
     );
   }
   return (
-    <form action={formAction} className="flex flex-col gap-3 rounded-md border-l-4 border-warning bg-warning-soft p-4">
+    <form action={formAction} className={`${confirmClass} w-full`}>
       {Object.entries(fields).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
-      <p className="font-medium">{text}</p>
+      <ConfirmText>{text}</ConfirmText>
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-reason`} className="font-medium">
           {m.reasonLabel}
@@ -121,29 +140,20 @@ function ConfirmAction({
           rows={2}
           aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
           aria-invalid={state.ok === false && state.error === "reason-required" ? true : undefined}
-          className="rounded-md border border-border bg-surface px-3 py-2 text-foreground"
+          className={inputClass}
         />
-        <p id={`${id}-hint`} className="text-body-sm text-muted">
+        <p id={`${id}-hint`} className={hintClass}>
           {m.reasonHint}
         </p>
       </div>
-      {error ? (
-        <p id={`${id}-error`} role="alert" className="text-body-sm font-medium text-danger">
-          {error}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-3">
-        <button
-          type="submit"
-          aria-disabled={pending}
-          onClick={(e) => pending && e.preventDefault()}
-          className={`min-h-11 rounded-md px-5 font-bold ${moves ? "bg-danger text-on-petrol" : "bg-accent text-accent-contrast"} hover:brightness-95`}
-        >
+      <FieldError id={`${id}-error`} text={error} />
+      <div className={actionRow}>
+        <Button type="submit" variant={moves ? "dangerSolid" : "primary"} aria-disabled={pending} onClick={(e) => pending && e.preventDefault()}>
           {pending ? m.busy : confirmLabel}
-        </button>
-        <button type="button" onClick={() => setOpen(false)} className="min-h-11 rounded-md px-5 font-medium underline underline-offset-4">
+        </Button>
+        <Button type="button" variant="link" onClick={() => returnFocus(`${id}-open`, () => setOpen(false))}>
           {m.back}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -151,98 +161,112 @@ function ConfirmAction({
 
 export function OrderActionsPanel({
   orderId,
+  reference,
   holdReason,
   options,
   canManage,
   canRefund,
   mailKinds,
+  paidVsTotal,
+  heldTodo,
   m,
 }: {
   orderId: number;
+  reference: string;
   holdReason: string | null;
   options: AdminOptions;
   canManage: boolean;
   canRefund: boolean;
   mailKinds: Record<string, string>;
+  /** Held for a different amount: what came in against what was asked. */
+  paidVsTotal: string | null;
+  /** Held for a different amount: what to check, said here instead of above. */
+  heldTodo: string | null;
   m: Labels;
 }) {
   const base = { orderId: String(orderId) };
   const cancel = options.cancel;
   return (
-    <div className="flex flex-col gap-3">
-      {options.heldUnpaid ? <p className="max-w-prose">{m.heldUnpaid}</p> : null}
-      <div className="flex flex-col items-start gap-3">
-        {canManage && options.releaseHold && holdReason ? (
-          <ConfirmAction label={m.release} text={m.releaseText} confirmLabel={m.releaseConfirm} action={releaseHoldAction} fields={{ ...base, expectedHold: holdReason }} m={m} money={false} />
-        ) : null}
-        {canManage && options.acceptPrice ? (
-          <ConfirmAction
-            label={interpolate(m.acceptPrice, { checked: formatMoney(options.acceptPrice.checked) })}
-            text={interpolate(m.acceptPriceText, { checked: formatMoney(options.acceptPrice.checked), expected: formatMoney(options.acceptPrice.expected) })}
-            confirmLabel={interpolate(m.acceptPriceConfirm, { checked: formatMoney(options.acceptPrice.checked) })}
-            action={acceptPriceAction}
-            fields={{ ...base, supplierOrderId: options.acceptPrice.supplierOrderId, expectedCheckedCents: String(options.acceptPrice.checked.amount) }}
-            m={m}
-            money
-          />
-        ) : null}
-        {canManage && options.retryPurchase ? (
-          <ConfirmAction
-            label={m.retryPurchase}
-            text={m.retryPurchaseText}
-            confirmLabel={m.retryPurchaseConfirm}
-            action={retryPurchaseFormAction}
-            fields={{ ...base, supplierOrderId: options.retryPurchase.supplierOrderId }}
-            m={m}
-            money={false}
-          />
-        ) : null}
-        {canManage
-          ? options.resendMails.map((x) => (
-              <ConfirmAction
-                key={x.outboxId}
-                label={`${m.resendMail} (${mailKinds[x.kind] ?? x.kind})`}
-                text={m.resendMailText}
-                confirmLabel={m.resendMailConfirm}
-                action={resendMailAction}
-                fields={{ ...base, outboxId: String(x.outboxId) }}
-                m={m}
-                money={false}
-              />
-            ))
-          : null}
-        {canManage && options.lookupPurchase ? (
-          <PlainAction label={m.lookupPurchase} action={lookupPurchaseAction} fields={{ ...base, supplierOrderId: options.lookupPurchase.supplierOrderId }} m={m} />
-        ) : null}
-        {canManage && options.markDelivered ? (
-          <ConfirmAction label={m.markDelivered} text={m.markDeliveredText} confirmLabel={m.markDeliveredConfirm} action={markDeliveredAction} fields={base} m={m} money={false} />
-        ) : null}
-        {canRefund && cancel ? (
-          <ConfirmAction
-            label={cancel.refund.amount > 0 ? m.cancel : m.cancelNoRefund}
-            text={cancel.refund.amount > 0 ? interpolate(m.cancelText, { amount: formatMoney(cancel.refund) }) : m.cancelTextNoRefund}
-            confirmLabel={cancel.refund.amount > 0 ? interpolate(m.cancelConfirm, { amount: formatMoney(cancel.refund) }) : m.cancelConfirmNoRefund}
-            action={cancelAndRefundAction}
-            fields={{ ...base, expectedRefundCents: String(cancel.refund.amount) }}
-            m={m}
-            money={cancel.refund.amount > 0}
-          />
-        ) : null}
-        {canRefund
-          ? options.refundPayments.map((p) => (
-              <ConfirmAction
-                key={p.paymentId}
-                label={`${m.refundPayment} (${formatMoney(p.open)})`}
-                text={interpolate(m.refundPaymentText, { amount: formatMoney(p.open) })}
-                confirmLabel={interpolate(m.refundPaymentConfirm, { amount: formatMoney(p.open) })}
-                action={refundPaymentAction}
-                fields={{ ...base, paymentId: p.paymentId, expectedRefundCents: String(p.open.amount) }}
-                m={m}
-                money
-              />
-            ))
-          : null}
+    <Reference.Provider value={reference}>
+      <div className="flex flex-col gap-3">
+        {paidVsTotal ? <p className="font-bold tabular-nums">{paidVsTotal}</p> : null}
+        {options.heldUnpaid ? <p className="max-w-prose">{m.heldUnpaid}</p> : null}
+        {heldTodo ? <p className="max-w-prose">{heldTodo}</p> : null}
+        <div className="flex flex-col items-stretch gap-3 sm:items-start">
+          {canManage && options.releaseHold && holdReason ? (
+            <ConfirmAction label={m.release} text={m.releaseText} confirmLabel={m.releaseConfirm} action={releaseHoldAction} fields={{ ...base, expectedHold: holdReason }} m={m} money={false} />
+          ) : null}
+          {canManage && options.acceptPrice ? (
+            <ConfirmAction
+              label={interpolate(m.acceptPrice, { checked: formatMoney(options.acceptPrice.checked) })}
+              text={interpolate(m.acceptPriceText, { checked: formatMoney(options.acceptPrice.checked), expected: formatMoney(options.acceptPrice.expected) })}
+              confirmLabel={interpolate(m.acceptPriceConfirm, { checked: formatMoney(options.acceptPrice.checked) })}
+              action={acceptPriceAction}
+              fields={{ ...base, supplierOrderId: options.acceptPrice.supplierOrderId, expectedCheckedCents: String(options.acceptPrice.checked.amount) }}
+              m={m}
+              money
+            />
+          ) : null}
+          {canManage && options.retryPurchase ? (
+            <ConfirmAction
+              label={m.retryPurchase}
+              text={m.retryPurchaseText}
+              confirmLabel={m.retryPurchaseConfirm}
+              action={retryPurchaseFormAction}
+              fields={{ ...base, supplierOrderId: options.retryPurchase.supplierOrderId }}
+              m={m}
+              money={false}
+            />
+          ) : null}
+          {canManage
+            ? options.resendMails.map((x) => (
+                <ConfirmAction
+                  key={x.outboxId}
+                  label={`${m.resendMail} (${mailKinds[x.kind] ?? x.kind})`}
+                  text={m.resendMailText}
+                  confirmLabel={m.resendMailConfirm}
+                  action={resendMailAction}
+                  fields={{ ...base, outboxId: String(x.outboxId) }}
+                  m={m}
+                  money={false}
+                />
+              ))
+            : null}
+          {canManage && options.lookupPurchase ? (
+            <PlainAction label={m.lookupPurchase} action={lookupPurchaseAction} fields={{ ...base, supplierOrderId: options.lookupPurchase.supplierOrderId }} m={m} />
+          ) : null}
+          {canManage && options.markDelivered ? (
+            <ConfirmAction label={m.markDelivered} text={m.markDeliveredText} confirmLabel={m.markDeliveredConfirm} action={markDeliveredAction} fields={base} m={m} money={false} />
+          ) : null}
+          {canRefund && cancel ? (
+            <ConfirmAction
+              label={cancel.refund.amount > 0 ? m.cancel : m.cancelNoRefund}
+              text={cancel.refund.amount > 0 ? interpolate(m.cancelText, { amount: formatMoney(cancel.refund) }) : m.cancelTextNoRefund}
+              confirmLabel={cancel.refund.amount > 0 ? interpolate(m.cancelConfirm, { amount: formatMoney(cancel.refund) }) : m.cancelConfirmNoRefund}
+              action={cancelAndRefundAction}
+              fields={{ ...base, expectedRefundCents: String(cancel.refund.amount) }}
+              m={m}
+              money={cancel.refund.amount > 0}
+              danger
+            />
+          ) : null}
+          {canRefund
+            ? options.refundPayments.map((p) => (
+                <ConfirmAction
+                  key={p.paymentId}
+                  label={`${m.refundPayment} (${formatMoney(p.open)})`}
+                  text={interpolate(m.refundPaymentText, { amount: formatMoney(p.open) })}
+                  confirmLabel={interpolate(m.refundPaymentConfirm, { amount: formatMoney(p.open) })}
+                  action={refundPaymentAction}
+                  fields={{ ...base, paymentId: p.paymentId, expectedRefundCents: String(p.open.amount) }}
+                  m={m}
+                  money
+                  danger
+                />
+              ))
+            : null}
+        </div>
       </div>
-    </div>
+    </Reference.Provider>
   );
 }

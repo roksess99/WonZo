@@ -4,7 +4,7 @@ import { useActionState, useId } from "react";
 import { acceptInviteAction, setupAction, type NewAccountState } from "@/app/beheer/inloggen/actions";
 import type { AdminMessages } from "@/lib/admin/messages";
 import type { Enrolment } from "@/lib/admin/enrol";
-import { Field, primaryButton } from "./fields";
+import { Button, TextField } from "../ui";
 import { RecoveryCodes } from "./RecoveryCodes";
 
 type Props =
@@ -37,12 +37,12 @@ export function NewAccountForm(props: Props) {
       {props.mode === "invite" ? <input type="hidden" name="token" value={props.token} /> : null}
       {props.mode === "setup" ? (
         <>
-          <Field id={`${id}-token`} label={props.setup.tokenLabel} hint={props.setup.tokenHint} error={message(["setup-token"])} name="setupToken" type="password" autoComplete="off" required maxLength={200} />
-          <Field id={`${id}-name`} label={props.setup.name} hint={props.setup.nameHint} error={message(["name"])} name="name" autoComplete="name" required maxLength={80} defaultValue={state.name} />
-          <Field id={`${id}-email`} label={props.setup.email} error={message(["email"])} name="email" type="email" autoComplete="username" required maxLength={254} defaultValue={state.email} />
+          <TextField id={`${id}-token`} label={props.setup.tokenLabel} hint={props.setup.tokenHint} error={message(["setup-token"])} name="setupToken" type="password" autoComplete="off" required maxLength={200} />
+          <TextField id={`${id}-name`} label={props.setup.name} hint={props.setup.nameHint} error={message(["name"])} name="name" autoComplete="name" required maxLength={80} defaultValue={state.name} />
+          <TextField id={`${id}-email`} label={props.setup.email} error={message(["email"])} name="email" type="email" autoComplete="username" required maxLength={254} defaultValue={state.email} />
         </>
       ) : null}
-      <Field
+      <TextField
         id={`${id}-password`}
         label={m.passwordLabel}
         hint={m.passwordHint}
@@ -63,7 +63,7 @@ export function NewAccountForm(props: Props) {
         <img src={enrolment.qrDataUri} alt={m.qrAlt} width={220} height={220} className="h-[220px] w-[220px]" />
         <p className="text-body-sm">{m.manual}</p>
         <p className="font-mono text-body tabular-nums break-all">{enrolment.manualKey}</p>
-        <Field
+        <TextField
           id={`${id}-code`}
           label={m.codeLabel}
           hint={m.codeHint}
@@ -74,16 +74,17 @@ export function NewAccountForm(props: Props) {
           pattern="[0-9]{6}"
           required
           maxLength={6}
-          className="min-h-11 w-32 rounded-md border border-border bg-surface px-3 font-mono tabular-nums text-foreground"
+          width="w-32"
+          className="font-mono tabular-nums"
         />
       </section>
       <p role="alert" className="text-body-sm font-medium text-danger empty:hidden">
         {general}
       </p>
       <div>
-        <button type="submit" aria-disabled={busy} onClick={(e) => busy && e.preventDefault()} className={primaryButton}>
+        <Button type="submit" variant="primary" aria-disabled={busy} onClick={(e) => busy && e.preventDefault()}>
           {busy ? m.busy : props.submit}
-        </button>
+        </Button>
       </div>
     </form>
   );

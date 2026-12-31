@@ -2,6 +2,7 @@ import Link from "next/link";
 import { vatRate } from "@/components/admin/format";
 import { InvoiceSearch } from "@/components/admin/InvoiceSearch";
 import { InvoiceTable } from "@/components/admin/InvoiceTable";
+import { Card, EmptyState, linkClass, Notice, PageHeader, pillClass } from "@/components/admin/ui";
 import { requirePage } from "@/lib/admin/access";
 import { adminMessages } from "@/lib/admin/messages";
 import { can } from "@/lib/admin/permissions";
@@ -16,6 +17,8 @@ export async function generateMetadata() {
   return { title: adminMessages().invoices.title };
 }
 
+const vatCell = "flex justify-between gap-4 sm:table-cell sm:py-2 sm:pe-4 sm:text-end sm:align-middle";
+const vatLabel = "text-body-sm text-muted sm:hidden";
 const monthName = (month: number) => new Intl.DateTimeFormat("nl-NL", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, month - 1, 15)));
 
 /**
@@ -45,76 +48,77 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/beheer/
 
   return (
     <>
-      <h1 className="font-display text-h1 font-bold">{m.title}</h1>
-      <p className="flex flex-wrap gap-x-6 gap-y-1">
+      <PageHeader title={m.title} />
+      <p className="flex flex-wrap gap-x-6">
         {/* A PDF from a route handler, not a page: a plain link, not next/link (the rule cannot tell). */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/beheer/facturen/voorbeeld" className="underline decoration-2 underline-offset-4">
+        <a href="/beheer/facturen/voorbeeld" className={`${linkClass} decoration-2`}>
           {m.example}
         </a>
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/beheer/facturen/voorbeeld?soort=credit" className="underline decoration-2 underline-offset-4">
+        <a href="/beheer/facturen/voorbeeld?soort=credit" className={`${linkClass} decoration-2`}>
           {m.exampleCredit}
         </a>
       </p>
 
-      <section aria-labelledby="search" className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h2 id="search" className="font-display text-h2">
-          {m.searchTitle}
-        </h2>
+      <Card titleId="search" title={m.searchTitle}>
         <InvoiceSearch m={m} busy={adminMessages().actions.busy} denied={adminMessages().actions.errorAccess} showOrders={showOrders} />
-      </section>
+      </Card>
 
       {loaded ? null : (
-        <p role="alert" className="font-medium text-danger">
-          {adminMessages().dashboard.loadError}
-        </p>
+        <Notice tone="danger">
+          <p className="font-medium">{adminMessages().dashboard.loadError}</p>
+        </Notice>
       )}
-      <section aria-labelledby="vat" className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h2 id="vat" className="font-display text-h2">
-          {interpolate(m.vatTitle, { year })}
-        </h2>
+      <Card titleId="vat" title={interpolate(m.vatTitle, { year })}>
         <p className="text-body-sm text-muted">{m.vatText}</p>
-        <table className="w-full border-collapse text-start tabular-nums">
-          <thead className="text-body-sm text-muted">
-            <tr className="border-b border-line">
-              <th scope="col" className="py-2 pe-4 text-start font-medium">{m.colMonth}</th>
-              <th scope="col" className="py-2 pe-4 text-end font-medium">{m.colDocuments}</th>
-              <th scope="col" className="py-2 pe-4 text-end font-medium">{m.colBase}</th>
-              <th scope="col" className="py-2 text-end font-medium">{m.colVat}</th>
+        {/* Below sm each month reads as a block: the four columns do not fit on a phone. */}
+        <table role="table" className="block w-full border-collapse text-start tabular-nums sm:table">
+          <thead role="rowgroup" className="hidden text-body-sm text-muted sm:table-header-group">
+            <tr role="row" className="border-b border-line">
+              <th role="columnheader" scope="col" className="py-2 pe-4 text-start font-medium">{m.colMonth}</th>
+              <th role="columnheader" scope="col" className="py-2 pe-4 text-end font-medium">{m.colDocuments}</th>
+              <th role="columnheader" scope="col" className="py-2 pe-4 text-end font-medium">{m.colBase}</th>
+              <th role="columnheader" scope="col" className="py-2 text-end font-medium">{m.colVat}</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup" className="block sm:table-row-group">
             {overview
               .filter((o) => o.documents > 0 || o.month === month)
               .map((o) => (
-                <tr key={o.month} className="border-b border-line align-top">
-                  <th scope="row" className="py-2 pe-4 text-start font-normal">
-                    <Link href={`/beheer/facturen?jaar=${year}&maand=${o.month}`} aria-current={o.month === month ? "page" : undefined} className={o.month === month ? "font-bold underline" : "underline-offset-4 hover:underline"}>
+                <tr role="row" key={o.month} className="flex flex-col gap-1 border-b border-line py-3 sm:table-row sm:py-0">
+                  <th role="rowheader" scope="row" className="block text-start font-normal sm:table-cell sm:py-2 sm:pe-4 sm:align-middle">
+                    <Link href={`/beheer/facturen?jaar=${year}&maand=${o.month}`} aria-current={o.month === month ? "page" : undefined} className={pillClass(o.month === month)}>
                       {monthName(o.month)}
                     </Link>
                   </th>
-                  <td className="py-2 pe-4 text-end">{o.documents}</td>
-                  <td className="py-2 pe-4 text-end">
-                    {o.byRate.length ? o.byRate.map((r) => <span key={r.vatRateBp} className="block">{`${formatMoney(r.base)} (${vatRate(r.vatRateBp)})`}</span>) : formatMoney(money(0))}
+                  <td role="cell" className={vatCell}>
+                    <span className={vatLabel}>{m.colDocuments}</span>
+                    <span>{o.documents}</span>
                   </td>
-                  <td className="py-2 text-end">{o.byRate.length ? o.byRate.map((r) => <span key={r.vatRateBp} className="block">{formatMoney(r.vat)}</span>) : formatMoney(money(0))}</td>
+                  <td role="cell" className={vatCell}>
+                    <span className={vatLabel}>{m.colBase}</span>
+                    <span className="text-end">
+                      {o.byRate.length ? o.byRate.map((r) => <span key={r.vatRateBp} className="block">{`${formatMoney(r.base)} (${vatRate(r.vatRateBp)})`}</span>) : formatMoney(money(0))}
+                    </span>
+                  </td>
+                  <td role="cell" className={`${vatCell} sm:pe-0`}>
+                    <span className={vatLabel}>{m.colVat}</span>
+                    <span className="text-end">{o.byRate.length ? o.byRate.map((r) => <span key={r.vatRateBp} className="block">{formatMoney(r.vat)}</span>) : formatMoney(money(0))}</span>
+                  </td>
                 </tr>
               ))}
           </tbody>
         </table>
-      </section>
+      </Card>
 
-      <section aria-labelledby="list" className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h2 id="list" className="font-display text-h2">
-          {interpolate(m.listTitle, { month: monthName(month), year })}
-        </h2>
+      <Card titleId="list" title={interpolate(m.listTitle, { month: monthName(month), year })}>
         {rows.length ? (
           <InvoiceTable rows={rows} m={m} showOrders={showOrders} caption={interpolate(m.listTitle, { month: monthName(month), year })} />
         ) : (
-          <p className="text-muted">{m.empty}</p>
+          <EmptyState>{m.empty}</EmptyState>
         )}
-      </section>
+      </Card>
     </>
   );
 }

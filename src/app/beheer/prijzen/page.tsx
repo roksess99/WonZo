@@ -1,4 +1,5 @@
 import { PriceRulesForm, type PriceGroup } from "@/components/admin/PriceRulesForm";
+import { Card, Notice, PageHeader, stack } from "@/components/admin/ui";
 import { requirePage } from "@/lib/admin/access";
 import { adminMessages } from "@/lib/admin/messages";
 import { assortment } from "@/lib/catalog/assortment";
@@ -40,10 +41,10 @@ export default async function PricesPage() {
   if (!loaded) {
     return (
       <>
-        <h1 className="font-display text-h1 font-bold">{m.title}</h1>
-        <p role="alert" className="font-medium text-danger">
-          {am.dashboard.loadError}
-        </p>
+        <PageHeader title={m.title} />
+        <Notice tone="danger">
+          <p className="font-medium">{am.dashboard.loadError}</p>
+        </Notice>
       </>
     );
   }
@@ -73,9 +74,8 @@ export default async function PricesPage() {
 
   return (
     <>
-      <h1 className="font-display text-h1 font-bold">{m.title}</h1>
-      <p className="max-w-prose text-muted">{m.intro}</p>
-      <section aria-label={m.title} className="rounded-md bg-surface p-6 ring-1 ring-line">
+      <PageHeader title={m.title} intro={m.intro} />
+      <Card aria-label={m.title}>
         <PriceRulesForm
           version={pricing.version}
           defaultMarkup={percentText(pricing.rules.defaultMarkupBp)}
@@ -84,41 +84,39 @@ export default async function PricesPage() {
           m={m}
           busy={am.actions.busy}
         />
-      </section>
-      <section aria-labelledby="floor" className="flex flex-col gap-3 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h2 id="floor" className="font-display text-h2 font-bold">
-          {m.floorTitle}
-        </h2>
+      </Card>
+      <Card titleId="floor" title={m.floorTitle}>
         <p className="text-body-sm text-muted">{interpolate(m.count, { count: entries.length, floor: floored.length })}</p>
         {floored.length ? (
           <>
             <p className="max-w-prose">{m.floorIntro}</p>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[28rem]">
-                <thead>
-                  <tr className="border-b border-line text-body-sm text-muted">
-                    <th scope="col" className="py-2 pe-4 text-start font-medium">{m.colProduct}</th>
-                    <th scope="col" className="py-2 text-end font-medium">{m.colFloor}</th>
+            <table role="table" className={stack.table}>
+              <thead role="rowgroup" className={stack.head}>
+                <tr role="row" className="border-b border-line text-body-sm text-muted">
+                  <th role="columnheader" scope="col" className="py-2 pe-4 text-start font-medium">{m.colProduct}</th>
+                  <th role="columnheader" scope="col" className="py-2 text-end font-medium">{m.colFloor}</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup" className={stack.body}>
+                {floored.slice(0, FLOOR_LIST).map((e) => (
+                  <tr role="row" key={e.product.id} className={stack.row}>
+                    <td role="cell" className={`${stack.cell} break-words`}>
+                      {e.product.name} <span className="text-body-sm text-muted tabular-nums">{e.product.sku}</span>
+                    </td>
+                    <td role="cell" className={`${stack.cell} tabular-nums md:pe-0 md:text-end`}>
+                      <span className={stack.label}>{m.colFloor}: </span>
+                      {formatMoney(e.pricing.floor)}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {floored.slice(0, FLOOR_LIST).map((e) => (
-                    <tr key={e.product.id} className="border-b border-line last:border-b-0">
-                      <td className="py-2 pe-4">
-                        {e.product.name} <span className="text-body-sm text-muted tabular-nums">{e.product.sku}</span>
-                      </td>
-                      <td className="py-2 text-end tabular-nums">{formatMoney(e.pricing.floor)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
             {floored.length > FLOOR_LIST ? <p className="text-body-sm text-muted">{interpolate(m.floorMore, { count: floored.length - FLOOR_LIST })}</p> : null}
           </>
         ) : (
           <p>{m.floorNone}</p>
         )}
-      </section>
+      </Card>
     </>
   );
 }

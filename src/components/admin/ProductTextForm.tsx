@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { saveProductTextsAction, type ProductTextsState } from "@/app/beheer/productteksten/actions";
 import type { AdminMessages } from "@/lib/admin/messages";
 import { interpolate } from "@/lib/text";
+import { Button, FormStatus, hintClass, inputClass } from "./ui";
 
 type Labels = AdminMessages["texts"];
 
@@ -69,7 +70,7 @@ export function ProductTextForm({
         const length = [...texts[lang]].length;
         const nameLength = [...names[lang]].length;
         return (
-          <fieldset key={lang} className="flex flex-col gap-3">
+          <fieldset key={lang} className="flex min-w-0 flex-col gap-3">
             <legend className="font-display text-body font-bold">{lang === "nl" ? m.nlLegend : m.enLegend}</legend>
             <div className="flex flex-col gap-1">
               <label htmlFor={nameId} className="font-medium">
@@ -83,9 +84,9 @@ export function ProductTextForm({
                 onChange={(e) => setNames((n) => ({ ...n, [lang]: e.target.value }))}
                 aria-describedby={`${nameId}-hint ${nameId}-count`}
                 aria-invalid={nameLength > nameMax || undefined}
-                className="min-h-11 w-full max-w-prose rounded-sm border border-border bg-background px-3 text-foreground"
+                className={`${inputClass} max-w-prose`}
               />
-              <span id={`${nameId}-hint`} className="text-body-sm text-muted">
+              <span id={`${nameId}-hint`} className={`${hintClass} break-words`}>
                 {m.nameHint}{" "}
                 <span lang={lang}>{supplierNames[lang]}</span>
               </span>
@@ -106,9 +107,9 @@ export function ProductTextForm({
               onChange={(e) => setTexts((t) => ({ ...t, [lang]: e.target.value }))}
               aria-describedby={`${id}-hint ${id}-count`}
               aria-invalid={length > max || undefined}
-              className="w-full max-w-prose rounded-sm border border-border bg-background px-3 py-2 text-foreground"
+              className={`${inputClass} max-w-prose`}
             />
-            <span id={`${id}-hint`} className="text-body-sm text-muted">
+            <span id={`${id}-hint`} className={hintClass}>
               {interpolate(m.fieldHint, { max })}
             </span>
             <span id={`${id}-count`} className={`text-body-sm tabular-nums ${length > max ? "font-medium text-danger" : "text-muted"}`}>
@@ -119,13 +120,11 @@ export function ProductTextForm({
         );
       })}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={saving || undefined} className="min-h-11 rounded-md bg-petrol px-4 font-medium text-on-petrol">
+        <Button type="submit" variant="petrol" aria-disabled={saving || undefined}>
           {saving ? busy : m.save}
-        </button>
+        </Button>
       </div>
-      <p role="status" aria-live="polite" className={error ? "font-medium text-danger" : "text-in-stock"}>
-        {error ?? (state.ok === true ? (state.changed ? m.done : m.unchanged) : "")}
-      </p>
+      <FormStatus error={error} done={state.ok === true ? (state.changed ? m.done : m.unchanged) : ""} />
     </form>
   );
 }

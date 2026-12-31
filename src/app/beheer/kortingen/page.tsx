@@ -1,6 +1,7 @@
 import { dateTime } from "@/components/admin/format";
 import { NewCodeForm, StopCode } from "@/components/admin/CodeForms";
 import { NewPromotionForm, StopPromotion } from "@/components/admin/PromotionForms";
+import { Card, cardClass, EmptyState, Notice, PageHeader, StatusBadge, toneOf } from "@/components/admin/ui";
 import { requirePage } from "@/lib/admin/access";
 import { adminMessages } from "@/lib/admin/messages";
 import { assortment } from "@/lib/catalog/assortment";
@@ -49,19 +50,14 @@ export default async function PromotionsPage() {
   const categories = assortment.map((c) => ({ key: c.key, label: catName[c.key]?.name ?? c.key }));
   const subcategories = assortment.flatMap((c) => c.subcategories.map((s) => ({ key: subcategoryRuleKey(c.key, s.key), label: `${catName[c.key]?.name ?? c.key} › ${subName[s.key] ?? s.key}` })));
 
-  const header = (
-    <>
-      <h1 className="font-display text-h1 font-bold">{m.title}</h1>
-      <p className="max-w-prose text-muted">{m.intro}</p>
-    </>
-  );
+  const header = <PageHeader title={m.title} intro={m.intro} />;
   if (!loaded) {
     return (
       <>
         {header}
-        <p role="alert" className="font-medium text-danger">
-          {am.dashboard.loadError}
-        </p>
+        <Notice tone="danger">
+          <p className="font-medium">{am.dashboard.loadError}</p>
+        </Notice>
       </>
     );
   }
@@ -93,10 +89,10 @@ export default async function PromotionsPage() {
   const openCodes = codes.filter((c) => c.state !== "ended");
   const endedCodes = codes.filter((c) => c.state === "ended");
   const codeCard = (c: CodeListRow) => (
-    <article key={c.id} aria-labelledby={`code-${c.id}`} className="flex flex-col gap-2 border-b border-line pb-4 last:border-b-0 last:pb-0">
-      <h4 id={`code-${c.id}`} className="flex flex-wrap items-baseline gap-x-3 font-medium">
+    <article key={c.id} aria-labelledby={`code-${c.id}`} className="flex min-w-0 flex-col gap-2 border-b border-line pb-4 break-words last:border-b-0 last:pb-0">
+      <h4 id={`code-${c.id}`} className="flex flex-wrap items-center gap-x-3 font-medium">
         <span className="font-bold tabular-nums">{c.code}</span>
-        <span className="rounded-sm bg-background px-2 py-0.5 text-body-sm ring-1 ring-line">{m.state[c.state]}</span>
+        <StatusBadge tone={toneOf(c.state)}>{m.state[c.state]}</StatusBadge>
         <span className="tabular-nums">{pct(c.percentBp)}</span>
       </h4>
       <p>
@@ -111,7 +107,7 @@ export default async function PromotionsPage() {
         {interpolate(m.createdBy, { date: dateTime(c.createdAt) })}
         {c.stoppedAt ? ` · ${interpolate(m.stoppedOn, { date: dateTime(c.stoppedAt) })}` : ""}
       </p>
-      {c.state !== "ended" ? <StopCode codeId={c.id} m={mc} busy={am.actions.busy} /> : null}
+      {c.state !== "ended" ? <StopCode codeId={c.id} name={c.code} m={mc} busy={am.actions.busy} /> : null}
     </article>
   );
   const open = rows.filter((r) => r.state !== "ended");
@@ -120,10 +116,10 @@ export default async function PromotionsPage() {
   const card = (r: PromotionListRow) => {
     const fx = r.state === "running" ? effect(r.id) : null;
     return (
-      <article key={r.id} aria-labelledby={`promotion-${r.id}`} className="flex flex-col gap-2 border-b border-line pb-4 last:border-b-0 last:pb-0">
-        <h3 id={`promotion-${r.id}`} className="flex flex-wrap items-baseline gap-x-3 font-medium">
+      <article key={r.id} aria-labelledby={`promotion-${r.id}`} className="flex min-w-0 flex-col gap-2 border-b border-line pb-4 break-words last:border-b-0 last:pb-0">
+        <h3 id={`promotion-${r.id}`} className="flex flex-wrap items-center gap-x-3 font-medium">
           <span className="font-bold">{r.name}</span>
-          <span className="rounded-sm bg-background px-2 py-0.5 text-body-sm ring-1 ring-line">{m.state[r.state]}</span>
+          <StatusBadge tone={toneOf(r.state)}>{m.state[r.state]}</StatusBadge>
           <span className="tabular-nums">{pct(r.percentBp)}</span>
         </h3>
         <p>{targetText(r)}</p>
@@ -139,7 +135,7 @@ export default async function PromotionsPage() {
           {interpolate(m.createdBy, { date: dateTime(r.createdAt) })}
           {r.stoppedAt ? ` · ${interpolate(m.stoppedOn, { date: dateTime(r.stoppedAt) })}` : ""}
         </p>
-        {r.state !== "ended" ? <StopPromotion promotionId={r.id} m={m} busy={am.actions.busy} /> : null}
+        {r.state !== "ended" ? <StopPromotion promotionId={r.id} name={r.name} m={m} busy={am.actions.busy} /> : null}
       </article>
     );
   };
@@ -147,10 +143,7 @@ export default async function PromotionsPage() {
   return (
     <>
       {header}
-      <section aria-labelledby="new-promotion" className="flex flex-col gap-4 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h2 id="new-promotion" className="font-display text-h2 font-bold">
-          {m.newTitle}
-        </h2>
+      <Card titleId="new-promotion" title={m.newTitle} gap="gap-4">
         <NewPromotionForm
           categories={categories}
           subcategories={subcategories}
@@ -159,38 +152,32 @@ export default async function PromotionsPage() {
           m={m}
           busy={am.actions.busy}
         />
-      </section>
-      <section aria-labelledby="open-promotions" className="flex flex-col gap-4 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h2 id="open-promotions" className="font-display text-h2 font-bold">
-          {m.openTitle}
-        </h2>
-        {open.length ? open.map(card) : <p>{m.none}</p>}
-      </section>
-      <section aria-labelledby="ended-promotions" className="flex flex-col gap-4 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h2 id="ended-promotions" className="font-display text-h2 font-bold">
-          {m.endedTitle}
-        </h2>
-        {ended.length ? ended.map(card) : <p>{m.noneEnded}</p>}
-      </section>
-      <h2 className="font-display text-h1 font-bold">{mc.title}</h2>
+      </Card>
+      <Card titleId="open-promotions" title={m.openTitle} gap="gap-4">
+        {open.length ? open.map(card) : <EmptyState>{m.none}</EmptyState>}
+      </Card>
+      <Card titleId="ended-promotions" title={m.endedTitle} gap="gap-4">
+        {ended.length ? ended.map(card) : <EmptyState>{m.noneEnded}</EmptyState>}
+      </Card>
+      <h2 className="font-display text-h2 font-bold">{mc.title}</h2>
       <p className="max-w-prose text-muted">{mc.intro}</p>
-      <section aria-labelledby="new-code" className="flex flex-col gap-4 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h3 id="new-code" className="font-display text-h2 font-bold">
+      <section aria-labelledby="new-code" className={`${cardClass} gap-4`}>
+        <h3 id="new-code" className="font-display text-h2 font-semibold">
           {mc.newTitle}
         </h3>
         <NewCodeForm start={nextHour} end={weekLater} m={mc} busy={am.actions.busy} />
       </section>
-      <section aria-labelledby="open-codes" className="flex flex-col gap-4 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h3 id="open-codes" className="font-display text-h2 font-bold">
+      <section aria-labelledby="open-codes" className={`${cardClass} gap-4`}>
+        <h3 id="open-codes" className="font-display text-h2 font-semibold">
           {mc.openTitle}
         </h3>
-        {openCodes.length ? openCodes.map(codeCard) : <p>{mc.none}</p>}
+        {openCodes.length ? openCodes.map(codeCard) : <EmptyState>{mc.none}</EmptyState>}
       </section>
-      <section aria-labelledby="ended-codes" className="flex flex-col gap-4 rounded-md bg-surface p-6 ring-1 ring-line">
-        <h3 id="ended-codes" className="font-display text-h2 font-bold">
+      <section aria-labelledby="ended-codes" className={`${cardClass} gap-4`}>
+        <h3 id="ended-codes" className="font-display text-h2 font-semibold">
           {mc.endedTitle}
         </h3>
-        {endedCodes.length ? endedCodes.map(codeCard) : <p>{mc.noneEnded}</p>}
+        {endedCodes.length ? endedCodes.map(codeCard) : <EmptyState>{mc.noneEnded}</EmptyState>}
       </section>
     </>
   );
